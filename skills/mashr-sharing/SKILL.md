@@ -120,27 +120,30 @@ Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
 - **No design**: mashr fits no design matrix here, so there is no rank or
   donor-versus-sample check; replication belongs to the upstream DE tables.
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--context` | Species, tissue or cell type, condition and dataset? It opens the report and the chat summary. | `synthetic demo: 4 cell types x 800 genes, no real tissue` |
-| `--de` (repeat) | Which DE table belongs to which cell type? Do all tables test the same contrast? | `B=`, `CD4T=`, `CD8T=`, `Mono=` `examples/demo_*.tsv` |
-| `--effect-col` | Which column holds the effect (logFC)? | `log2_fc` |
-| `--se-col` | Which column holds its standard error? | `lfc_se` |
-| `--align` | Keep only genes tested in every cell type (`intersect`), or every gene with the missing cells treated as unmeasured (`union`)? | `intersect` |
-| `--covariances` | Canonical covariances only (`canonical`, as dreamlet's `run_mash`), or canonical plus data-driven ED (`canonical+ed`)? | `canonical+ed` |
-| `--null-corr` | Do these DE tables come from the same donors? Then `em` (null correlation `V` by EM, as dreamlet's `run_mash`); `identity` only for independent cells and samples. | `identity` |
-| `--strong-lfsr` | Which lfsr in a one-by-one ash fit picks the strong signals that train the ED covariances? Used only with `canonical+ed`. | `0.05` |
-| `--lfsr-max` | Which lfsr marks a gene significant in a cell type (also the sharing threshold)? | `0.05` |
-| `--sharing-factor` | Within what factor must two posterior means agree to count as shared (mashr's `factor`)? | `0.5` |
-| `--reference` | Which genome build and annotation release are the genes from (e.g. `GRCh38, GENCODE 44`)? | `synthetic demo genes, no genome build` |
-| `--seed` | Which seed? (Passed to `set.seed` and `mash(seed=)`.) | `0` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `mashr_sharing_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--context` | Species, tissue or cell type, condition and dataset? It opens the report and the chat summary. | none: ask | `synthetic demo: 4 cell types x 800 genes, no real tissue` |
+| `--de` (repeat) | Which DE table belongs to which cell type? Do all tables test the same contrast? | none: ask | `B=`, `CD4T=`, `CD8T=`, `Mono=` `examples/demo_*.tsv` |
+| `--effect-col` | Which column holds the effect (logFC)? | none: ask | `log2_fc` |
+| `--se-col` | Which column holds its standard error? | none: ask | `lfc_se` |
+| `--align` | Keep only genes tested in every cell type (`intersect`), or every gene with the missing cells treated as unmeasured (`union`)? | none: ask | `intersect` |
+| `--covariances` | Canonical covariances only (`canonical`, as dreamlet's `run_mash`), or canonical plus data-driven ED (`canonical+ed`)? | none: ask | `canonical+ed` |
+| `--null-corr` | Do these DE tables come from the same donors? Then `em` (null correlation `V` by EM, as dreamlet's `run_mash`); `identity` only for independent cells and samples. | none: ask | `identity` |
+| `--strong-lfsr` | Which lfsr in a one-by-one ash fit picks the strong signals that train the ED covariances? Used only with `canonical+ed`. | none: ask | `0.05` |
+| `--lfsr-max` | Which lfsr marks a gene significant in a cell type (also the sharing threshold)? | none: ask | `0.05` |
+| `--sharing-factor` | Within what factor must two posterior means agree to count as shared (mashr's `factor`)? | none: ask | `0.5` |
+| `--reference` | Which genome build and annotation release are the genes from (e.g. `GRCh38, GENCODE 44`)? | none: ask | `synthetic demo genes, no genome build` |
+| `--seed` | Which seed? (Passed to `set.seed` and `mash(seed=)`.) | none: ask | `0` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `mashr_sharing_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them;
 only `--outdir` may be given beside it.

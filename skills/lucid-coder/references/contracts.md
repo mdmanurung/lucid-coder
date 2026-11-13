@@ -68,14 +68,33 @@ The CLI is `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.js" <command>`:
 The project's Claude Code memory may record answers from earlier sessions.
 Show one only as a question that names its source session or project: "In
 the CD14 project you chose padj < 0.05; same here?" The user confirms or
-restates it. Write the user's answer into the contract. Nothing is pre-filled,
+restates it. Write the user's answer into the contract. The user always confirms,
 and a remembered value never fills a field silently.
 
 ## Thresholds stay the user's answers
 
 A contract only records answers. Every threshold, cutoff, filter and seed in
-it is still a grill question the user answers. The agent never proposes a
-value as a default, and the "Demo-only value" column stays demo-only.
+it is still a grill question the user answers. A choice is impactful when a
+plausible alternative would change a headline estimate, a ranking, a selected
+feature or a conclusion, as in the user's impactful-choices rule. Thresholds,
+filters, seeds and priors are impactful. The Recommended answer is the package
+default (package, installed version from the skill's environment lock, value).
+The user confirms or replaces it, and nothing is filled silently. The user's
+own answer is always accepted and becomes Source `user`. A row with Source
+`inherited:` recommends the earlier stage's value, and flags it when it differs
+from the package default. The "Demo-only value" column stays demo-only and is
+never the recommendation.
+
+**package-defaults-first.** Offer an alternative value only with a named paper
+or documented theory, a repo or corpus count, or a yardstick: a benchmark,
+simulation, sensitivity run or gate that measures the effect of changing it. A
+`tut:` count qualifies only here, beside the default, never as the
+recommendation. The evidence tag is `tut:` everywhere (house-style.md defines
+it); the sc-qc and tf-activity skills use it too. Without evidence, the row
+carries the default alone and no tuning grid. A grid with no yardstick is
+dropped. A package with no default gets no invented one: ask the user for the
+value. To override a default known to fail on this data, name the evidence.
+Seeds have no package default: ask. Non-impactful rows stay `default`.
 
 ## In a mycelium-extra repo
 
@@ -84,3 +103,6 @@ value as a default, and the "Demo-only value" column stays demo-only.
 `contract.js mycelium <file> --table <path>` on the skill's input table. Pass
 the JSON by process substitution and never write it into the repo. Hand it to
 the `data-contract-check` skill only on a yes.
+The grill asks each impactful row with the package default as Recommended
+(package-defaults-first above). The Plan row records the default's package,
+version and value in Choice, and Source stays `user` once confirmed.

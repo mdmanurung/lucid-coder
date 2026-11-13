@@ -117,28 +117,31 @@ Environment: pixi feature `velocity` (`pixi install -e velocity`, from `template
 `X` may hold raw or log-normalised values: scVelo normalises the layers itself
 and skips `log1p` when `uns["log1p"]` is present.
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--adata` | Which h5ad holds the spliced and unspliced layers? | `examples/demo.h5ad` |
-| `--gene-id-col` | Which var column holds the Ensembl gene ids (`none` if the source has none)? | `gene_ids` |
-| `--mode` | Stochastic (steady-state, fast) or dynamical (full kinetics, slow) velocity? | `stochastic` |
-| `--min-shared-counts` | How many counts must a gene have in spliced and unspliced together to stay? | `10` |
-| `--n-top-genes` | How many highly variable genes go into velocity? | `30` |
-| `--n-pcs` | How many PCs for the neighbour graph? | `10` |
-| `--n-neighbors` | How many neighbours for the graph and the moments? | `30` |
-| `--groupby` | Which obs column holds the groups? | `stage` |
-| `--terminal-states` | Which groups are end points (comma list), or `auto` to let GPCCA infer them? | `s4` |
-| `--n-states` | Only with `auto`: how many GPCCA macrostates? | not used |
-| `--context` | Species, tissue or cell type, condition and dataset? | `synthetic demo: scVelo simulation, 500 cells, 4 stages, no real tissue` |
-| `--reference` | Which genome build and annotation release named the genes (for example `GRCh38, GENCODE 44`)? | `synthetic demo, no genome build` |
-| `--seed` | Which seed (PCA, neighbours)? | `0` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `velocity_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--adata` | Which h5ad holds the spliced and unspliced layers? | none: ask | `examples/demo.h5ad` |
+| `--gene-id-col` | Which var column holds the Ensembl gene ids (`none` if the source has none)? | none: ask | `gene_ids` |
+| `--mode` | Stochastic (steady-state, fast) or dynamical (full kinetics, slow) velocity? | scvelo 0.3.4: tl.velocity mode=stochastic | `stochastic` |
+| `--min-shared-counts` | How many counts must a gene have in spliced and unspliced together to stay? | none: ask | `10` |
+| `--n-top-genes` | How many highly variable genes go into velocity? | none: ask | `30` |
+| `--n-pcs` | How many PCs for the neighbour graph? | scvelo 0.3.4: pp.moments n_pcs=None | `10` |
+| `--n-neighbors` | How many neighbours for the graph and the moments? | scvelo 0.3.4: pp.moments n_neighbors=30 | `30` |
+| `--groupby` | Which obs column holds the groups? | none: ask | `stage` |
+| `--terminal-states` | Which groups are end points (comma list), or `auto` to let GPCCA infer them? | none: ask | `s4` |
+| `--n-states` | Only with `auto`: how many GPCCA macrostates? | none: ask | not used |
+| `--context` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: scVelo simulation, 500 cells, 4 stages, no real tissue` |
+| `--reference` | Which genome build and annotation release named the genes (for example `GRCh38, GENCODE 44`)? | none: ask | `synthetic demo, no genome build` |
+| `--seed` | Which seed (PCA, neighbours)? | none: ask | `0` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `velocity_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--outdir` may also be given; any other analysis argument is

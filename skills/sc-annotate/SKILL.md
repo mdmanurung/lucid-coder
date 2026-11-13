@@ -107,28 +107,31 @@ argument it names. Do not work around it.
 Gene names must match between query and reference or model (symbols with
 symbols). The UMAP is the query's own; the script does not compute or project one.
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--query` | Which h5ad holds the cells to label? | `examples/demo_query.h5ad` |
-| `--markers` | Which marker genes check each label (TSV of label, gene)? | `examples/demo_markers.tsv` |
-| `--over-clustering` | Which obs column holds the query clusters (used for voting and the label-by-cluster table)? | `cluster` |
-| `--engine` | CellTypist (`celltypist`) or scanpy ingest kNN (`ingest`)? | `celltypist` |
-| `--seed` | Which seed? | `0` |
-| `--reference` | Which genome build and annotation release named the query genes (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | `synthetic demo genes, no genome build` |
-| `--context` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 4 PBMC-like cell types, reference and half-depth query, no real tissue` |
-| `--model` | celltypist only: which saved CellTypist model? Give this or `--reference-adata`. | absent |
-| `--reference-adata` | Which labelled reference h5ad? (celltypist: trains a model; ingest: required) | `examples/demo_reference.h5ad` |
-| `--reference-label` | Which reference obs column holds the labels? | `cell_type` |
-| `--majority-voting` | celltypist only: refine labels by majority vote within each cluster (`yes`/`no`)? | `yes` |
-| `--n-pcs` | ingest only: how many reference PCs? | `10` |
-| `--n-neighbors` | ingest only: how many reference neighbours vote? | `15` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `sc_annotate_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--query` | Which h5ad holds the cells to label? | none: ask | `examples/demo_query.h5ad` |
+| `--markers` | Which marker genes check each label (TSV of label, gene)? | none: ask | `examples/demo_markers.tsv` |
+| `--over-clustering` | Which obs column holds the query clusters (used for voting and the label-by-cluster table)? | none: ask | `cluster` |
+| `--engine` | CellTypist (`celltypist`) or scanpy ingest kNN (`ingest`)? | none: ask | `celltypist` |
+| `--seed` | Which seed? | none: ask | `0` |
+| `--reference` | Which genome build and annotation release named the query genes (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | none: ask | `synthetic demo genes, no genome build` |
+| `--context` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 4 PBMC-like cell types, reference and half-depth query, no real tissue` |
+| `--model` | celltypist only: which saved CellTypist model? Give this or `--reference-adata`. | celltypist 1.7.1: annotate model=None (uses Immune_All_Low.pkl) | absent |
+| `--reference-adata` | Which labelled reference h5ad? (celltypist: trains a model; ingest: required) | none: ask | `examples/demo_reference.h5ad` |
+| `--reference-label` | Which reference obs column holds the labels? | none: ask | `cell_type` |
+| `--majority-voting` | celltypist only: refine labels by majority vote within each cluster (`yes`/`no`)? | celltypist 1.7.1: annotate majority_voting=False | `yes` |
+| `--n-pcs` | ingest only: how many reference PCs? | none: ask | `10` |
+| `--n-neighbors` | ingest only: how many reference neighbours vote? | scanpy 1.12.4: neighbors n_neighbors=15 | `15` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `sc_annotate_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--engine` and `--outdir` may also be given; `--demo

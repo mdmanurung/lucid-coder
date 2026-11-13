@@ -107,91 +107,24 @@ argument it names. Do not work around it.
 
 Environment: pixi feature `bioc-de` (`pixi install -e bioc-de`, from `templates/pixi.toml`).
 
-## Input contract
+## Inputs and parameters
 
-Give one of two inputs: `--counts` with `--meta`, or `--adata` with
-`--gene-id-col`, `--sample-col`, `--donor-col` and `--min-cells`. Giving both is an error.
+Give `--counts` with `--meta`, or `--adata` with `--gene-id-col`, `--sample-col`,
+`--donor-col` and `--min-cells`. Giving both is an error. A `(1|x)` term is
+categorical, even when its values look numeric. A plain term must be numeric; a
+categorical plain term is an error.
 
-| Input | Format | Required content | Example |
-|---|---|---|---|
-| `--counts` | TSV | columns `gene_id` (Ensembl; empty when the source has none) and `gene_symbol`, then one column per sample; non-negative integer summed counts | pseudobulk-de `tables/pseudobulk_counts.tsv`; `examples/demo_counts.tsv` |
-| `--meta` | TSV | first column sample IDs, the same set as the `--counts` columns; every formula term | pseudobulk-de `tables/sample_meta.tsv`; `examples/demo_meta.tsv` |
-| `--adata` | `.h5ad` | raw integer counts in `X`, or in `--layer`; one cell per row | one cell type's cells |
-| `--gene-id-col` | var column | Ensembl gene ids; `var_names` are the symbols; `none` when the source has no ids | `gene_ids` |
-| `--sample-col` | obs column | the sample each cell belongs to; every formula term is constant within a sample | `sample` |
-| `--donor-col` | obs column | the donor each sample comes from; constant within a sample | `donor` |
+All arguments are required and have no script defaults; each is a grill question
+with the package default as Recommended (the Package default column in
+`references/parameters.md`).
+`--demo` alone pins the demo-only values (not defaults): `--formula "~ (1|donor)
++ (1|condition) + rin"`, `--min-frac 0.1`, `--n-top 5`, `--max-cancor 0.9`,
+`--seed 0`. With `--demo`, only `--outdir` may also be given.
 
-A `(1|x)` term is categorical, even when its values look numeric. A plain term
-must be numeric (a continuous covariate); a categorical plain term is an error,
-because variancePartition needs categorical covariates as random effects.
-
-Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
-- **Unique ids**: `skillkit.check_unique` stops on a repeated sample id in
-  `--counts` (header read as written) and `--meta`, and on a repeated cell id in
-  `--adata`.
-- **Gene ids** (house-style `data.ids`): `skillkit.check_gene_ids` stops on a
-  repeated gene id or a symbol with several ids. With no ids (`--gene-id-col
-  none`, or an empty `gene_id` column) symbols must be unique and `gene_id` is
-  written as NA, never guessed.
-- **Design rank**: the plain (fixed) terms go through `skillkit.check_design_rank`;
-  aliased numeric covariates stop the run. Random terms are checked by
-  `--max-cancor`.
-- **Donor versus sample** (`--adata`): `skillkit.check_replication` stops when a
-  donor gives several samples and the formula has no donor term. `result.json`
-  reports `n_donors` (null for `--counts`, whose donors the script cannot see:
-  put `(1|donor)` in the formula yourself) and `n_samples`.
-- **Reference record**: `--reference` (genome build and annotation release) is
-  required and written to `result.json`.
-- **Drops per group**: there is no contrast group here; dropped samples are
-  listed by name (`dropped_samples`).
-
-## Parameters (all required, no defaults)
-
-Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
-
-Each row is a grill question. Ask the user; never fill one in.
-
-| Argument | Meaning | Grill question | Demo-only value |
-|---|---|---|---|
-| `--counts` | summed counts TSV | Which pseudobulk counts table? | `examples/demo_counts.tsv` |
-| `--meta` | sample metadata TSV | Which sample table holds the covariates? | `examples/demo_meta.tsv` |
-| `--adata` | cell-level h5ad (instead of the two above) | Which h5ad holds the cells, already subset to one cell type? | absent |
-| `--layer` (optional, `--adata` only) | raw-count layer | Which layer holds the raw counts? Absent means `X`. | absent |
-| `--gene-id-col` (`--adata` only) | var column of Ensembl ids, or `none` | Which var column holds the Ensembl gene ids (or `none` if the source has none)? | absent |
-| `--sample-col` (`--adata` only) | obs column of samples | Which obs column names the sample? | absent |
-| `--donor-col` (`--adata` only) | obs column of donors | Which obs column names the donor? Several samples per donor need a donor term in `--formula`. | absent |
-| `--min-cells` (`--adata` only) | sample floor | How many cells must a sample have to be kept? | absent |
-| `--formula` | model | Which covariates enter, and which are categorical (`(1|x)`) or continuous (`x`)? | `~ (1|donor) + (1|condition) + rin` |
-| `--min-frac` | gene filter | In what fraction of cells (`--adata`) or samples (`--counts`) must a gene be detected? | `0.1` |
-| `--n-top` | genes per term in the percent bars | How many top genes per term go in the percent bars? | `5` |
-| `--max-cancor` | collinearity ceiling | Above which canonical correlation between two terms should the run stop? | `0.9` |
-| `--reference` | genome build and annotation | Which genome build and annotation release are the genes from (e.g. `GRCh38, GENCODE 44`)? | `synthetic demo genes, no genome build` |
-| `--context` | biological context, printed first in the report and summary | Species, tissue or cell type, condition and dataset? | `synthetic demo: 12 donors, ctrl vs stim pseudobulk, no real tissue` |
-| `--seed` | seed | Which seed? (Recorded; the lme4 fits draw no random numbers.) | `0` |
-| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | `variance_partition_demo` |
-
-The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
-With `--demo`, only `--outdir` may also be given; any other argument is an error.
-
-```bash
-python scripts/variance_partition.py \
-  --counts results/2026-10-27_mono-de/tables/pseudobulk_counts.tsv \
-  --meta results/2026-10-27_mono-de/tables/sample_meta.tsv \
-  --formula "~ (1|donor) + (1|condition) + (1|sex) + age" \
-  --min-frac 0.1 --n-top 5 --max-cancor 0.9 --reference "GRCh38, GENCODE 44" \
-  --context "human PBMC CD14 monocytes, IFN-beta vs control, 8 donors" \
-  --seed 0 --outdir results/2026-10-27_mono-varpart
-
-# From cells
-python scripts/variance_partition.py --adata data/mono.h5ad --layer counts \
-  --gene-id-col gene_ids --sample-col sample --donor-col donor --min-cells 10 \
-  --context "human PBMC CD14 monocytes, IFN-beta vs control, 8 donors" \
-  --formula "~ (1|donor) + (1|condition)" --min-frac 0.1 --n-top 5 \
-  --max-cancor 0.9 --reference "GRCh38, GENCODE 44" --seed 0 --outdir results/mono-vp
-
-# Demo (only when the user asks for one)
-python scripts/variance_partition.py --demo --outdir demo_out
-```
+- Read `references/inputs.md` for file formats and the required checks (unique
+  ids, gene ids, design rank, donor versus sample, reference record).
+- Read `references/parameters.md` before you ask for arguments: it has every
+  argument, its grill question and the example commands.
 
 ## Workflow (fixed order)
 
@@ -217,22 +150,18 @@ python scripts/variance_partition.py --demo --outdir demo_out
 
 ## Output structure
 
-`variance_fractions.tsv` has one row per input gene, sorted by gene symbol:
-`gene_symbol`, `gene_id`, the terms in formula order, Residuals, `status`. A
-tested row sums to 1. `status` (house-style `data.status`) is `tested`, or
-`not_detected` (zero everywhere) or `not_tested` (under `--min-frac`) with NA
-fractions; `status_counts` in `result.json` counts each. The summary table and
-figures use tested genes only. `summary.tsv` is sorted by median fraction
-descending. `cancor.tsv` keeps formula order on both axes.
+Read `references/outputs.md` for the table columns, `status` values and
+`result.json` keys. `variance_fractions.tsv` has one row per input gene; a
+tested row sums to 1.
 
 ```
 outdir/
-├── report.md                  # params, summary, figures with captions
-├── result.json                # n_samples, n_donors, n_genes, status_counts, gene_id_col (--adata), dropped_samples, context, reference, top_covariate, median_fractions, max_cancor, top_genes, params, seed, chat_summary_lines, preferred_artifacts
+├── report.md
+├── result.json
 ├── tables/
-│   ├── variance_fractions.tsv # gene_symbol, gene_id, one column per term, Residuals, status
-│   ├── summary.tsv            # term, median_fraction, mean_fraction
-│   └── cancor.tsv             # term x term canonical correlations
+│   ├── variance_fractions.tsv
+│   ├── summary.tsv
+│   └── cancor.tsv
 ├── figures/
 │   ├── variance_violin.pdf
 │   ├── variance_violin.png
@@ -244,9 +173,9 @@ outdir/
 │   ├── cancor_heatmap.png
 │   └── cancor_heatmap.csv
 └── reproducibility/
-    ├── commands.sh            # argv as run, and the resolved command with every argument
-    ├── environment.txt        # Python packages; R, variancePartition, limma, edgeR, lme4
-    └── checksums.sha256       # tables and figure PDFs; sha256sum -c from outdir
+    ├── commands.sh
+    ├── environment.txt
+    └── checksums.sha256
 ```
 
 ## Gotchas

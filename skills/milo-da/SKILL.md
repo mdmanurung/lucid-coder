@@ -103,28 +103,31 @@ Environment: pixi feature `pertpy` (`pixi install -e pertpy`, from `templates/pi
 | design columns | obs columns | every column in `--design`, constant within a sample, no missing values | `condition` with `A`, `B` |
 | annotation column | obs column | `--annotation-col`, cell labels, no missing values | `cell_type` |
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--adata` | Which embedded h5ad holds the cells and graph? | `examples/demo.h5ad` |
-| `--context` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 6 samples, condition B vs A, 4 Gaussian-blob cell types, no real tissue` |
-| `--sample-col` | Which obs column is the replicate (sample, donor)? | `sample` |
-| `--donor-col` | Which obs column is the donor? A donor with several samples needs it in `--design`. | `donor` |
-| `--design` | Which design formula, with the test variable last (`~batch + condition`)? | `~condition` |
-| `--model-contrasts` | Which contrast, naming both levels (`conditionB-conditionA`)? | `conditionB-conditionA` |
-| `--prop` | What fraction of cells to sample as index cells (0.05-0.2 is usual)? | `0.1` |
-| `--use-rep` | Which obsm embedding defines neighbourhoods (`X_pca`, `X_pca_harmony`, `X_scVI`)? | `X_pca` |
-| `--n-neighbors` | Which k for the graph? A different k from the input graph rebuilds it. | `30` |
-| `--spatial-fdr-max` | Which SpatialFDR cutoff calls a neighbourhood significant? | `0.1` |
-| `--annotation-col` | Which obs column labels the neighbourhoods? | `cell_type` |
-| `--min-annotation-frac` | Under what top-label fraction is a neighbourhood `Mixed`? | `0.6` |
-| `--seed` | Which seed for index-cell sampling, a rebuilt graph and the plot jitter? | `0` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `milo_da_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--adata` | Which embedded h5ad holds the cells and graph? | none: ask | `examples/demo.h5ad` |
+| `--context` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 6 samples, condition B vs A, 4 Gaussian-blob cell types, no real tissue` |
+| `--sample-col` | Which obs column is the replicate (sample, donor)? | none: ask | `sample` |
+| `--donor-col` | Which obs column is the donor? A donor with several samples needs it in `--design`. | none: ask | `donor` |
+| `--design` | Which design formula, with the test variable last (`~batch + condition`)? | none: ask | `~condition` |
+| `--model-contrasts` | Which contrast, naming both levels (`conditionB-conditionA`)? | none: ask | `conditionB-conditionA` |
+| `--prop` | What fraction of cells to sample as index cells (0.05-0.2 is usual)? | pertpy 1.4.0: Milo.make_nhoods prop=0.1 | `0.1` |
+| `--use-rep` | Which obsm embedding defines neighbourhoods (`X_pca`, `X_pca_harmony`, `X_scVI`)? | none: ask | `X_pca` |
+| `--n-neighbors` | Which k for the graph? A different k from the input graph rebuilds it. | none: ask | `30` |
+| `--spatial-fdr-max` | Which SpatialFDR cutoff calls a neighbourhood significant? | none: ask | `0.1` |
+| `--annotation-col` | Which obs column labels the neighbourhoods? | none: ask | `cell_type` |
+| `--min-annotation-frac` | Under what top-label fraction is a neighbourhood `Mixed`? | none: ask | `0.6` |
+| `--seed` | Which seed for index-cell sampling, a rebuilt graph and the plot jitter? | none: ask | `0` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `milo_da_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--n-neighbors` and `--outdir` may also be given; any other

@@ -109,28 +109,31 @@ counts). A categorical `--group-col` keeps its category order; any other column
 is cast to strings and sorted. An h5ad `.raw` is ignored (`use_raw=False`).
 Gene names and cell ids must be unique (`skillkit.check_unique`).
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Meaning | Grill question | Demo-only value |
-|---|---|---|---|
-| `--adata` | input h5ad | Which h5ad holds the log-normalised cells? | `examples/demo.h5ad` |
-| `--gene-sets` | set, gene TSV | Which file lists the signature genes? | `examples/demo_gene_sets.tsv` |
-| `--sample-col` | obs column of samples | Which obs column names the sample (the replicate)? | `sample` |
-| `--group-col` | obs column of groups | Which obs column holds the groups to compare? | `group` |
-| `--method` | `score_genes` or `aucell` | Mean-minus-control score (scanpy `score_genes`) or rank-based AUCell (decoupler)? | `score_genes` |
-| `--ctrl-size` | score_genes only: control genes drawn per bin | How many control genes per expression bin? (corpus: 1000) | `50` |
-| `--n-bins` | score_genes only: expression bins | How many expression bins for control genes? (corpus: 25) | `25` |
-| `--n-up` | aucell only: top-ranked genes per cell in the AUC | How many top-ranked genes per cell count for the AUC? (decoupler's hidden default is 5% of genes) | not used |
-| `--min-genes` | genes a set must have in the data | How many of a set's genes must be in the data to score it? | `5` |
-| `--n-random` | random sets per signature | How many size-matched random gene sets per signature? | `50` |
-| `--reference` | genome build and annotation release of the gene names | Which genome build and annotation were the genes counted against (e.g. `GRCh38, GENCODE 44`)? | `synthetic demo genes, no genome build` |
-| `--seed` | seed | Which seed? Fixes score_genes control genes, random sets and jitter. | `0` |
-| `--context` | what the data are; opens the report and `chat_summary_lines` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 8 samples, healthy vs disease, no real tissue` |
-| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | given by the user |
+| Argument | Meaning | Grill question | Package default | Demo-only value |
+|---|---|---|---|---|
+| `--adata` | input h5ad | Which h5ad holds the log-normalised cells? | none: ask | `examples/demo.h5ad` |
+| `--gene-sets` | set, gene TSV | Which file lists the signature genes? | none: ask | `examples/demo_gene_sets.tsv` |
+| `--sample-col` | obs column of samples | Which obs column names the sample (the replicate)? | none: ask | `sample` |
+| `--group-col` | obs column of groups | Which obs column holds the groups to compare? | none: ask | `group` |
+| `--method` | `score_genes` or `aucell` | Mean-minus-control score (scanpy `score_genes`) or rank-based AUCell (decoupler)? | none: ask | `score_genes` |
+| `--ctrl-size` | score_genes only: control genes drawn per bin | How many control genes per expression bin? (corpus: 1000) | scanpy 1.12.4: score_genes ctrl_size=50 | `50` |
+| `--n-bins` | score_genes only: expression bins | How many expression bins for control genes? (corpus: 25) | scanpy 1.12.4: score_genes n_bins=25 | `25` |
+| `--n-up` | aucell only: top-ranked genes per cell in the AUC | How many top-ranked genes per cell count for the AUC? (decoupler's hidden default is 5% of genes) | none: ask | not used |
+| `--min-genes` | genes a set must have in the data | How many of a set's genes must be in the data to score it? | none: ask | `5` |
+| `--n-random` | random sets per signature | How many size-matched random gene sets per signature? | none: ask | `50` |
+| `--reference` | genome build and annotation release of the gene names | Which genome build and annotation were the genes counted against (e.g. `GRCh38, GENCODE 44`)? | none: ask | `synthetic demo genes, no genome build` |
+| `--seed` | seed | Which seed? Fixes score_genes control genes, random sets and jitter. | none: ask | `0` |
+| `--context` | what the data are; opens the report and `chat_summary_lines` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 8 samples, healthy vs disease, no real tissue` |
+| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | none: ask | given by the user |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them;
 beside `--demo` only `--outdir` may be given. `--ctrl-size` and `--n-bins` are

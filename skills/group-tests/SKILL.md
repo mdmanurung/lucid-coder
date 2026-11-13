@@ -108,27 +108,30 @@ Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
 - **Drops per group**: rows dropped for a missing value are counted per level in
   `result.json` (`n_missing_dropped_by_group`; `all` for correlation tests).
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--context` | Species, tissue or cell type, condition and dataset? It opens the report and the chat summary. | `synthetic demo: 20 donors, pre vs post, 30 features, no real tissue` |
-| `--input` | Which TSV holds the values? | `examples/demo.tsv` |
-| `--test` | Two groups (`wilcoxon`), paired samples (`paired-wilcoxon`), or a trend with a continuous covariate (`spearman` rank, `pearson` linear)? | `paired-wilcoxon` |
-| `--group-col` | Which column holds the groups? (group tests only) | `visit` |
-| `--levels` | Which two levels, reference first (`a,b`)? | `pre,post` |
-| `--pair-col` | Which column pairs the samples, e.g. donor? (paired only) | `donor` |
-| `--covariate` | Which numeric column do we correlate with? (correlation only) | absent |
-| `--value-unit` | What unit or scale is `value` on (e.g. `CLR`, `NPX, log2`, `% of CD4 T cells`)? It labels the y axis. | `a.u.` |
-| `--adjust` | Correct across features with `bh` (FDR) or `bonferroni` (FWER)? | `bh` |
-| `--alpha` | Which adjusted-p cutoff marks a feature significant? | `0.05` |
-| `--n-plot` | How many top features get a figure? | `4` |
-| `--seed` | Which seed fixes the box-plot jitter? | `0` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | given by the user |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--context` | Species, tissue or cell type, condition and dataset? It opens the report and the chat summary. | none: ask | `synthetic demo: 20 donors, pre vs post, 30 features, no real tissue` |
+| `--input` | Which TSV holds the values? | none: ask | `examples/demo.tsv` |
+| `--test` | Two groups (`wilcoxon`), paired samples (`paired-wilcoxon`), or a trend with a continuous covariate (`spearman` rank, `pearson` linear)? | none: ask | `paired-wilcoxon` |
+| `--group-col` | Which column holds the groups? (group tests only) | none: ask | `visit` |
+| `--levels` | Which two levels, reference first (`a,b`)? | none: ask | `pre,post` |
+| `--pair-col` | Which column pairs the samples, e.g. donor? (paired only) | none: ask | `donor` |
+| `--covariate` | Which numeric column do we correlate with? (correlation only) | none: ask | absent |
+| `--value-unit` | What unit or scale is `value` on (e.g. `CLR`, `NPX, log2`, `% of CD4 T cells`)? It labels the y axis. | none: ask | `a.u.` |
+| `--adjust` | Correct across features with `bh` (FDR) or `bonferroni` (FWER)? | none: ask | `bh` |
+| `--alpha` | Which adjusted-p cutoff marks a feature significant? | none: ask | `0.05` |
+| `--n-plot` | How many top features get a figure? | none: ask | `4` |
+| `--seed` | Which seed fixes the box-plot jitter? | none: ask | `0` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | given by the user |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them;
 beside `--demo` only `--outdir` may be given.

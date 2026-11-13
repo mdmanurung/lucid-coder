@@ -45,7 +45,7 @@ IDs from `docs/clawbio-determinism/parts/F_clawbio_patterns.md`.
 | F-10, F-11, F-13, F-14 | Fixed plot spec, thresholds drawn, style, Agg | vendored `plots.py`, `theme.py`; AUC 0.5 line |
 | F-16, F-17 | Seed as a flag, echoed into provenance | `--seed` in `commands.sh`, `result.json` |
 | F-18, F-19, F-20 | `commands.sh`, environment, checksums | `reproducibility/` via `skillkit` |
-| F-23, F-26 | Thresholds documented, no defaults | parameter table |
+| F-23, F-26 | Thresholds documented, no script defaults | parameter table with package default column |
 | F-25, F-30 | "The model will want to ... Do not", "Do NOT fire when" | "Gotchas", frontmatter |
 | F-27 | One skill, one task | programs at one k; no k sweep, no donor-level tests |
 | F-28 | Golden-value demo test | `tests/test_gene_programs.py` |

@@ -99,28 +99,31 @@ The script refuses negative or non-integer values (log-normalised data). A
 categorical `--groupby` keeps its category order; any other column is cast to
 strings and sorted.
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Meaning | Grill question | Demo-only value |
-|---|---|---|---|
-| `--adata` | input h5ad | Which h5ad holds the raw counts? | `examples/demo.h5ad` |
-| `--layer` (optional) | count matrix | Which layer holds the raw counts? Absent means `X`. | absent (`X`) |
-| `--context` | species, tissue or cell type, condition, dataset | Species, tissue or cell type, condition and dataset? | `synthetic demo: 3 groups x 60 cells, 300 genes, 3 planted programs, no real tissue` |
-| `--gene-id-col` | `var` column of Ensembl gene ids, or `none` | Which `var` column holds the Ensembl gene ids? (`none` if the source has symbols only; `gene_id` is then NA, never guessed.) | `gene_ids` |
-| `--groupby` | obs column of groups | Which obs column holds the clusters or labels to summarise programs by? | `group` |
-| `--reference` | genome build and annotation | Which genome build and annotation release name the genes (for example `GRCh38, GENCODE 44`)? | `synthetic demo, no genome build` |
-| `--k` | number of programs | How many programs (k)? Choose it before the run; this skill does not sweep k. | `3` |
-| `--n-hvg` | genes factorised | How many highly variable genes go into NMF? | `200` |
-| `--n-replicates` | NMF runs | How many NMF replicates (at least 4)? cNMF uses 100-200 for real data. | `20` |
-| `--density-threshold` | outlier filter | Above which mean distance to its nearest replicate components is a component dropped? `2` keeps all. | `0.5` |
-| `--active-threshold` | active-cell rule | Above which fraction of the program's maximum usage does a cell count as active? | `0.1` |
-| `--n-top-genes` | top genes per program | How many top genes per program go in the table and heatmap? | `10` |
-| `--seed` | seed | Which seed? It derives the replicate seeds and fixes k-means and the jitter. | `0` |
-| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | `gene_programs_demo` |
+| Argument | Meaning | Grill question | Package default | Demo-only value |
+|---|---|---|---|---|
+| `--adata` | input h5ad | Which h5ad holds the raw counts? | none: ask | `examples/demo.h5ad` |
+| `--layer` (optional) | count matrix | Which layer holds the raw counts? Absent means `X`. | none: ask | absent (`X`) |
+| `--context` | species, tissue or cell type, condition, dataset | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 3 groups x 60 cells, 300 genes, 3 planted programs, no real tissue` |
+| `--gene-id-col` | `var` column of Ensembl gene ids, or `none` | Which `var` column holds the Ensembl gene ids? (`none` if the source has symbols only; `gene_id` is then NA, never guessed.) | none: ask | `gene_ids` |
+| `--groupby` | obs column of groups | Which obs column holds the clusters or labels to summarise programs by? | none: ask | `group` |
+| `--reference` | genome build and annotation | Which genome build and annotation release name the genes (for example `GRCh38, GENCODE 44`)? | none: ask | `synthetic demo, no genome build` |
+| `--k` | number of programs | How many programs (k)? Choose it before the run; this skill does not sweep k. | none: ask | `3` |
+| `--n-hvg` | genes factorised | How many highly variable genes go into NMF? | none: ask | `200` |
+| `--n-replicates` | NMF runs | How many NMF replicates (at least 4)? cNMF uses 100-200 for real data. | none: ask | `20` |
+| `--density-threshold` | outlier filter | Above which mean distance to its nearest replicate components is a component dropped? `2` keeps all. | none: ask | `0.5` |
+| `--active-threshold` | active-cell rule | Above which fraction of the program's maximum usage does a cell count as active? | none: ask | `0.1` |
+| `--n-top-genes` | top genes per program | How many top genes per program go in the table and heatmap? | none: ask | `10` |
+| `--seed` | seed | Which seed? It derives the replicate seeds and fixes k-means and the jitter. | none: ask | `0` |
+| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | none: ask | `gene_programs_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--outdir` may also be given; any other argument is an error.

@@ -115,26 +115,29 @@ formulas (`~ a + b`) with random intercepts `(1|x)` are accepted. The reference
 level of a factor is its first value in alphabetical order, as in R, so the
 coefficient is `<column><level>` (e.g. `conditionstim`).
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--adata` + `--sample-col` + `--label-col` | Which h5ad holds the cells, which obs column names the sample (one library), which the cell-type label? | `examples/demo.h5ad`, `sample`, `cell_type` |
-| `--counts` + `--meta` | Or: which TSV holds samples x labels counts, which TSV the sample metadata? | not used |
-| `--context` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 8 donors, ctrl vs stim, 7 PBMC-like labels, no real tissue` |
-| `--donor-col` | Which sample column names the donor (person or animal)? A donor with several samples needs a donor term in `--formula`. | `donor` |
-| `--formula` | Which model? Does a donor give more than one sample (then `(1\|donor)`), and which covariates enter? | `~ condition + (1\|donor)` |
-| `--coef` | Which coefficient is the effect of interest (model.matrix name)? | `conditionstim` |
-| `--group-col` | Which sample column orders and colours the figures? | `condition` |
-| `--tau` | Which Dirichlet-multinomial overdispersion for crumblr? (crumblr's own default is 1; the weights barely depend on it.) | `1` |
-| `--min-count` | How many cells, summed over all samples, must a label have to be tested? | `50` |
-| `--padj-max` | Which BH-adjusted p cutoff marks a label significant? | `0.05` |
-| `--seed` | Which seed? (Recorded; crumblr and dream draw no random numbers; it seeds the box jitter of unpaired designs.) | `0` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `composition_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--adata` + `--sample-col` + `--label-col` | Which h5ad holds the cells, which obs column names the sample (one library), which the cell-type label? | none: ask | `examples/demo.h5ad`, `sample`, `cell_type` |
+| `--counts` + `--meta` | Or: which TSV holds samples x labels counts, which TSV the sample metadata? | none: ask | not used |
+| `--context` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 8 donors, ctrl vs stim, 7 PBMC-like labels, no real tissue` |
+| `--donor-col` | Which sample column names the donor (person or animal)? A donor with several samples needs a donor term in `--formula`. | none: ask | `donor` |
+| `--formula` | Which model? Does a donor give more than one sample (then `(1\|donor)`), and which covariates enter? | none: ask | `~ condition + (1\|donor)` |
+| `--coef` | Which coefficient is the effect of interest (model.matrix name)? | none: ask | `conditionstim` |
+| `--group-col` | Which sample column orders and colours the figures? | none: ask | `condition` |
+| `--tau` | Which Dirichlet-multinomial overdispersion for crumblr? (crumblr's own default is 1; the weights barely depend on it.) | crumblr 1.2.0: crumblr tau=1 | `1` |
+| `--min-count` | How many cells, summed over all samples, must a label have to be tested? | none: ask | `50` |
+| `--padj-max` | Which BH-adjusted p cutoff marks a label significant? | none: ask | `0.05` |
+| `--seed` | Which seed? (Recorded; crumblr and dream draw no random numbers; it seeds the box jitter of unpaired designs.) | none: ask | `0` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `composition_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them;
 only `--outdir` may be given beside it.

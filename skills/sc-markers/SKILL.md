@@ -102,28 +102,31 @@ Cell ids and gene ids must be unique, and each symbol must map to one gene id
 map stops the run before any test. `--gene-id-col none` keeps symbols only:
 `gene_id` is written as NA, never guessed.
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Meaning | Grill question | Demo-only value |
-|---|---|---|---|
-| `--adata` | input h5ad | Which h5ad holds the log-normalised cells? | `examples/demo.h5ad` |
-| `--layer` (optional) | matrix to test | Which layer holds the log-normalised values? Absent means `X`. | absent (`X`) |
-| `--groupby` | obs column of groups | Which obs column holds the clusters or labels? | `cluster` |
-| `--gene-id-col` | var column of Ensembl ids, or `none` | Which var column holds the Ensembl gene ids (or `none` if the source has none)? | `gene_ids` |
-| `--method` | `wilcoxon` or `t-test` | Wilcoxon rank-sum or Welch t-test? | `wilcoxon` |
-| `--padj-max` | adjusted-p cutoff | Which BH-adjusted p cutoff marks a marker? | `0.05` |
-| `--lfc-min` | log2 fold change floor | Which log2 fold change (group vs rest) must a marker exceed? | `1.0` |
-| `--min-pct` | fraction expressing in the group | In what fraction of the group's cells must a marker be detected? | `0.25` |
-| `--n-top` | markers per group in the figures | How many top markers per group go in the figures? | `5` |
-| `--limit` | heatmap colour saturation | At which absolute z-score should the heatmap colours saturate? | `2.0` |
-| `--reference` | genome build and annotation release of the gene names | Which genome build and annotation were the genes counted against (e.g. `GRCh38, GENCODE 44`)? | `synthetic demo genes, no genome build` |
-| `--context` | biological context, printed first in the report and summary | Species, tissue or cell type, condition and dataset? | `synthetic demo: 3 clusters x 50 cells, no real tissue` |
-| `--seed` | seed | Which seed? (Recorded; neither test draws random numbers.) | `0` |
-| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | `sc_markers_demo` |
+| Argument | Meaning | Grill question | Package default | Demo-only value |
+|---|---|---|---|---|
+| `--adata` | input h5ad | Which h5ad holds the log-normalised cells? | none: ask | `examples/demo.h5ad` |
+| `--layer` (optional) | matrix to test | Which layer holds the log-normalised values? Absent means `X`. | none: ask | absent (`X`) |
+| `--groupby` | obs column of groups | Which obs column holds the clusters or labels? | none: ask | `cluster` |
+| `--gene-id-col` | var column of Ensembl ids, or `none` | Which var column holds the Ensembl gene ids (or `none` if the source has none)? | none: ask | `gene_ids` |
+| `--method` | `wilcoxon` or `t-test` | Wilcoxon rank-sum or Welch t-test? | scanpy 1.12.4: rank_genes_groups method=None (runs t-test) | `wilcoxon` |
+| `--padj-max` | adjusted-p cutoff | Which BH-adjusted p cutoff marks a marker? | none: ask | `0.05` |
+| `--lfc-min` | log2 fold change floor | Which log2 fold change (group vs rest) must a marker exceed? | scanpy 1.12.4: filter_rank_genes_groups min_fold_change=1 (a fold change, not log2) | `1.0` |
+| `--min-pct` | fraction expressing in the group | In what fraction of the group's cells must a marker be detected? | scanpy 1.12.4: filter_rank_genes_groups min_in_group_fraction=0.25 | `0.25` |
+| `--n-top` | markers per group in the figures | How many top markers per group go in the figures? | none: ask | `5` |
+| `--limit` | heatmap colour saturation | At which absolute z-score should the heatmap colours saturate? | none: ask | `2.0` |
+| `--reference` | genome build and annotation release of the gene names | Which genome build and annotation were the genes counted against (e.g. `GRCh38, GENCODE 44`)? | none: ask | `synthetic demo genes, no genome build` |
+| `--context` | biological context, printed first in the report and summary | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 3 clusters x 50 cells, no real tissue` |
+| `--seed` | seed | Which seed? (Recorded; neither test draws random numbers.) | none: ask | `0` |
+| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | none: ask | `sc_markers_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--outdir` may also be given; any other argument is an error.

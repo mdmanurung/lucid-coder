@@ -98,32 +98,35 @@ argument it names. Do not work around it.
 
 Each sample needs more than 30 cells (one per Scrublet principal component).
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--adata` | Which h5ad holds the unfiltered cells? | `examples/demo.h5ad` |
-| `--layer` (optional) | Which layer holds the raw counts? Absent means `X`. | absent (`X`) |
-| `--sample-col` | Which obs column names the sample (one 10x library)? | `sample` |
-| `--mito-prefix` | Which prefix marks mitochondrial genes (`MT-` human, `mt-` mouse)? (tut: `MT-` in 80 kai notebooks, `mt-` in 40, both in 7.) | `MT-` |
-| `--mode` | Fixed thresholds for every sample (`fixed`), or outliers per sample by MAD (`mad`)? | `mad` |
-| `--min-genes` (fixed) | Fewest genes detected for a kept cell? (tut: 200 in 39 of 106 kai notebooks; 100-700 in the rest.) | — |
-| `--max-genes` (fixed) | Most genes detected for a kept cell? | — |
-| `--min-counts` (fixed) | Fewest UMI counts for a kept cell? | — |
-| `--max-pct-mito` (fixed) | Highest % mitochondrial counts for a kept cell? In percent. (tut: kai cutoffs run 5-50%; 23 notebooks write it as the fraction 0.2.) | — |
-| `--mads-counts` (mad) | How many MADs from the median of log1p counts, each side? (tut: 5, 5 and 3 for counts, genes and mito in the sc-best-practices pattern, 15 kai notebooks, mostly one repo.) | `5` |
-| `--mads-genes` (mad) | How many MADs from the median of log1p genes, each side? | `5` |
-| `--mads-mito` (mad) | How many MADs above the median % mito? | `3` |
-| `--expected-doublet-rate` | Which doublet rate does the 10x loading table give for these libraries' recovered cells? (tut: kai uses 0.1, 0.02 or 0.06, never tied to the 10x loading table.) | `0.08` |
-| `--doublet-threshold` | Let Scrublet pick a cutoff per sample (`auto`), or one fixed score in (0, 1)? | `auto` |
-| `--seed` | Which seed for Scrublet? | `0` |
-| `--reference` | Which genome build and annotation release named the genes (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | `synthetic demo genes, no genome build` |
-| `--context` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 3 samples of 5 populations, planted low-quality cells and doublets, no real tissue` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `sc_qc_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--adata` | Which h5ad holds the unfiltered cells? | none: ask | `examples/demo.h5ad` |
+| `--layer` (optional) | Which layer holds the raw counts? Absent means `X`. | none: ask | absent (`X`) |
+| `--sample-col` | Which obs column names the sample (one 10x library)? | none: ask | `sample` |
+| `--mito-prefix` | Which prefix marks mitochondrial genes (`MT-` human, `mt-` mouse)? (tut: `MT-` in 80 kai notebooks, `mt-` in 40, both in 7.) | none: ask | `MT-` |
+| `--mode` | Fixed thresholds for every sample (`fixed`), or outliers per sample by MAD (`mad`)? | none: ask | `mad` |
+| `--min-genes` (fixed) | Fewest genes detected for a kept cell? (Context only: tut: 200 in 39 of 106 kai notebooks.) | none: ask, no package default | — |
+| `--max-genes` (fixed) | Most genes detected for a kept cell? | none: ask | — |
+| `--min-counts` (fixed) | Fewest UMI counts for a kept cell? | none: ask | — |
+| `--max-pct-mito` (fixed) | Highest % mitochondrial counts for a kept cell? In percent. (Context only: tut: kai writes it as the fraction 0.2 in 23 notebooks, so state the unit.) | none: ask, no package default | — |
+| `--mads-counts` (mad) | How many MADs from the median of log1p counts, each side? (Context only: tut: 15 kai notebooks, mostly one repo.) | none: ask, no package default | `5` |
+| `--mads-genes` (mad) | How many MADs from the median of log1p genes, each side? | none: ask | `5` |
+| `--mads-mito` (mad) | How many MADs above the median % mito? | none: ask | `3` |
+| `--expected-doublet-rate` | Which doublet rate does the 10x loading table give for these libraries' recovered cells? (tut: kai uses 0.1, 0.02 or 0.06, never tied to the 10x loading table.) | scanpy 1.12.4: pp.scrublet expected_doublet_rate=0.05 | `0.08` |
+| `--doublet-threshold` | Let Scrublet pick a cutoff per sample (`auto`), or one fixed score in (0, 1)? | scanpy 1.12.4: pp.scrublet threshold=None (automatic) | `auto` |
+| `--seed` | Which seed for Scrublet? | none: ask | `0` |
+| `--reference` | Which genome build and annotation release named the genes (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | none: ask | `synthetic demo genes, no genome build` |
+| `--context` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 3 samples of 5 populations, planted low-quality cells and doublets, no real tissue` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `sc_qc_demo` |
 
 The four fixed-mode flags are required with `--mode fixed` and refused with
 `--mode mad`; the three MAD flags the other way round. The last column is

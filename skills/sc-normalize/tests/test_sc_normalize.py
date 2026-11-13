@@ -73,8 +73,8 @@ def run_with(tmp_path, base=ARGS, drop=(), **changes):
 
 
 def contract_paths(method):
-    """Output-tree file paths from SKILL.md; rows marked `dsb only` need dsb."""
-    text = (SKILL_DIR / "SKILL.md").read_text()
+    """Output-tree file paths from references/outputs.md; rows marked `dsb only` need dsb."""
+    text = (SKILL_DIR / "references/outputs.md").read_text()
     tree = text.split("## Output structure")[1].split("```")[1]
     paths, stack = [], []
     for line in tree.splitlines():

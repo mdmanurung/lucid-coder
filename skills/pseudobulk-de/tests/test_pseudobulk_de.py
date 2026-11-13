@@ -66,9 +66,9 @@ def run_with(tmp_path, env=None, drop=(), **changes):
 
 
 def contract_paths():
-    """File paths listed in the SKILL.md output tree, relative to outdir."""
-    text = (SKILL_DIR / "SKILL.md").read_text()
-    tree = text.split("## Output structure")[1].split("```")[1]
+    """File paths listed in the references/outputs.md tree, relative to outdir."""
+    text = (SKILL_DIR / "references" / "outputs.md").read_text()
+    tree = text.split("```")[1]
     paths, stack = [], []
     for line in tree.splitlines():
         match = re.search(r"[├└]── (\S+)", line)

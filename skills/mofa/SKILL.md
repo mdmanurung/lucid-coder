@@ -116,27 +116,30 @@ is in every view, and `result.json` reports `n_shared_ids` (adopted 2026-10-28).
 read as text, so `01` stays `01`. Gaussian views should be normalised and on a
 log-like scale; the script does not transform them.
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--context` | Species, tissue or cell type, condition and dataset? It opens the report and the chat summary. | `synthetic demo: 60 samples, healthy vs disease, no real tissue` |
-| `--view` | Which views, each as `name=path`? (repeat the flag) | `rna`, `adt`, `tf` from `examples/` |
-| `--metadata` | Which TSV holds one row per sample? | `examples/demo_meta.tsv` |
-| `--group-col` | Which metadata column holds the groups to colour and test? | `group` |
-| `--likelihoods` | Per view, `gaussian` (continuous), `bernoulli` (0/1) or `poisson` (counts)? As `name=lik,...` | all `gaussian` |
-| `--factors` | How many factors to train (>= 2)? | `6` |
-| `--scale-views` | Scale each view to unit variance (`yes`), so large views do not dominate, or keep raw scales (`no`)? | `yes` |
-| `--convergence` | ELBO tolerance: `fast`, `medium` or `slow`? | `fast` |
-| `--min-var-explained` | Which R² (%) in a view counts as a factor explaining it? | `5` |
-| `--n-top-features` | How many top weights per view go in each weight chart? | `10` |
-| `--seed` | Which seed fixes the initialisation and the box jitter? | `0` |
-| `--reference` | Which genome build and annotation release name the gene-level features (`GRCh38, GENCODE 44`)? Pass `none` when no view is gene-level. | `synthetic demo, no genome build` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | given by the user |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--context` | Species, tissue or cell type, condition and dataset? It opens the report and the chat summary. | none: ask | `synthetic demo: 60 samples, healthy vs disease, no real tissue` |
+| `--view` | Which views, each as `name=path`? (repeat the flag) | none: ask | `rna`, `adt`, `tf` from `examples/` |
+| `--metadata` | Which TSV holds one row per sample? | none: ask | `examples/demo_meta.tsv` |
+| `--group-col` | Which metadata column holds the groups to colour and test? | none: ask | `group` |
+| `--likelihoods` | Per view, `gaussian` (continuous), `bernoulli` (0/1) or `poisson` (counts)? As `name=lik,...` | none: ask | all `gaussian` |
+| `--factors` | How many factors to train (>= 2)? | mofapy2 0.7.5: set_model_options factors=10 | `6` |
+| `--scale-views` | Scale each view to unit variance (`yes`), so large views do not dominate, or keep raw scales (`no`)? | mofapy2 0.7.5: set_data_options scale_views=False | `yes` |
+| `--convergence` | ELBO tolerance: `fast`, `medium` or `slow`? | mofapy2 0.7.5: set_train_options convergence_mode=fast | `fast` |
+| `--min-var-explained` | Which R² (%) in a view counts as a factor explaining it? | none: ask | `5` |
+| `--n-top-features` | How many top weights per view go in each weight chart? | none: ask | `10` |
+| `--seed` | Which seed fixes the initialisation and the box jitter? | none: ask | `0` |
+| `--reference` | Which genome build and annotation release name the gene-level features (`GRCh38, GENCODE 44`)? Pass `none` when no view is gene-level. | none: ask | `synthetic demo, no genome build` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | given by the user |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them;
 beside `--demo` only `--outdir` may be given.

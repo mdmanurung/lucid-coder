@@ -93,24 +93,27 @@ argument it names. Do not work around it.
 The cell order in `obs` decides the root cell (step 5). To root at a specific
 cell, the user reorders the object or makes that cell's group the root group.
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--adata` | Which embedded h5ad holds the cells? | `examples/demo.h5ad` |
-| `--groups` | Which obs column holds the groups for PAGA? | `stage` |
-| `--root-group` | Which group holds the start of the trajectory? The first cell of it in obs order is the root. | `progenitor` |
-| `--n-dcs` | How many diffusion components (diffmap `n_comps` and DPT `n_dcs`)? | `10` |
-| `--paga-threshold` | Which PAGA connectivity must a group pair reach to count as an edge? | `0.1` |
-| `--genes` | Which genes get a trend plot? A comma list, or a file with one gene per line. | `G00,G01,G02` |
-| `--reference` | Which genome build and annotation release name the genes (for example `GRCh38, GENCODE 44`)? Recorded in `result.json`, never guessed. | `synthetic demo, no genome build` |
-| `--context` | Species, tissue or cell type, condition and dataset? Printed first in the report and the chat summary. | `synthetic demo: 600 cells, 4 stages along one simulated path, no real tissue` |
-| `--seed` | Which seed (diffusion map `random_state`, box-plot jitter)? | `0` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `trajectory_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--adata` | Which embedded h5ad holds the cells? | none: ask | `examples/demo.h5ad` |
+| `--groups` | Which obs column holds the groups for PAGA? | none: ask | `stage` |
+| `--root-group` | Which group holds the start of the trajectory? The first cell of it in obs order is the root. | none: ask | `progenitor` |
+| `--n-dcs` | How many diffusion components (diffmap `n_comps` and DPT `n_dcs`)? | scanpy 1.12.4: dpt n_dcs=10 | `10` |
+| `--paga-threshold` | Which PAGA connectivity must a group pair reach to count as an edge? | none: ask | `0.1` |
+| `--genes` | Which genes get a trend plot? A comma list, or a file with one gene per line. | none: ask | `G00,G01,G02` |
+| `--reference` | Which genome build and annotation release name the genes (for example `GRCh38, GENCODE 44`)? Recorded in `result.json`, never guessed. | none: ask | `synthetic demo, no genome build` |
+| `--context` | Species, tissue or cell type, condition and dataset? Printed first in the report and the chat summary. | none: ask | `synthetic demo: 600 cells, 4 stages along one simulated path, no real tissue` |
+| `--seed` | Which seed (diffusion map `random_state`, box-plot jitter)? | none: ask | `0` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `trajectory_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--outdir` may also be given; any other analysis argument is

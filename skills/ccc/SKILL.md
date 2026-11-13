@@ -125,32 +125,35 @@ li.rs.select_resource("consensus").to_csv(
 )  # human symbols, 4620 pairs in liana 1.10.0; "mouseconsensus" for mouse
 ```
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Meaning | Grill question | Demo-only value |
-|---|---|---|---|
-| `--adata` | input h5ad | Which h5ad holds the log-normalised cells? | `examples/demo.h5ad` |
-| `--context` | species, tissue or cell type, condition, dataset | Species, tissue or cell type, condition and dataset? | `synthetic demo: 3 cell types x 40 cells, 2 samples, planted LIG1-REC1 and LIG2-REC2, no real tissue` |
-| `--gene-id-col` | `var` column of Ensembl gene ids, or `none` | Which `var` column holds the Ensembl gene ids? (`none` if the source has symbols only; `gene_id` is then NA, never guessed.) | `gene_ids` |
-| `--resource` | ligand-receptor TSV | Which resource file (consensus export, or a curated one)? | `examples/demo_resource.tsv` |
-| `--groupby` | obs column of cell types | Which obs column holds the cell-type labels? | `cell_type` |
-| `--sample` (optional) | obs column of samples | Run once per sample? If so, which column? Absent means one pooled run. | absent |
-| `--methods` | `rank_aggregate` (all 5) or a comma list of `cellphonedb`, `connectome`, `logfc`, `natmi`, `singlecellsignalr` | Which methods go into the rank aggregate? | `rank_aggregate` |
-| `--expr-prop` | min fraction of a group expressing each subunit | In what fraction of a cell type must the ligand and receptor be detected? | `0.1` |
-| `--min-cells` | min cells per group | Below how many cells is a cell type dropped? | `5` |
-| `--n-perms` | label permutations | How many permutations for the specificity p-values? | `100` |
-| `--magnitude-max` | magnitude rank cutoff | Which magnitude rank (0-1, lower is stronger) calls an interaction? | `0.002` |
-| `--specificity-max` | specificity rank cutoff | Which specificity rank (0-1, lower is more specific) calls an interaction? | `0.01` |
-| `--sources` | sender labels, comma list or `all` | Which cell types send? | `all` |
-| `--targets` | receiver labels, comma list or `all` | Which cell types receive? | `all` |
-| `--n-top` | interactions in the dot plot | How many top passing interactions go in the dot plot? | `10` |
-| `--reference` | genome build and annotation release of the gene names | Which genome build and annotation were the genes counted against (e.g. `GRCh38, GENCODE 44`)? | `synthetic demo genes, no genome build` |
-| `--seed` | permutation seed | Which seed? | `0` |
-| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | `ccc_demo` |
+| Argument | Meaning | Grill question | Package default | Demo-only value |
+|---|---|---|---|---|
+| `--adata` | input h5ad | Which h5ad holds the log-normalised cells? | none: ask | `examples/demo.h5ad` |
+| `--context` | species, tissue or cell type, condition, dataset | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 3 cell types x 40 cells, 2 samples, planted LIG1-REC1 and LIG2-REC2, no real tissue` |
+| `--gene-id-col` | `var` column of Ensembl gene ids, or `none` | Which `var` column holds the Ensembl gene ids? (`none` if the source has symbols only; `gene_id` is then NA, never guessed.) | none: ask | `gene_ids` |
+| `--resource` | ligand-receptor TSV | Which resource file (consensus export, or a curated one)? | liana 1.10.0: rank_aggregate resource_name=consensus | `examples/demo_resource.tsv` |
+| `--groupby` | obs column of cell types | Which obs column holds the cell-type labels? | none: ask | `cell_type` |
+| `--sample` (optional) | obs column of samples | Run once per sample? If so, which column? Absent means one pooled run. | none: ask | absent |
+| `--methods` | `rank_aggregate` (all 5) or a comma list of `cellphonedb`, `connectome`, `logfc`, `natmi`, `singlecellsignalr` | Which methods go into the rank aggregate? | none: ask | `rank_aggregate` |
+| `--expr-prop` | min fraction of a group expressing each subunit | In what fraction of a cell type must the ligand and receptor be detected? | liana 1.10.0: rank_aggregate expr_prop=0.1 | `0.1` |
+| `--min-cells` | min cells per group | Below how many cells is a cell type dropped? | liana 1.10.0: rank_aggregate min_cells=5 | `5` |
+| `--n-perms` | label permutations | How many permutations for the specificity p-values? | liana 1.10.0: rank_aggregate n_perms=1000 | `100` |
+| `--magnitude-max` | magnitude rank cutoff | Which magnitude rank (0-1, lower is stronger) calls an interaction? | none: ask | `0.002` |
+| `--specificity-max` | specificity rank cutoff | Which specificity rank (0-1, lower is more specific) calls an interaction? | none: ask | `0.01` |
+| `--sources` | sender labels, comma list or `all` | Which cell types send? | none: ask | `all` |
+| `--targets` | receiver labels, comma list or `all` | Which cell types receive? | none: ask | `all` |
+| `--n-top` | interactions in the dot plot | How many top passing interactions go in the dot plot? | none: ask | `10` |
+| `--reference` | genome build and annotation release of the gene names | Which genome build and annotation were the genes counted against (e.g. `GRCh38, GENCODE 44`)? | none: ask | `synthetic demo genes, no genome build` |
+| `--seed` | permutation seed | Which seed? | none: ask | `0` |
+| `--outdir` | new output directory | Which new directory gets the outputs? It must not exist. | none: ask | `ccc_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--outdir` may also be given; any other argument is an error.

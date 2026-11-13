@@ -23,13 +23,13 @@ IDs from `docs/clawbio-determinism/parts/F_clawbio_patterns.md`.
 |---|---|---|
 | F-01, F-02 | Agent boundary, mandatory run path | "Agent boundary" above |
 | F-04 | Bundled demo data | `examples/demo.h5ad`, `examples/make_demo.py` |
-| F-05 | Input contract table | "Input contract" |
+| F-05 | Input contract table | `references/input-contract.md` |
 | F-06, F-07 | Fixed fail strings, `ERROR:` + exit 2, no traceback | `ERRORS` dict; one test per string |
-| F-08, F-09 | Fixed output tree, output-contract test | "Output structure"; the test parses this tree |
+| F-08, F-09 | Fixed output tree, output-contract test | `references/outputs.md`; the test parses this tree |
 | F-10, F-11, F-13, F-14 | Fixed plot spec, thresholds drawn, style, Agg | vendored `plots.py`, `theme.py` |
 | F-16, F-17 | Seed as a flag, echoed into provenance | `--seed` in `commands.sh`, `result.json` |
 | F-18, F-19, F-20 | `commands.sh`, environment, checksums | `reproducibility/` |
-| F-23, F-26 | Thresholds documented, closed option sets | parameter table; `--engine` choices; no defaults |
+| F-23, F-26 | Thresholds documented, closed option sets | parameter table; `--engine` choices; no script defaults; package default column |
 | F-25, F-30 | "The model will want to ... Do not", "Do NOT fire when" | "Gotchas", "Trigger" |
 | F-28 | Golden-value demo test | `tests/test_pseudobulk_de.py` |
 | F-33 | Structured result handoff | `chat_summary_lines`, `preferred_artifacts` |

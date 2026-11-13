@@ -52,7 +52,7 @@ IDs from `docs/clawbio-determinism/parts/F_clawbio_patterns.md`.
 | F-10, F-11, F-13, F-14 | Fixed plot spec, thresholds drawn, style, Agg | "Fixed plot spec"; vendored `theme.py` |
 | F-16, F-17 | Seed as a flag, echoed into provenance | `--seed` in `commands.sh`, `result.json` |
 | F-18, F-19, F-20 | `commands.sh`, environment, checksums | `reproducibility/` |
-| F-23, F-26 | Thresholds documented, closed option sets | parameter table; `--mode` choices; no defaults |
+| F-23, F-26 | Thresholds documented, closed option sets | parameter table; `--mode` choices; no script defaults; package default column |
 | F-25, F-30 | "The model will want to ... Do not", "Do NOT fire when" | "Gotchas", "Trigger" |
 | F-27 | One skill, one task | stops at the filtered h5ad; normalisation is the next skill |
 | F-28 | Golden-value demo test | `tests/test_sc_qc.py` |

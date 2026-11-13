@@ -38,7 +38,7 @@ IDs from `docs/clawbio-determinism/parts/F_clawbio_patterns.md`.
 | F-10, F-13, F-14 | Fixed plot spec, style, Agg | vendored `plots.py`, `theme.py` |
 | F-16, F-17 | Seed as a flag, echoed into provenance | `--seed` in `commands.sh`, `result.json` |
 | F-18, F-19, F-20 | `commands.sh`, environment, checksums | `reproducibility/` via `skillkit.py` |
-| F-23 | Thresholds documented, no defaults | parameter table; step 7 names the fixed 0.96 rule |
+| F-23 | Thresholds documented, no script defaults | parameter table with package default column; step 7 names the fixed 0.96 rule |
 | F-25, F-30 | "The model will want to ... Do not", "Do NOT fire when" | "Gotchas", "Agent boundary" |
 | F-27 | One task | velocity + fates only; DPT/PAGA in trajectory |
 | F-28 | Golden-value demo test | `tests/test_velocity.py` |

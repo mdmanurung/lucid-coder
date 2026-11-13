@@ -127,30 +127,33 @@ sets <- unique(data.frame(set = h$gs_name, gene = h$gene_symbol))
 write.table(sets, "hallmark_msigdb_2026.1.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
 ```
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--de` | Which DE tables, and what is each contrast called (`name=path`, repeat)? | `T=examples/demo_T.tsv`, `Mono=examples/demo_Mono.tsv` |
-| `--gene-sets` | Which gene-set file, from which source and version? | `examples/demo.gmt` |
-| `--method` | Preranked GSEA (`fgsea`) or over-representation (`ora`)? | `fgsea` |
-| `--min-size` | Smallest set size (genes in the set and in the contrast) to test? | `10` |
-| `--max-size` | Largest set size to test? | `500` |
-| `--padj-max-sets` | Which BH-adjusted p marks a set significant? | `0.05` |
-| `--limit` | At which absolute NES (or log2 odds ratio) do the plot colours saturate? | `2.5` |
-| `--seed` | Which seed? fgsea's permutations use it; ORA draws none. | `0` |
-| `--context` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 1000 genes, planted T contrast and null Mono contrast, no real tissue` |
-| `--reference` | Which genome build and annotation release gave the gene IDs (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | `synthetic demo, no genome build` |
-| `--rank-col` (fgsea) | Which DE column ranks the genes (Wald `stat`, signed -log10 p, logFC)? | `stat` |
-| `--n-perm-simple` (fgsea) | How many permutations for fgsea's simple step? | `10000` |
-| `--universe` (ora) | Background: every tested gene (`tested`) or tested genes in any set (`tested-in-sets`)? | `tested` (with `--demo --method ora`) |
-| `--padj-max` (ora) | Which gene padj marks a DE gene? | `0.05` (ora demo) |
-| `--lfc-min` (ora) | Which absolute log2 fold change must a DE gene exceed? | `0.5` (ora demo) |
-| `--direction` (ora) | Foreground of `up`, `down` or `both` DE genes? | `both` (ora demo) |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--de` | Which DE tables, and what is each contrast called (`name=path`, repeat)? | none: ask | `T=examples/demo_T.tsv`, `Mono=examples/demo_Mono.tsv` |
+| `--gene-sets` | Which gene-set file, from which source and version? | none: ask | `examples/demo.gmt` |
+| `--method` | Preranked GSEA (`fgsea`) or over-representation (`ora`)? | none: ask | `fgsea` |
+| `--min-size` | Smallest set size (genes in the set and in the contrast) to test? | fgsea 1.36.2: fgsea minSize=1 | `10` |
+| `--max-size` | Largest set size to test? | none: ask | `500` |
+| `--padj-max-sets` | Which BH-adjusted p marks a set significant? | none: ask | `0.05` |
+| `--limit` | At which absolute NES (or log2 odds ratio) do the plot colours saturate? | none: ask | `2.5` |
+| `--seed` | Which seed? fgsea's permutations use it; ORA draws none. | none: ask | `0` |
+| `--context` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 1000 genes, planted T contrast and null Mono contrast, no real tissue` |
+| `--reference` | Which genome build and annotation release gave the gene IDs (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | none: ask | `synthetic demo, no genome build` |
+| `--rank-col` (fgsea) | Which DE column ranks the genes (Wald `stat`, signed -log10 p, logFC)? | none: ask | `stat` |
+| `--n-perm-simple` (fgsea) | How many permutations for fgsea's simple step? | fgsea 1.36.2: fgseaMultilevel nPermSimple=1000 | `10000` |
+| `--universe` (ora) | Background: every tested gene (`tested`) or tested genes in any set (`tested-in-sets`)? | none: ask | `tested` (with `--demo --method ora`) |
+| `--padj-max` (ora) | Which gene padj marks a DE gene? | none: ask | `0.05` (ora demo) |
+| `--lfc-min` (ora) | Which absolute log2 fold change must a DE gene exceed? | none: ask | `0.5` (ora demo) |
+| `--direction` (ora) | Foreground of `up`, `down` or `both` DE genes? | none: ask | `both` (ora demo) |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--method` and `--outdir` may also be given. A method

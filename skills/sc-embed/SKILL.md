@@ -98,29 +98,32 @@ argument it names. Do not work around it.
 | `--adata` | `.h5ad` | QC'd cells, raw counts (non-negative integers) in `X` | sc-qc `data/qc_filtered.h5ad`, `examples/demo.h5ad` |
 | batch column | obs column | `--batch-key`, no missing values; 2+ levels for Harmony | `batch` with `b1`, `b2` |
 
-## Parameters (all required, no defaults)
+## Parameters (all required; Recommended is the package default)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
 
-Each row is a grill question. Ask the user; never fill one in.
+Each row is a grill question. Recommend the package default (package, version,
+value) from the Package default column; list an alternative only with named
+evidence or a yardstick (contracts.md, package-defaults-first). The user answers;
+never fill one in.
 
-| Argument | Grill question | Demo-only value |
-|---|---|---|
-| `--adata` | Which QC'd h5ad holds the cells? | `examples/demo.h5ad` |
-| `--target-sum` | To what total count is each cell scaled before `log1p`? | `10000` |
-| `--n-top-genes` | How many highly variable genes? | `100` |
-| `--flavor` | Which HVG flavor: `seurat`, `cell_ranger` or `seurat_v3`? | `seurat` |
-| `--batch-key` | Which obs column holds the batch (sample, donor, run), or `none`? | `batch` |
-| `--n-comps` | How many principal components to compute? | `20` |
-| `--integration` | Integrate by batch with Harmony (`harmony`) or not (`none`)? | `harmony` |
-| `--n-neighbors` | How many neighbours in the kNN graph? | `15` |
-| `--n-pcs` | How many PCs (from the elbow) feed the graph? | `10` |
-| `--min-dist` | Which UMAP `min_dist`? | `0.3` |
-| `--resolution` | Which Leiden resolution? | `0.3` |
-| `--seed` | Which seed for PCA, Harmony, neighbours, UMAP and Leiden? | `0` |
-| `--reference` | Which genome build and annotation release named the genes (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | `synthetic demo genes, no genome build` |
-| `--context` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 2 batches x 3 groups, 300 genes, no real tissue` |
-| `--outdir` | Which new directory gets the outputs? It must not exist. | `sc_embed_demo` |
+| Argument | Grill question | Package default | Demo-only value |
+|---|---|---|---|
+| `--adata` | Which QC'd h5ad holds the cells? | none: ask | `examples/demo.h5ad` |
+| `--target-sum` | To what total count is each cell scaled before `log1p`? | scanpy 1.12.4: normalize_total target_sum=None (median total counts) | `10000` |
+| `--n-top-genes` | How many highly variable genes? | none: ask | `100` |
+| `--flavor` | Which HVG flavor: `seurat`, `cell_ranger` or `seurat_v3`? | scanpy 1.12.4: highly_variable_genes flavor=seurat | `seurat` |
+| `--batch-key` | Which obs column holds the batch (sample, donor, run), or `none`? | none: ask | `batch` |
+| `--n-comps` | How many principal components to compute? | scanpy 1.12.4: pca n_comps=None (50, or fewer if the data are smaller) | `20` |
+| `--integration` | Integrate by batch with Harmony (`harmony`) or not (`none`)? | none: ask | `harmony` |
+| `--n-neighbors` | How many neighbours in the kNN graph? | scanpy 1.12.4: neighbors n_neighbors=15 | `15` |
+| `--n-pcs` | How many PCs (from the elbow) feed the graph? | scanpy 1.12.4: neighbors n_pcs=None (all PCs) | `10` |
+| `--min-dist` | Which UMAP `min_dist`? | scanpy 1.12.4: umap min_dist=0.5 | `0.3` |
+| `--resolution` | Which Leiden resolution? | scanpy 1.12.4: leiden resolution=1 | `0.3` |
+| `--seed` | Which seed for PCA, Harmony, neighbours, UMAP and Leiden? | none: ask | `0` |
+| `--reference` | Which genome build and annotation release named the genes (e.g. `GRCh38, GENCODE 44`)? Recorded in `result.json`. | none: ask | `synthetic demo genes, no genome build` |
+| `--context` | Species, tissue or cell type, condition and dataset? | none: ask | `synthetic demo: 2 batches x 3 groups, 300 genes, no real tissue` |
+| `--outdir` | Which new directory gets the outputs? It must not exist. | none: ask | `sc_embed_demo` |
 
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--integration` and `--outdir` may also be given; any other
