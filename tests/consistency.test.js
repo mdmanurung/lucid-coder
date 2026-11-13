@@ -66,3 +66,28 @@ test('every markdown path cited in AGENTS.md exists', () => {
   ].filter(p => !/^[a-z]+:\/\//.test(p));
   assert.deepEqual(cited.filter(p => !exists(p)), []);
 });
+
+test('parameter tables recommend the package default', () => {
+  const files = [...SKILLS, 'skills/variance-partition/references/parameters.md'];
+  let n = 0;
+  for (const file of files) {
+    const text = read(file);
+    const m = text.match(/^## Parameters \(all required[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
+    if (!m) continue;
+    n++;
+    assert.match(m[0], /package default/i, `${file}: no package default`);
+    const cells = line => line.trim().replace(/^\||\|$/g, '').replace(/`[^`]*`/g, c => c.replace(/\|/g, '')).split('|').map(c => c.trim());
+    const rows = m[0].split('\n').filter(l => l.trim().startsWith('|'));
+    assert.ok(rows.length >= 3, `${file}: no parameter table`);
+    const head = cells(rows[0]);
+    assert.ok(head.some(c => /^package default$/i.test(c)), `${file}: no Package default column`);
+    for (const row of rows.slice(2)) {
+      const c = cells(row);
+      assert.equal(c.length, head.length, `${file}: ${c.length} cells, header has ${head.length}: ${row.slice(0, 60)}`);
+      assert.ok(c.every(x => x !== ''), `${file}: empty cell: ${row.slice(0, 60)}`);
+    }
+    assert.doesNotMatch(m[0], /no defaults\)/, `${file}: heading still says no defaults`);
+  }
+  assert.ok(n >= 20, `only ${n} parameter blocks found`);
+  assert.match(read('skills/lucid-coder/references/contracts.md'), /package-defaults-first/);
+});

@@ -25,7 +25,7 @@ The folder is self-contained: acumen copies only this folder into the agent sand
 ## Script rules
 
 - **Shared helpers.** Use `skillkit.py` for `parse_required`, `fail` and `ERRORS`, `make_outdir`, `seed_everything`, `write_report`, `write_result`, `write_reproducibility` and `run`. Re-implement none of them.
-- **No defaults** for any analysis parameter: thresholds, resolutions, gene sets, designs and seeds. Each is a required argument and a grill question. `--demo` alone pins demo-only values. Paths to bundled files are not analysis parameters.
+- **No script defaults** for any analysis parameter: thresholds, resolutions, gene sets, designs and seeds. Each is a required argument and a grill question; the grill recommends the package default and offers an alternative only with evidence or a yardstick (package-defaults-first). `--demo` alone pins demo-only values. Paths to bundled files are not analysis parameters.
 - **Fixed failures.** Bad input prints `ERROR: <message>` and exits 2, with no traceback. Error strings live in one `ERRORS` dict, and each one has a test.
 - **Fixed step order**, listed in SKILL.md. One skill does one task (ClawBio F-27); hand off to the next skill through its output tables.
 - **Fixed output tree:**
@@ -46,9 +46,9 @@ The folder is self-contained: acumen copies only this folder into the agent sand
 ## SKILL.md sections, in order
 
 1. **Frontmatter:** `name`, and a `description` with trigger phrases and "Do NOT fire when".
-2. **Agent boundary:** run the script; never re-implement it, change a threshold, or pick a value the user has not given; ask the user for each unknown argument (grill question); use `--demo` only on request.
+2. **Agent boundary:** run the script; never re-implement it, change a threshold, or pick a value the user has not given; recommend the package default and ask the user for each argument (grill question); use `--demo` only on request.
 3. **Input contract table:** file, format, required fields.
-4. **Parameter table:** flag, meaning, grill question, demo-only value.
+4. **Parameter table:** flag, meaning, grill question, package default, demo-only value.
 5. **Steps,** in order.
 6. **Output tree.**
 7. **"The model will want to … Do not",** with at least 4 gotchas.
@@ -98,7 +98,7 @@ the user approved each one. The `skillkit` helpers carry the fixed messages.
   sc-de and sc-markers gotchas.
 - **Reference record.** A gene-level skill takes a required `--reference` (genome build
   and annotation release, for example `GRCh38, GENCODE 44`) and passes it to
-  `write_result(reference=...)`. It is a grill question and never a default.
+  `write_result(reference=...)`. It is a grill question; the package default is only the recommendation.
 - **Resource overlap.** A skill that joins a resource (gene sets, a network, a
   ligand-receptor list or a model) reports `n_matched` out of `n_in_resource` in
   `result.json`.
