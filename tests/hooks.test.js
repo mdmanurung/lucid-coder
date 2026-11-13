@@ -231,6 +231,12 @@ function runAt(script, home, cwd, ...args) {
   });
 }
 
+// Trust the repo rules file as it stands now: show it, then trust the hash shown.
+function trustNow(home, repo) {
+  const hash = runAt('scripts/rules.js', home, repo, 'trust', '--show').stdout.match(/sha256 ([0-9a-f]{64})/)[1];
+  return runAt('scripts/rules.js', home, repo, 'trust', '--sha256', hash);
+}
+
 test('repo-scope rule is injected only in its own repo', () => {
   const home = setup();
   const atlas = fakeRepo(home, 'atlas', 'git@github.com:lab/atlas.git');
@@ -265,7 +271,7 @@ test('repo rules file loads only while its trusted hash matches', () => {
   assert.doesNotMatch(out, /TEAM RULE/);
   assert.match(out, notice);
 
-  assert.strictEqual(runAt('scripts/rules.js', home, repo, 'trust').status, 0);
+  assert.strictEqual(trustNow(home, repo).status, 0);
   out = runAt('hooks/activate.js', home, repo).stdout;
   assert.match(out, /\[user\.t9, repo\] TEAM RULE/);
   assert.doesNotMatch(out, notice);
@@ -368,7 +374,7 @@ test('trusted team rules that fail validation are skipped with one notice', () =
     teamRule('NO WHY', { id: 'r-0010', topic: 'user.no_why', why: undefined }),
     teamRule('SECRET token=abc', { id: 'r-0011', topic: 'user.secret' }),
   ] }));
-  assert.strictEqual(runAt('scripts/rules.js', home, repo, 'trust').status, 0);
+  assert.strictEqual(trustNow(home, repo).status, 0);
   const out = runAt('hooks/activate.js', home, repo).stdout;
   assert.match(out, /GOOD RULE/);
   assert.doesNotMatch(out, /BAD ID|NO WHY|token=abc/);

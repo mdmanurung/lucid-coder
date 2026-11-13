@@ -6,7 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const evalDir = path.join(__dirname, '..');
-const { COLUMNS, scoreRun, textMeasures } = require('../score');
+const { COLUMNS, scoreRun, textMeasures, toolEnv } = require('../score');
 const { makePacket } = require('../make-packet');
 const { kappa, parseJudgeReply, readTsv, buildReport } = require('../report');
 
@@ -41,6 +41,12 @@ y = x |> subset(T)
 p <- ggplot() + ggtitle("x")
 stop("boom")
 `;
+
+// score.js reruns scripts with Rscript, lints with lintr and formats with air; without them
+// the rerun, gate, lint and format columns cannot be asserted.
+const probe = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', env: toolEnv() }).status === 0;
+const hasRTools = probe('Rscript', ['-e', 'library(lintr)']) && probe('air', ['--version']);
+const R_SKIP = 'Rscript with lintr, or air, not available';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'lucid-eval-'));
 
@@ -84,7 +90,8 @@ function scoredGrid() {
   return scored;
 }
 
-test('score.js: a good script scores well on every column', () => {
+test('score.js: a good script scores well on every column', (t) => {
+  if (!hasRTools) return t.skip(R_SKIP);
   const g = scoredGrid().rows.C;
   assert.deepStrictEqual(
     [g.run_id, g.cost_usd, g.duration_s, g.turns, g.script_found, g.rerun_ok, g.gate, g.gate_detail],
@@ -99,7 +106,8 @@ test('score.js: a good script scores well on every column', () => {
   assert.deepStrictEqual([g.native_pipe, g.rule_out_dir, g.rule_warn1], ['false', 'true', 'false']);
 });
 
-test('score.js: a bad script fails style, rerun and uptake', () => {
+test('score.js: a bad script fails style, rerun and uptake', (t) => {
+  if (!hasRTools) return t.skip(R_SKIP);
   const b = scoredGrid().rows.A;
   assert.deepStrictEqual([b.cost_usd, b.duration_s, b.turns], ['NA', 'NA', 'NA'], 'missing fields are NA');
   assert.deepStrictEqual([b.rerun_ok, b.air_ok, b.header_complete], ['false', 'false', 'false']);
@@ -131,7 +139,8 @@ test('score.js: header once, fixed columns, rescoring adds no rows', () => {
   assert.ok(lines.every(l => l.split('\t').length === COLUMNS.length));
 });
 
-test('score.js: a check.R that crashes gives gate NA with the error', () => {
+test('score.js: a check.R that crashes gives gate NA with the error', (t) => {
+  if (!hasRTools) return t.skip(R_SKIP);
   const root = tmp();
   const taskDir = mockTask(root);
   fs.writeFileSync(path.join(taskDir, 'check.R'), 'stop("harness broke")\n');
@@ -348,7 +357,8 @@ test('kappa: textbook and hand-derived values', () => {
   assert.strictEqual(kappa([2, 2], [2, 2], [1, 2, 3]), null, 'one category used: undefined');
 });
 
-test('report.js renders without and with human sheets, never a combined score', () => {
+test('report.js renders without and with human sheets, never a combined score', (t) => {
+  if (!hasRTools) return t.skip(R_SKIP);
   const { root, tsDir } = scoredGrid();
   if (!fs.existsSync(path.join(tsDir, 'packet'))) makePacket(tsDir, 'packet');
   const report = args => {
