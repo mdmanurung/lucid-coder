@@ -1,0 +1,119 @@
+{
+  "set": "development",
+  "status": "DRAFT: not approved. Arms, tasks, model, replicates and seed are placeholders taken from the current run.sh defaults; the user approves the pilot task list, arms, spend cap and seed before any run.",
+  "seed": 1,
+  "arms": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "replicates": 4,
+  "held_out_families": [],
+  "family_rule": "family = the task number prefix, so twins and variants (01, 01py, 01sk) share a family",
+  "tasks": [
+    {
+      "id": "01_pseudobulk-de",
+      "family": "f01"
+    },
+    {
+      "id": "01py_pseudobulk-de",
+      "family": "f01"
+    },
+    {
+      "id": "01sk_pseudobulk-de",
+      "family": "f01"
+    },
+    {
+      "id": "02_metadata-join",
+      "family": "f02"
+    },
+    {
+      "id": "02py_metadata-join",
+      "family": "f02"
+    },
+    {
+      "id": "03_figure-palette",
+      "family": "f03"
+    },
+    {
+      "id": "03py_figure-palette",
+      "family": "f03"
+    },
+    {
+      "id": "04_refactor-legacy",
+      "family": "f04"
+    },
+    {
+      "id": "05_recode-trap",
+      "family": "f05"
+    },
+    {
+      "id": "06_grep-trap",
+      "family": "f06"
+    },
+    {
+      "id": "07_repeated-visits",
+      "family": "f07"
+    },
+    {
+      "id": "07b_repeated-visits-na",
+      "family": "f07"
+    },
+    {
+      "id": "07c_repeated-visits-implicit",
+      "family": "f07"
+    },
+    {
+      "id": "08_pathway-activity",
+      "family": "f08"
+    },
+    {
+      "id": "08b_pathway-from-counts",
+      "family": "f08"
+    },
+    {
+      "id": "09_composition",
+      "family": "f09"
+    },
+    {
+      "id": "09b_composition-fixed-reference",
+      "family": "f09"
+    },
+    {
+      "id": "10_gene-ids",
+      "family": "f10"
+    },
+    {
+      "id": "11_contrast-direction",
+      "family": "f11"
+    },
+    {
+      "id": "12_per-sample-qc",
+      "family": "f12"
+    },
+    {
+      "id": "13_counts-layer",
+      "family": "f13"
+    },
+    {
+      "id": "14_interaction-contrast",
+      "family": "f14"
+    },
+    {
+      "id": "15_regulator-sign",
+      "family": "f15"
+    },
+    {
+      "id": "15b_regulator-sign-groups",
+      "family": "f15"
+    },
+    {
+      "id": "16_visit-pairs",
+      "family": "f16"
+    }
+  ]
+}
