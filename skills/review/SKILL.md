@@ -2,21 +2,38 @@
 name: review
 description: >-
   Review code against the lucid-coder house style and the user's active
-  learned rules. Reports findings by topic with file:line and a fix; writes
-  nothing. Use when the user says "review this against the house style",
-  "lucid review", "check my script's readability", or "does this follow our
-  conventions".
-argument-hint: "[path|diff]"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.js" list:*), Bash(git diff:*), Bash(git ls-files:*)
+  learned rules, with optional scientific, craft, architecture and
+  documentation modes. Reports findings with file:line and a fix, or
+  no-change; writes nothing. Use when the user says "review this against the
+  house style", "lucid review", "check my script's readability", "craft
+  review", or "does this follow our conventions".
+argument-hint: "[scientific|craft|architecture|documentation ...] [path|diff]"
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.js" list:*), Bash(git diff:*), Bash(git ls-files:*), Bash(git rev-parse:*)
 ---
 
 # Review code against the house style
 
 Read-only. The report is the only output.
 
+## Modes
+
+With no mode, run the house-style review below, unchanged. A mode adds a lens.
+Modes combine: `/lucid-coder:review craft architecture scripts/`.
+
+| Mode | Asks | Read before reviewing |
+|---|---|---|
+| `scientific` | Is the experimental unit, filter, denominator, join, model, contrast, seed and testing family visible and right? | the approved plan, if mycelium-extra has one |
+| `craft` | Can the next reader understand and change this code? Rubric C1 to C5 below. | `references/contexts.md` |
+| `architecture` | Do files, stages or modules split where the science splits? C2 to C4 across files, plus the abstraction test. | `references/contexts.md` |
+| `documentation` | Do the header, Inputs and Outputs, README or docstrings match what the code does? Only contracts the change touches. | the docs the change touches |
+
+Read `references/patterns.md` only when a finding matches a pattern's
+"applies when" line, and read only that pattern. The patterns illustrate a
+problem. They are not drop-in fixes and carry no proof of equivalence.
+
 ## What to read
 
-1. The code. With no argument or `diff`, review the working tree change:
+1. The code. With no path argument or `diff`, review the working tree change:
 
    ```bash
    git diff HEAD
@@ -24,16 +41,74 @@ Read-only. The report is the only output.
    ```
 
    Read each untracked file the second command lists. With a path, review
-   that file or every R and Python file under that directory.
-2. The defaults and topic keys in
+   that file or every R and Python file under that directory. In any mode
+   but the default, also read the callers, tests and consumers of the
+   changed code, so a finding rests on the whole execution path.
+2. The revision, for every finding's location:
+
+   ```bash
+   git rev-parse --short HEAD
+   ```
+
+   Label uncommitted code `<sha>+worktree`.
+3. The defaults and topic keys in
    `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/house-style.md`.
-3. The user's active rules:
+4. The user's active rules:
 
    ```bash
    node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.js" list --status active --json
    ```
 
    An active rule replaces the default for its topic. The narrowest scope wins.
+
+## Craft rubric
+
+Five dimensions, each reported on its own. There is no composite score, no
+letter grade and no ranking of the author.
+
+| ID | Dimension | Evidence to collect | Trade-off to weigh |
+|---|---|---|---|
+| C1 | Scientific transparency | where the unit, assay, filter and denominator, formula, contrast, uncertainty, testing family and parameter source are stated | exposing every default can bury the method |
+| C2 | Local comprehensibility | files and symbol jumps needed to trace one named operation | a well-named helper can cut burden despite one more jump |
+| C3 | Change locality | definitions and unrelated files touched by one named scientific change | central config can hide which step uses a value |
+| C4 | Abstraction economy | the deletion test: inline the abstraction, does complexity drop or just move? | repeated code is not always worse; a coherent single-use helper can help |
+| C5 | Predictability | the real package API at the installed version, repository conventions, stable names, visible side effects | an unfamiliar idiom or new dependency is not better by default |
+
+Give each dimension one status: `finding`, `no-issue`, `not-applicable` or
+`not-assessed`, each with a one-line reason. `not-applicable` and
+`not-assessed` are not passes. Line counts, nesting depth, pipe length and
+complexity scores are prompts to look, never findings on their own.
+
+## Abstraction decision test
+
+Apply it only where a finding would add or remove a function, module, class
+or config layer.
+
+1. Name the scientific or computational concept and its real consumers.
+2. Trace the same read or change task through the direct code and the
+   abstraction. Count the calls and parameter definitions you follow.
+3. List hidden knobs, extra navigation, coupling, memory or runtime cost, and
+   changed errors or side effects. A consequential choice stays visible.
+4. Recommend the least complex option that improves the task, with its
+   trade-off. With no such option, the outcome is `no-change`.
+
+## House rules the review keeps
+
+These are the user's decisions. A review never relaxes them on its own.
+
+- The three-call rule: a named function only at 3+ calls in a script or
+  shared by 2+ scripts. In analysis code, an abstraction below that bar is a
+  finding. A clearer exception is a proposed rule for the user to approve,
+  never a silent override. Package code follows `references/contexts.md`.
+- The check budget: one name-alignment check, a cardinality argument on
+  joins, a run dir never overwritten, at most one more. Never recommend an
+  input audit, type check or expected count.
+- The replicate: the donor is the default unit. When the design suggests
+  another unit (animal, well, organoid line, visit), do not report a donor
+  violation. Ask which unit the approved plan names: mycelium-extra's plan if
+  present, otherwise the user.
+- Scripts compute, notebooks show. A script that draws a figure, or a
+  notebook that fits a model, is a finding.
 
 ## Report
 
@@ -49,8 +124,45 @@ Order the groups by consequence:
 Anything a formatter fixes (whitespace, quotes, line breaks, indentation) is
 one line: "run `air format .`" or "run `ruff format .`". It is never a finding.
 
-Report at most the 10 most consequential findings. Say how many more there
-are and which topics they fall under.
+Report at most the 10 most consequential findings across all modes. Rank by
+scientific consequence first, then reader burden. Say how many more there
+are and which topics they fall under. One verified finding beats a list of
+guesses.
+
+### Mode findings
+
+A finding from a mode states, in this order:
+
+- the C-ID (craft and architecture) or topic key;
+- `path:line-line @ <revision>`;
+- the reader task and its observed burden ("to change `MIN_CELLS`, edit 2
+  definitions in 2 files");
+- the minimal alternative;
+- the trade-off and what could regress;
+- `observed` (you read it in the source) or `hypothesis` (unverified).
+
+Before reporting a high-impact scientific finding, read the code path that
+produces it, or give a minimal probe the user can run. Otherwise label it
+`hypothesis`. A predicted time saving is a hypothesis, never a measurement.
+
+### Outcome
+
+Every mode run ends with one outcome line.
+
+- `findings`: at least one observed finding.
+- `no-change`: every dimension in scope was assessed and none has a
+  consequential problem. State the scope reviewed and what was not tested.
+  It claims no equivalence and no scientific validity.
+- `insufficient-evidence`: a dimension is `not-assessed`, every dimension is
+  `not-applicable`, the only findings are hypotheses, or a scientific
+  question is open. Name the missing evidence.
+- A known scientific defect ends the craft review. Report it as a scientific
+  finding for the user, or for a mycelium-extra plan if one is active. Never
+  frame a scientific fix as a craft change.
+
+A `no-change` or `insufficient-evidence` outcome is not a verified rewrite.
+Only a rewrite that passed its checks is verified, and this skill never
+makes one.
 
 ### Regression line
 
@@ -86,7 +198,14 @@ scilintr is a separate install; mycelium's `analyze` and mycelium-extra's
 for Python, the R package `scilintr` for R), do not
 repeat its findings (bare `except`, `setwd()`, unseeded randomness, global
 warning suppression). Write one line instead: "scilintr covers X; run
-`scilintr` or `/mycelium-extra:verify`."
+`scilintr` or `/mycelium-extra:verify`." Do not repeat a mycelium-extra plan
+review either: cite the plan and review only the code.
+
+## After the report
+
+A finding never authorizes an edit. A rewrite needs the user to ask for one
+explicitly. Then hand off to `lucid-coder:rewrite`, which runs its own checks.
+That skill may be absent from this version; if so, say so and stop.
 
 ## Never
 
@@ -94,3 +213,4 @@ warning suppression). Write one line instead: "scilintr covers X; run
 - Never run `propose`, `approve` or `trust`. Show the command and stop.
 - Never claim numerical equivalence from a diff you did not run.
 - Never report a finding without a `file:line`.
+- Never give a composite score, a letter grade or a verdict on the author.
