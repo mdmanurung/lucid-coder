@@ -118,6 +118,13 @@ node --test eval/tests/*.test.js
 `harness.test.js` needs no API key; it uses stub `claude` binaries and a mock task.
 `python.test.js` runs the Python twins' reference and naive scripts through uv and `check.R`, then scores a reference run; it skips when uv or the R module is missing.
 
+## Stage 0 tools (WP6; all offline, none starts a model)
+
+- `triggers/triggers.js` counts Skill activations and hook events from a `claude -p --output-format stream-json --verbose --include-hook-events` log, never from the reply text. `triggers/prompts.json` holds the Stage 1 prompts; `commands` prints the run lines without running them. Precision is null when nothing triggered.
+- `grader-audit/audit.js` checks each task gate against the hand-read claims in `grader-audit/gates.json` and writes `grader-audit/AUDIT.md` (`--write`).
+- `craft/` holds the C1-C5 study templates and `RULE_INVENTORY.tsv`, built from `rules/*.md` by `craft/rule-inventory.js --write`.
+- `schedule/schedule.js` writes seeded randomized-block manifests for development and pilot sets only; see `CONFIRMATION-SEALING.md`. `PREREG-PILOT-TEMPLATE.md` is the blank pilot preregistration.
+
 ## Rubric
 
 `rubric.md` defines how to judge a script objectively. Every item is a count or a yes/no with a decision rule, evidence by line number, two blinded readers and no total score. Part 1 is quality; Part 2 is lucid-coder conformance and is reported separately. Each item says whether it comes from `score.js`, a regex or a reader.
