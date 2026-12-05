@@ -1,0 +1,4 @@
+{"type":"synthetic_marker","synthetic":true,"note":"Hand-written sample: a plain chat turn with no tool calls."}
+{"type":"system","subtype":"init","session_id":"syn-0007","skills":["lucid-coder:review","lucid-coder:pseudobulk-de"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"You too."}]},"parent_tool_use_id":null,"session_id":"syn-0007"}
+{"type":"result","subtype":"success","result":"You too.","session_id":"syn-0007"}
