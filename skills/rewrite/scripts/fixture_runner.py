@@ -35,11 +35,16 @@ def code_fingerprint(root):
     return manifest_digest(manifest(root))
 
 
-def run_fixture(request, contract, original, candidate, inputs, truth, behavior, *, reported_paths=None):
+def run_fixture(request, contract, original, candidate, inputs, truth, behavior, *, reported_paths=None,
+                argv=None, env=None, timeout=5, check_definition=None):
     """Collect actual executions in fresh directories, return evidence and errors.
 
     Source trees must contain only trusted fixture code; check callables are owned
     by the test author. All state is temporary. No receipt is forged or implied.
+
+    LC port: `argv`, `env`, `timeout` and `check_definition` default to the
+    bundle values. A caller that passes them (rewrite.py) gets the same gates;
+    all four are bound into the environment, command and check digests.
     """
     if request.get('governance') != 'standalone':
         raise ValueError('demo cannot authorize MX execution')
@@ -49,26 +54,31 @@ def run_fixture(request, contract, original, candidate, inputs, truth, behavior,
     original, candidate, inputs = map(Path, (original, candidate, inputs))
     observed_paths = changed(files(original), files(candidate))
     # Use one fixed command and actual interpreter; no shell or packet-supplied argv.
-    argv = [sys.executable, '-B', 'code/main.py']
-    env = {'PATH': os.defpath, 'PYTHONHASHSEED': '0', 'TZ': 'UTC', 'LC_ALL': 'C', 'PYTHONNOUSERSITE': '1'}
-    env_digest = canonical_digest({'env': env, 'python': sys.version, 'platform': sys.platform})
+    argv = [sys.executable, '-B', 'code/main.py'] if argv is None else list(argv)
+    env = {'PATH': os.defpath, 'PYTHONHASHSEED': '0', 'TZ': 'UTC', 'LC_ALL': 'C', 'PYTHONNOUSERSITE': '1'} if env is None else dict(env)
+    env_digest = canonical_digest({'env': env, 'python': sys.version, 'platform': sys.platform, 'timeout': timeout})
     code_a, code_b = code_fingerprint(original), code_fingerprint(candidate)
     input_digest = file_fingerprint(inputs, contract['input_files'])
     # Synthetic oracle identity from external check definitions; no source-derived expected values.
     import inspect
-    check_digest = canonical_digest([inspect.getsource(truth), inspect.getsource(behavior)])
+    check_digest = canonical_digest([inspect.getsource(truth), inspect.getsource(behavior)] if check_definition is None else check_definition)
     obs = dict(request_sha256=canonical_digest(request), contract_sha256=canonical_digest(contract),
                changed_paths=observed_paths, reported_changed_paths=observed_paths if reported_paths is None else reported_paths,
                baseline_code_sha256=code_a, candidate_code_sha256=code_b, inputs_sha256=input_digest,
                environment_sha256=env_digest, command_sha256=canonical_digest(argv), check_definition_sha256=check_digest,
                baseline_runs=[], candidate_runs=[], comparisons=[], checks=[])
-    with tempfile.TemporaryDirectory(prefix='lc-fixtures-') as tmp:
+    # LC port: candidate runs go first and every run root is deleted after its
+    # checks, so a candidate cannot copy original outputs from a sibling run
+    # root (the bundle order allowed `../baseline-1/outputs`). Run roots and
+    # artifact copies get random names in two separate temporary folders.
+    # Not a sandbox: an absolute path into the checkout stays readable.
+    with tempfile.TemporaryDirectory(prefix='lc-fixtures-') as tmp, tempfile.TemporaryDirectory() as vault:
         scratch = Path(tmp)
         roots = {}
-        for kind, source, n in [('baseline', original, 2), ('candidate', candidate, contract['candidate_runs'])]:
+        for kind, source, n in [('candidate', candidate, contract['candidate_runs']), ('baseline', original, 2)]:
             for i in range(n):
                 rid = f'{kind}-{i+1}'
-                root = scratch / rid
+                root = Path(tempfile.mkdtemp(dir=scratch)) / 'run'
                 shutil.copytree(source, root)
                 for name in contract['input_files']:
                     dest = root / name
@@ -80,7 +90,7 @@ def run_fixture(request, contract, original, candidate, inputs, truth, behavior,
                 if any(any(p == r or p.startswith(r + '/') for r in contract['roots']) for p in before):
                     raise ValueError('preexisting output root')
                 try:
-                    completed = subprocess.run(argv, cwd=root, env=env, capture_output=True, timeout=5, check=False)
+                    completed = subprocess.run(argv, cwd=root, env=env, capture_output=True, timeout=timeout, check=False)
                     exit_code, timed_out = completed.returncode, False
                 except subprocess.TimeoutExpired:
                     exit_code, timed_out = -1, True
@@ -88,8 +98,7 @@ def run_fixture(request, contract, original, candidate, inputs, truth, behavior,
                 outside = [p for p in changed(before, after) if not any(p == r or p.startswith(r + '/') for r in contract['roots'])]
                 outputs = [p for p, e in after.items() if e['type'] == 'file' and any(p.startswith(r + '/') for r in contract['roots'])]
                 # Store isolated copies of output trees outside run root; not shared with other runs.
-                artifact = scratch / (rid + '-artifacts')
-                artifact.mkdir()
+                artifact = Path(tempfile.mkdtemp(dir=vault))
                 for name in contract['roots']:
                     if (root / name).is_dir():
                         (artifact / name).parent.mkdir(parents=True, exist_ok=True)
@@ -111,6 +120,7 @@ def run_fixture(request, contract, original, candidate, inputs, truth, behavior,
                         ok = False
                     obs['checks'].append(dict(run_id=rid, kind=check_kind, exit_code=0 if ok else 1,
                         definition_sha256=check_digest, evidence_sha256=canonical_digest({'run': rid, 'kind': check_kind, 'passed': ok})))
+                shutil.rmtree(root.parent)
         for rid, artifact in roots.items():
             if rid == 'baseline-1':
                 continue
