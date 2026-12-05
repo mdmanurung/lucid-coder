@@ -34,6 +34,11 @@ Start a new session. The rules load at session start and into every subagent.
   tf-activity, gene-programs, ccc, trajectory, velocity, mofa, group-tests and
   longitudinal. Each is a tested script with no analysis defaults, fixed
   errors and a fixed output tree.
+- **Strict rewrite** (`/lucid-coder:rewrite`, experimental, off by default):
+  runs only when you ask for it by name or ask to refactor code with outputs
+  unchanged. It assesses first and may answer no-change. A candidate is
+  accepted only if outputs stay byte-identical over two original runs and
+  independent checks pass on both versions. It never commits.
 
 ## Commands
 
