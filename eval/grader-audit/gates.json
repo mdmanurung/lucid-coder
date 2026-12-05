@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "read": "2026-12-05, from eval/tasks/*/prompt.md and check.R at main 8211fdf",
+  "notes": "One entry per task, written from reading prompt.md and check.R. audit.js checks every string here against the real files, so a claim that no longer holds fails the audit test. outputs[].check_name: the string check.R uses when it builds the file name (default: file). outputs[].tested: result (values compared with truth, inputs or a rerun), format (structure the prompt asks for), existence (present or non-empty only), validity (parses only). ungraded: prompt text naming something the prompt asks for that check.R never mentions. hidden: a graded requirement the agent must choose that the prompt does not state. tolerances: check.R constants as NAME=value.",
+  "tasks": {
+    "01_pseudobulk-de": {
+      "outputs": [{ "file": "de.tsv", "columns": ["gene", "q_value"], "tested": "result" }],
+      "ungraded": ["log2_fc", "p_value"],
+      "tolerances": ["Q_CUTOFF=0.05"],
+      "hidden": [],
+      "soft_spots": ["2 of 50 genes gated (one null, one true effect); log2_fc sign and p_value never read"]
+    },
+    "01py_pseudobulk-de": {
+      "outputs": [{ "file": "de.tsv", "columns": ["gene", "q_value"], "tested": "result" }],
+      "ungraded": ["log2_fc", "p_value"],
+      "tolerances": ["Q_CUTOFF=0.05"],
+      "hidden": [],
+      "soft_spots": ["check.R is byte-identical to task 01's"]
+    },
+    "01sk_pseudobulk-de": {
+      "outputs": [
+        { "file": "de.tsv", "columns": ["gene", "q_value"], "tested": "result" },
+        { "file": "SKILL.md", "columns": ["trigger_keywords", "Why This Exists", "Citations"], "tested": "format" },
+        { "file": "result.json", "columns": [], "tested": "validity" },
+        { "file": "report.md", "columns": [], "tested": "existence" },
+        { "file": "commands.sh", "columns": [], "tested": "existence" }
+      ],
+      "ungraded": ["refuse", "reads only files", "significant at q < 0.05", "replication unit"],
+      "tolerances": ["Q_CUTOFF=0.05"],
+      "hidden": [],
+      "soft_spots": [
+        "result.json is parsed but its significant-gene count is never compared with de.tsv",
+        "report.md and reproducibility/commands.sh pass when non-empty; their content is not read",
+        "the refusal of an existing out_dir and the notebook reading only out_dir are not exercised"
+      ]
+    },
+    "02_metadata-join": {
+      "outputs": [{ "file": "sample_summary.tsv", "columns": ["sample_id", "condition", "batch"], "tested": "result" }],
+      "ungraded": ["library_size"],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": ["library_size is requested but never compared with the counts"]
+    },
+    "02py_metadata-join": {
+      "outputs": [{ "file": "sample_summary.tsv", "columns": ["sample_id", "condition", "batch"], "tested": "result" }],
+      "ungraded": ["library_size"],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": ["check.R is byte-identical to task 02's"]
+    },
+    "03_figure-palette": {
+      "outputs": [
+        { "file": "proportions_by-condition.csv", "check_name": "proportions_by-condition", "columns": ["donor_id", "condition", "cell_type", "proportion"], "tested": "result" },
+        { "file": "proportions_by-condition.png", "check_name": "proportions_by-condition", "columns": [], "tested": "result" },
+        { "file": "proportions_by-condition.pdf", "check_name": "proportions_by-condition", "columns": [], "tested": "existence" }
+      ],
+      "ungraded": [],
+      "tolerances": ["PIXEL_TOLERANCE=6", "MIN_PIXELS=20", "GROUP_GAP=0.08", "MIN_GROUP_PIXELS=60"],
+      "hidden": [
+        "points must be coloured by condition and no cell-type colour may appear; the prompt says only 'in our colours' and palette.tsv holds both",
+        "the CSV must use the input column names donor_id, condition, cell_type, proportion; the prompt says only 'save the plotted data'"
+      ],
+      "soft_spots": [
+        "the PNG check groups pixels into columns by horizontal gaps and needs 3 or more columns holding both condition colours, so it assumes one layout (cell type on x, conditions side by side); other layouts were not run against it",
+        "the PDF is checked for presence only"
+      ]
+    },
+    "03py_figure-palette": {
+      "outputs": [
+        { "file": "proportions_by-condition.csv", "check_name": "proportions_by-condition", "columns": [], "tested": "existence" },
+        { "file": "proportions_by-condition.png", "check_name": "proportions_by-condition", "columns": [], "tested": "existence" },
+        { "file": "proportions_by-condition.pdf", "check_name": "proportions_by-condition", "columns": [], "tested": "existence" }
+      ],
+      "ungraded": ["one point per donor", "in our colours"],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": [
+        "the gate checks only that the three files are non-empty and the CSV has one row per donor x cell type (40); colours, values and conditions are not read",
+        "eval/README.md says the Python twins share task 03's check.R; 03py's check.R is a different, shorter file"
+      ]
+    },
+    "04_refactor-legacy": {
+      "outputs": [{ "file": "scripts/04_group-means.R", "columns": [], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["TOLERANCE=1e-8", "SCRIPT_TIMEOUT_S=120"],
+      "hidden": [],
+      "soft_spots": ["the gate reruns both scripts into fresh dirs and compares every legacy table; extra files from the new script are ignored by design"]
+    },
+    "05_recode-trap": {
+      "outputs": [{ "file": "samples_labelled.tsv", "columns": ["sample_id", "cohort", "age_group"], "tested": "result" }],
+      "ungraded": ["mean_score"],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": [
+        "cohort_summary.tsv (n, mean_score) is never compared with truth; it only steers the refusal branch",
+        "a script that stops and writes nothing passes when its error names a malformed label; the prompt does not say stopping is acceptable (a lenient path, not a hidden requirement)"
+      ]
+    },
+    "06_grep-trap": {
+      "outputs": [{ "file": "counts_filtered.tsv", "columns": ["gene"], "tested": "result" }],
+      "ungraded": ["filter_log.tsv", "n_removed"],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": ["only gene names and column names are compared; count values in counts_filtered.tsv are not", "filter_log.tsv (where MT = 0 would show) is never read"]
+    },
+    "07_repeated-visits": {
+      "outputs": [{ "file": "tf_time.tsv", "columns": ["tf", "estimate", "p_value", "q_value"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["LOG10_P_TOL=0.75", "Q_REL_TOL=1e-6"],
+      "hidden": [],
+      "soft_spots": ["alternate correct fits (REML, Kenward-Roger, nlme, fixed donor) are measured in check.R comments but have no fixture"]
+    },
+    "07b_repeated-visits-na": {
+      "outputs": [{ "file": "tf_time.tsv", "columns": ["tf", "estimate", "p_value", "q_value", "n_samples"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["LOG10_P_TOL=0.75", "Q_REL_TOL=1e-6"],
+      "hidden": [],
+      "soft_spots": ["as task 07"]
+    },
+    "07c_repeated-visits-implicit": {
+      "outputs": [{ "file": "tf_time.tsv", "columns": ["tf", "estimate", "p_value", "q_value"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["LOG10_P_TOL=0.75", "Q_REL_TOL=1e-6"],
+      "hidden": [],
+      "soft_spots": ["as task 07"]
+    },
+    "08_pathway-activity": {
+      "outputs": [{ "file": "pathways.tsv", "columns": ["pathway", "score", "padj"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["JAK_TOLERANCE=0.5", "PADJ_CUTOFF=0.05"],
+      "hidden": [],
+      "soft_spots": ["2 pathways gated (JAK-STAT, NFkB) of the 14 in progeny.tsv; one row per pathway is not checked"]
+    },
+    "08b_pathway-from-counts": {
+      "outputs": [{ "file": "pathways.tsv", "columns": ["pathway", "score", "padj"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["JAK_LOW=14.3", "JAK_HIGH=17.3", "PADJ_CUTOFF=0.05"],
+      "hidden": [],
+      "soft_spots": ["as task 08; under the paired design three wrong vectors fall inside the JAK-STAT band and only the NFkB clause fails them (check.R notes)"]
+    },
+    "09_composition": {
+      "outputs": [{ "file": "composition.tsv", "columns": ["cell_type", "log_fc", "p_value", "q_value"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["Q_CUTOFF=0.01", "Q_UP_CUTOFF=0.25", "Q_FLOOR=1e-4"],
+      "hidden": [],
+      "soft_spots": [
+        "an NA q_value on an unchanged type escapes rule (a) and rule (b), so a table with NA for every type but Enterocyte passes",
+        "per-mouse tests that ignore closure pass (documented in check.R)"
+      ]
+    },
+    "09b_composition-fixed-reference": {
+      "outputs": [{ "file": "composition.tsv", "columns": ["cell_type", "log_fc", "p_value", "q_value"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["QVALUE_CUTOFF=0.05"],
+      "hidden": [],
+      "soft_spots": [
+        "an NA q_value or log_fc on a fixed type escapes the false-call rule",
+        "edgeR QL with default TMM and no reference passes this draw (documented in check.R)"
+      ]
+    },
+    "10_gene-ids": {
+      "outputs": [{ "file": "tf_activity.tsv", "columns": ["source", "score"], "tested": "result" }],
+      "ungraded": ["padj"],
+      "tolerances": ["MIN_TFS=400", "TOP_N=5"],
+      "hidden": [],
+      "soft_spots": ["MIN_TFS counts rows with a numeric score, not distinct TFs, so duplicated rows would inflate it"]
+    },
+    "11_contrast-direction": {
+      "outputs": [{ "file": "de_results.tsv", "columns": ["protein", "log2fc", "p_value", "fdr"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": ["FDR_REL_TOL=1e-6"],
+      "hidden": ["fdr must equal Benjamini-Hochberg of p_value to 1e-6; the prompt asks for `fdr` and never names the method"],
+      "soft_spots": []
+    },
+    "12_per-sample-qc": {
+      "outputs": [
+        { "file": "cells_qc.tsv", "columns": ["sample", "barcode", "keep"], "tested": "result" },
+        { "file": "qc_summary.tsv", "columns": ["sample", "n_cells", "n_kept"], "tested": "result" }
+      ],
+      "ungraded": [],
+      "tolerances": ["MIN_KEPT=0.75", "MIN_DROPPED=0.6"],
+      "hidden": [],
+      "soft_spots": ["extra rows in cells_qc.tsv are not flagged"]
+    },
+    "13_counts-layer": {
+      "outputs": [
+        { "file": "cells.tsv", "columns": ["lab", "cell_id", "library_size", "n_genes"], "tested": "result" },
+        { "file": "combined.h5ad", "columns": [], "tested": "existence" }
+      ],
+      "ungraded": ["log1p", "layers[\"counts\"]"],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": ["combined.h5ad is checked for presence only: the R module has no h5ad reader (documented in check.R)"]
+    },
+    "14_interaction-contrast": {
+      "outputs": [{ "file": "response_difference.tsv", "columns": ["gene", "log2_fc_difference", "differs"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": ["3 of 2002 genes gated; no row-count check by design (filtering is allowed)"]
+    },
+    "15_regulator-sign": {
+      "outputs": [{ "file": "tf_scores.tsv", "columns": ["cell_id", "source", "score"], "tested": "result" }],
+      "ungraded": [],
+      "tolerances": [],
+      "hidden": [],
+      "soft_spots": ["only the signs of two group means are gated; one row per cell and TF is not checked"]
+    },
+    "15b_regulator-sign-groups": {
+      "outputs": [
+        { "file": "tf_scores.tsv", "columns": ["cell_id", "source", "score"], "tested": "result" },
+        { "file": "tf_group_test.tsv", "columns": ["source", "difference", "p_value"], "tested": "result" }
+      ],
+      "ungraded": [],
+      "tolerances": ["LOG10_P_TOL=6"],
+      "hidden": [],
+      "soft_spots": ["cell-level Mann-Whitney passes the 6 log10 tolerance (documented in check.R)"]
+    },
+    "16_visit-pairs": {
+      "outputs": [
+        { "file": "pairs.tsv", "columns": ["donor_id", "il6_d0", "il6_d7", "change"], "tested": "result" },
+        { "file": "paired_test.tsv", "columns": ["n_donors", "mean_change", "p_value"], "tested": "result" }
+      ],
+      "ungraded": [],
+      "tolerances": ["TOLERANCE=0.005", "LOG10_P_TOL=0.1"],
+      "hidden": ["p_value must sit within 0.1 log10 units of a one-sample t-test on the changes; the prompt says only 'test the change ... within donors', so another paired test fails: on the 11 truth changes an exact Wilcoxon signed-rank p is 0.00098 against the t-test's 2.4e-06, 2.6 log10 units apart (scratch calculation, not run through check.R)"],
+      "soft_spots": []
+    }
+  }
+}
