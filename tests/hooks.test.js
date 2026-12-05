@@ -6,7 +6,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
-const { escapeRule, render, detectLanguages } = require('../hooks/lib');
+const { escapeRule, render, detectLanguages, readCore, readTiers, sha256 } = require('../hooks/lib');
 
 // Lines that occur in exactly one rule file, so a test can tell the tiers apart.
 const R_TIER = /`\|>` always, never `%>%`/;
@@ -89,6 +89,51 @@ test('oversized store stays under the cap and says what it hid', () => {
   assert.match(core, R_TIER);
   assert.match(core, PY_TIER);
   assert.doesNotMatch(core, /## Learned rules/, 'rules live in their own hook');
+});
+
+const PROFILES = ['lightweight', 'standard', 'rigorous'];
+
+function setProfileFlag(home, cwd, profile) {
+  fs.writeFileSync(path.join(home, '.lucid-coder-profile'), JSON.stringify({ [fs.realpathSync(cwd)]: profile }));
+}
+
+test('profile off keeps the core text byte-identical to the legacy render', () => {
+  const home = setup();
+  fs.writeFileSync(path.join(home, '.lucid-coder-lang'), JSON.stringify({ [fs.realpathSync(home)]: 'both' }));
+  fs.writeFileSync(path.join(home, 'lucid-coder.yaml'), ENV_YAML);
+  const first = run('activate.js', home).stdout;
+  const env = first.slice(first.indexOf('## Environment'));
+  // renderCore as on main (8211fdf): header, core, tiers, env; nothing else.
+  const legacy = 'LUCID-CODER ACTIVE\n\n' + readCore() + '\n\n' + readTiers(['r', 'python']).join('\n\n') + '\n\n' + env;
+  for (const flag of [null, 'off', 'garbage']) {
+    if (flag) setProfileFlag(home, home, flag);
+    const core = run('activate.js', home).stdout;
+    assert.strictEqual(sha256(core), sha256(legacy), `profile flag ${flag}`);
+    const sub = JSON.parse(run('subagent.js', home).stdout).hookSpecificOutput.additionalContext;
+    assert.strictEqual(sha256(sub), sha256(legacy), `subagent, profile flag ${flag}`);
+  }
+  assert.doesNotMatch(first, /Review profile/);
+});
+
+test('each profile adds one block to the core part and stays under the cap', () => {
+  const home = setup();
+  // Worst case for the core part: both tiers and the env block.
+  fs.writeFileSync(path.join(home, '.lucid-coder-lang'), JSON.stringify({ [fs.realpathSync(home)]: 'both' }));
+  fs.writeFileSync(path.join(home, 'lucid-coder.yaml'), ENV_YAML);
+  const base = run('activate.js', home).stdout;
+  for (const profile of PROFILES) {
+    setProfileFlag(home, home, profile);
+    const core = run('activate.js', home).stdout;
+    assert.ok(core.length <= 9500, `${profile}: length ${core.length}`);
+    assert.ok(core.startsWith(base + '\n\n## Review profile: ' + profile + '\n'), `${profile} block follows the env block`);
+    assert.match(core, /Mandatory gates and checks apply in every profile\./);
+    assert.match(core, /only when the user invokes \/lucid-coder:review/);
+    const sub = JSON.parse(run('subagent.js', home).stdout).hookSpecificOutput.additionalContext;
+    assert.strictEqual(sub, core, 'subagents get the same core part');
+    assert.doesNotMatch(run('activate.js', home, { args: ['learned'] }).stdout, /Review profile/);
+  }
+  setProfileFlag(home, langTree(home, []), 'rigorous');
+  assert.strictEqual(run('activate.js', home).stdout, base, 'the profile is per repo');
 });
 
 test('the core text no longer crowds out learned rules', () => {

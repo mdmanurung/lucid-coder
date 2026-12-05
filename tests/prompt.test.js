@@ -113,3 +113,21 @@ test('mode commands still work', () => {
   assert.strictEqual(run(home, { prompt: '/lucid-coder on' }), 'LUCID-CODER ON (from the next session start or /clear)');
   assert.strictEqual(run(home, { prompt: '/lucid-coder' }), 'LUCID-CODER ON');
 });
+
+test('profile command writes and removes its per-repo flag', () => {
+  const home = setup();
+  const flag = path.join(home, '.lucid-coder-profile');
+  const say = p => run(home, { prompt: p, cwd: home });
+  assert.strictEqual(say('/lucid-coder profile standard'), 'LUCID-CODER PROFILE STANDARD (this repo, from the next session start or /clear)');
+  assert.deepStrictEqual(Object.values(JSON.parse(fs.readFileSync(flag, 'utf8'))), ['standard']);
+  assert.strictEqual(say('/lucid-coder:lucid-coder profile rigorous'), 'LUCID-CODER PROFILE RIGOROUS (this repo, from the next session start or /clear)');
+  assert.strictEqual(say('/lucid-coder profile lightweight'), 'LUCID-CODER PROFILE LIGHTWEIGHT (this repo, from the next session start or /clear)');
+  assert.strictEqual(say('/lucid-coder profile off'), 'LUCID-CODER PROFILE OFF (this repo, from the next session start or /clear)');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(flag, 'utf8')), {});
+  // only the exact typed command counts
+  assert.strictEqual(say('/lucid-coder profile strict'), '');
+  assert.strictEqual(say('set the lucid-coder profile to rigorous'), '');
+  assert.strictEqual(say('/lucid-coder profile'), '');
+  assert.ok(!fs.existsSync(path.join(home, '.lucid-coder-active')), 'mode flag untouched');
+  assert.ok(!fs.existsSync(path.join(home, '.lucid-coder-lang')), 'lang flag untouched');
+});

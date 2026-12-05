@@ -197,13 +197,17 @@ function langKey(cwd) {
   return repo ? repo.id : dir;
 }
 
-function readLangMap() {
+function readFlagMap(file) {
   try {
-    const map = JSON.parse(fs.readFileSync(langPath(), 'utf8'));
+    const map = JSON.parse(fs.readFileSync(file, 'utf8'));
     return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
   } catch (e) {
     return {};
   }
+}
+
+function readLangMap() {
+  return readFlagMap(langPath());
 }
 
 function readLang(cwd = process.cwd()) {
@@ -221,6 +225,44 @@ function setLang(value, cwd = process.cwd()) {
   if (LANG_VALUES[value]) map[key] = value;
   else delete map[key];
   writeAtomic(langPath(), JSON.stringify(map));
+}
+
+// Review profile, per repo like lang. Absent or unreadable means off, the
+// legacy behaviour. A profile only shapes discretionary review; mandatory
+// gates never depend on it.
+const PROFILES = {
+  lightweight: 'Self-check your own change; review only when asked.',
+  standard: 'After a substantive change, offer one structured review; flag complexity or change-locality problems you saw.',
+  rigorous: 'After a consequential change, offer one independent read-only review; keep extra diagnostics bounded.',
+};
+
+function profilePath() {
+  return path.join(stateDir(), '.lucid-coder-profile');
+}
+
+function readProfile(cwd = process.cwd()) {
+  try {
+    const value = readFlagMap(profilePath())[langKey(cwd)];
+    return PROFILES[value] ? value : 'off';
+  } catch (e) {
+    return 'off';
+  }
+}
+
+function setProfile(value, cwd = process.cwd()) {
+  const map = readFlagMap(profilePath());
+  const key = langKey(cwd);
+  if (PROFILES[value]) map[key] = value;
+  else delete map[key];
+  writeAtomic(profilePath(), JSON.stringify(map));
+}
+
+// The profile block for the core part; '' when off, so the default text is unchanged.
+function profileBlock(profile) {
+  if (!PROFILES[profile]) return '';
+  return `## Review profile: ${profile}\n${PROFILES[profile]} ` +
+    'Review runs only when the user invokes /lucid-coder:review; one review per unchanged fingerprint. ' +
+    'Mandatory gates and checks apply in every profile.';
 }
 
 // Temp file plus rename, so a crash never leaves a half-written file.
@@ -402,11 +444,13 @@ function scopeLabel(scope) {
   return s.kind;
 }
 
-// The core part: persona, house rules, language tiers and the env block.
-function renderCore(core, tiers = [], env = '') {
+// The core part: persona, house rules, language tiers, the env block and,
+// when a profile is on, its block.
+function renderCore(core, tiers = [], env = '', profile = '') {
   let out = 'LUCID-CODER ACTIVE\n\n' + core;
   for (const tier of tiers) out += '\n\n' + tier;
   if (env) out += '\n\n' + env;
+  if (profile) out += '\n\n' + profile;
   return out;
 }
 
@@ -482,7 +526,7 @@ function readStdin(cb) {
 
 module.exports = {
   FALLBACK_CORE, readMode, setMode, readCore, readActiveRules,
-  readTiers, detectLanguages, readLang, setLang, languages,
+  readTiers, detectLanguages, readLang, setLang, languages, readProfile, setProfile, profileBlock,
   escapeRule, render, renderCore, renderLearned, writeOutput, readStdin, readEnv,
   dataDir, rememberDataDir, repoInfo, sha256, RULE_MAX,
   ruleProblem, writeAtomic, STATUSES, SOURCES, LEARNED_BUDGET,
