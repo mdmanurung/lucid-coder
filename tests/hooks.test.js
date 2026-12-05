@@ -231,6 +231,23 @@ test('subagent matcher skips only a definite mismatch', () => {
   assert.ok(run('subagent.js', home, { input: '{}', env: { LUCID_SUBAGENT_MATCHER: '^general$' } }).stdout);
 });
 
+test('the README matcher keeps the persona out of reviewer agents only', () => {
+  const home = setup();
+  writeStore(home, JSON.stringify({ rules: [rule(1)] }));
+  const env = { LUCID_SUBAGENT_MATCHER: '^(?!.*review)' };
+  const sub = (agentType, args = []) =>
+    run('subagent.js', home, { input: JSON.stringify({ agent_type: agentType }), env, args }).stdout;
+  for (const reviewer of ['lucid-reviewer', 'mycelium:review', 'Code-Review']) {
+    assert.strictEqual(sub(reviewer), '', reviewer);
+    assert.strictEqual(sub(reviewer, ['learned']), '', `${reviewer}, learned part`);
+  }
+  for (const author of ['general-purpose', 'Explore', 'Plan']) {
+    assert.match(JSON.parse(sub(author)).hookSpecificOutput.additionalContext, /^LUCID-CODER ACTIVE/, author);
+    assert.match(JSON.parse(sub(author, ['learned'])).hookSpecificOutput.additionalContext, /user\.t1/, `${author}, learned part`);
+  }
+  assert.ok(sub(''), 'an empty agent_type still injects');
+});
+
 test('prompt commands switch and report the mode', () => {
   const home = setup();
   const flag = path.join(home, '.lucid-coder-active');

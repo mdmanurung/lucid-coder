@@ -59,6 +59,7 @@ gene-id column. To see a skill work without your data, ask for its demo:
 | `/lucid-coder status` | Show whether the persona is on |
 | `/lucid-coder off`, `/lucid-coder on` | Turn the persona off or on |
 | `/lucid-coder lang r` (`python`, `both`, `auto`) | Choose which language rules load |
+| `/lucid-coder profile standard` (`off`, `lightweight`, `rigorous`) | Choose the review profile for this repo; review stays manual |
 | `/lucid-coder nudge off` | Stop the one-line "save this as a rule?" offer |
 | `/lucid-coder:learn` | Save a correction as a rule |
 | `/lucid-coder:rules` | List, approve, retire or trust rules |
