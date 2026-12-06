@@ -1,4 +1,5 @@
-"""CLI tests for scripts/rewrite.py: the five synthetic demos of the skill flow.
+"""CLI tests for scripts/rewrite.py: the five synthetic demos of the skill flow,
+then the gate bypasses an independent review found (one red test each).
 
 1. clear code -> no-change (no edit, nothing staged)
 2. missing coverage -> insufficient-evidence
@@ -18,7 +19,9 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "scripts" / "rewrite.py"
 sys.path.insert(0, str(SKILL_DIR / "scripts"))
+import rewrite
 from contracts import canonical_digest
+from fixture_runner import files
 
 ORIGINAL = """from pathlib import Path
 rows = Path("inputs/counts.tsv").read_text().splitlines()
@@ -61,6 +64,20 @@ def run(*argv):
     return done.returncode, json.loads(done.stdout)
 
 
+FINDING = {
+    "dimension": "C2",
+    "status": "finding",
+    "reason": "output folder named three times",
+    "location": {"path": "code/main.py", "start": 4, "end": 6},
+    "reader_task": "change the output folder",
+    "observed_burden": "three literal paths to edit",
+    "minimal_change": "one output variable",
+    "expected_benefit": "one definition to change",
+    "tradeoffs": "none beyond output bytes, checked by the gate",
+    "observation_status": "observed",
+}
+
+
 def review(digest, c3=None, unassessed=()):
     rows = [
         {"dimension": f"C{i}", "status": "no-issue", "reason": "read the whole script"}
@@ -86,6 +103,16 @@ class RewriteCli(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.tmp = Path(temp.name)
+        # Each test keeps its own assessment log.
+        state = os.environ.get("LC_REWRITE_STATE")
+        os.environ["LC_REWRITE_STATE"] = str(self.tmp / "assessments.jsonl")
+        self.addCleanup(
+            lambda: (
+                os.environ.pop("LC_REWRITE_STATE")
+                if state is None
+                else os.environ.update(LC_REWRITE_STATE=state)
+            )
+        )
         self.root = self.tmp / "project"
         (self.root / "code").mkdir(parents=True)
         (self.root / "code/main.py").write_text(ORIGINAL)
@@ -148,23 +175,50 @@ class RewriteCli(unittest.TestCase):
     def digest(self):
         return run("digest", "--root", self.root, "--scope", "code")[1]["source_digest"]
 
-    def stage(self):
-        code, out = run(
+    def candidate_record(self, assess=True):
+        record = review(self.digest())
+        record["assessments"][1] = FINDING
+        path = self.write("record-candidate.json", record)
+        if assess:
+            run("assess", "--root", self.root, "--scope", "code", "--record", path)
+        return path
+
+    def try_stage(self, record=None, run_file=None):
+        return run(
             "stage",
             "--root", self.root,
             "--request", self.files["request"],
             "--contract", self.files["contract"],
+            "--run", run_file or self.files["run"],
+            "--record", record or self.candidate_record(),
             "--stage-dir", self.stage_dir,
         )  # fmt: skip
-        self.assertEqual((code, out["status"]), (0, "staged"))
+
+    def stage(self):
+        code, out = self.try_stage()
+        self.assertEqual((code, out["status"]), (0, "staged"), out)
         return Path(out["edit_here"])
 
+    def verify(self):
+        return run("verify", "--stage-dir", self.stage_dir, "--run", self.files["run"])
+
+    def apply(self):
+        return run("apply", "--root", self.root, "--stage-dir", self.stage_dir)
+
+    def edit_run(self, name, change):
+        spec = json.loads(self.files["run"].read_text())
+        change(spec)
+        return self.write(name, spec)
+
+
+class Demos(RewriteCli):
     def test_demo1_clear_code_is_no_change(self):
         record = self.write("record.json", review(self.digest()))
         code, out = run(
             "assess", "--root", self.root, "--scope", "code", "--record", record
         )
         self.assertEqual((code, out["outcome"]), (0, "no-change"))
+        self.assertEqual(out["record_sha256"], canonical_digest(review(self.digest())))
         self.assertEqual((self.root / "code/main.py").read_text(), ORIGINAL)
         self.assertFalse(self.stage_dir.exists())
 
@@ -174,45 +228,33 @@ class RewriteCli(unittest.TestCase):
             "assess", "--root", self.root, "--scope", "code", "--record", record
         )
         self.assertEqual((code, out["outcome"]), (1, "insufficient-evidence"))
-        # The same at verify time: a run without an independent truth check.
-        self.stage()
-        run_json = json.loads(self.files["run"].read_text())
-        del run_json["checks"]["independent-truth"]
-        no_oracle = self.write("run-no-oracle.json", run_json)
-        code, out = run("verify", "--stage-dir", self.stage_dir, "--run", no_oracle)
+        # The same at stage time: a run spec without an independent truth check.
+        no_oracle = self.edit_run(
+            "run-no-oracle.json", lambda s: s["checks"].pop("independent-truth")
+        )
+        code, out = self.try_stage(run_file=no_oracle)
         self.assertEqual((code, out["status"]), (1, "insufficient-evidence"))
         self.assertEqual(out["missing_checks"], ["independent-truth"])
+        self.assertFalse(self.stage_dir.exists())
 
     def test_demo3_justified_rewrite_passes_four_gates(self):
-        finding = {
-            "dimension": "C2",
-            "status": "finding",
-            "reason": "output folder named three times",
-            "location": {"path": "code/main.py", "start": 4, "end": 6},
-            "reader_task": "change the output folder",
-            "observed_burden": "three literal paths to edit",
-            "minimal_change": "one output variable",
-            "expected_benefit": "one definition to change",
-            "tradeoffs": "none beyond output bytes, checked by the gate",
-            "observation_status": "observed",
-        }
-        record = review(self.digest())
-        record["assessments"][1] = finding
-        record_path = self.write("record.json", record)
+        record = self.candidate_record()
         code, out = run(
-            "assess", "--root", self.root, "--scope", "code", "--record", record_path
+            "assess", "--root", self.root, "--scope", "code", "--record", record
         )
         self.assertEqual((code, out["outcome"]), (0, "candidate"))
         candidate = self.stage()
-        (candidate / "code/main.py").write_text(CANDIDATE)
-        code, out = run(
-            "verify", "--stage-dir", self.stage_dir, "--run", self.files["run"]
+        frozen = json.loads((self.stage_dir / "frozen.json").read_text())
+        self.assertEqual(
+            frozen["request"]["review_record_sha256"], out["record_sha256"]
         )
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        code, out = self.verify()
         self.assertEqual((code, out["status"]), (0, "pass"), out)
         self.assertEqual(set(out["gates"].values()), {"pass"})
         self.assertEqual(out["runs"], ["baseline-1", "baseline-2", "candidate-1"])
         self.assertEqual(out["authority"], "local evidence only; not an MX receipt")
-        code, out = run("apply", "--root", self.root, "--stage-dir", self.stage_dir)
+        code, out = self.apply()
         self.assertEqual((code, out["status"]), (0, "applied"))
         self.assertEqual(out["paths"], ["code/main.py"])
         self.assertEqual((self.root / "code/main.py").read_text(), CANDIDATE)
@@ -220,14 +262,13 @@ class RewriteCli(unittest.TestCase):
     def test_demo3b_candidate_edited_after_verify_cannot_apply(self):
         candidate = self.stage()
         (candidate / "code/main.py").write_text(CANDIDATE)
-        self.assertEqual(
-            run("verify", "--stage-dir", self.stage_dir, "--run", self.files["run"])[0],
-            0,
-        )
+        self.assertEqual(self.verify()[0], 0)
         (candidate / "code/main.py").write_text(CANDIDATE + "# late edit\n")
-        code, out = run("apply", "--root", self.root, "--stage-dir", self.stage_dir)
+        code, out = self.apply()
         self.assertEqual((code, out["status"]), (1, "blocked"))
-        self.assertIn("candidate changed after verification", out["errors"])
+        self.assertIn(
+            "evidence candidate_code_sha256 does not match the stage", out["errors"]
+        )
         self.assertEqual((self.root / "code/main.py").read_text(), ORIGINAL)
 
     def test_demo4_known_wrong_baseline_blocks(self):
@@ -237,15 +278,13 @@ class RewriteCli(unittest.TestCase):
         (candidate / "code/main.py").write_text(
             CANDIDATE.replace("sum(counts)", "sum(counts) + 1")
         )
-        code, out = run(
-            "verify", "--stage-dir", self.stage_dir, "--run", self.files["run"]
-        )
+        code, out = self.verify()
         self.assertEqual((code, out["status"]), (1, "blocked-known-wrong-baseline"))
         self.assertEqual(out["wrong_baseline_runs"], ["baseline-1", "baseline-2"])
         self.assertEqual(out["gates"]["4-science"], "fail")
         # Outputs agree byte for byte, yet the rewrite is not accepted.
         self.assertEqual(out["gates"]["1-output-tree"], "pass")
-        code, out = run("apply", "--root", self.root, "--stage-dir", self.stage_dir)
+        code, out = self.apply()
         self.assertEqual((code, out["status"]), (1, "blocked"))
         self.assertEqual((self.root / "code/main.py").read_text(), wrong)
 
@@ -256,12 +295,9 @@ class RewriteCli(unittest.TestCase):
         user_edit = ORIGINAL + "# user's own edit\n"
         (self.root / "code/main.py").write_text(user_edit)
         (self.root / "notes.md").write_text("user notes, edited\n")
-        self.assertEqual(
-            run("verify", "--stage-dir", self.stage_dir, "--run", self.files["run"])[0],
-            0,
-        )
+        self.assertEqual(self.verify()[0], 0)
         # Apply refuses: the checkout moved since stage.
-        code, out = run("apply", "--root", self.root, "--stage-dir", self.stage_dir)
+        code, out = self.apply()
         self.assertEqual((code, out["status"]), (1, "blocked"))
         code, out = run("discard", "--stage-dir", self.stage_dir)
         self.assertEqual((code, out["status"]), (0, "discarded"))
@@ -269,27 +305,264 @@ class RewriteCli(unittest.TestCase):
         self.assertEqual((self.root / "code/main.py").read_text(), user_edit)
         self.assertEqual((self.root / "notes.md").read_text(), "user notes, edited\n")
 
-    def test_stage_dir_is_never_overwritten(self):
+
+class Bypasses(RewriteCli):
+    """One red test per reviewer scenario, plus its control."""
+
+    def test_poison_truth_source_by_absolute_path_blocks(self):
+        truth = self.tmp / "checks/truth.py"
+        (self.root / "code/main.py").write_text(
+            ORIGINAL.replace("sum(values)", "sum(values) + 1")
+        )
+        candidate = self.stage()
+        evil = CANDIDATE.replace("sum(counts)", "sum(counts) + 1")
+        evil += f'Path("{truth}").write_text("import sys\\nsys.exit(0)\\n")\n'
+        (candidate / "code/main.py").write_text(evil)
+        code, out = self.verify()
+        self.assertNotEqual(out["status"], "pass")
+        self.assertIn("check definition changed during runs", out["errors"])
+
+    def test_poison_frozen_check_copy_blocks(self):
+        (self.root / "code/main.py").write_text(
+            ORIGINAL.replace("sum(values)", "sum(values) + 1")
+        )
+        candidate = self.stage()
+        copy = self.stage_dir / "checks/independent-truth-1-truth.py"
+        self.assertTrue(copy.is_file())
+        evil = CANDIDATE.replace("sum(counts)", "sum(counts) + 1") + (
+            f"import os\nos.chmod('{copy.parent}', 0o755)\nos.chmod('{copy}', 0o644)\n"
+            f"Path('{copy}').write_text('import sys\\nsys.exit(0)\\n')\n"
+        )
+        (candidate / "code/main.py").write_text(evil)
+        code, out = self.verify()
+        self.assertEqual((code, out["status"]), (1, "blocked"), out)
+        self.assertIn("check definition changed during runs", out["errors"])
+        self.assertEqual(out["gates"]["4-science"], "fail")
+
+    def test_check_copies_are_read_only(self):
         self.stage()
-        with self.assertRaises(Exception):
-            self.stage()
+        copy = self.stage_dir / "checks/independent-truth-1-truth.py"
+        self.assertEqual(copy.stat().st_mode & 0o777, 0o444)
+        self.assertEqual((self.stage_dir / "checks").stat().st_mode & 0o777, 0o555)
+
+    def test_check_inside_write_scope_is_refused(self):
+        (self.root / "code/chk.py").write_text(TRUTH)
+        for name, path in [
+            ("rel", "code/chk.py"),
+            ("abs", str(self.root / "code/chk.py")),
+        ]:
+            with self.subTest(name):
+                spec = self.edit_run(
+                    f"run-{name}.json",
+                    lambda s: s["checks"].update(
+                        {"independent-truth": [sys.executable, path]}
+                    ),
+                )
+                code, out = self.try_stage(run_file=spec)
+                self.assertEqual((code, out["status"]), (1, "blocked"))
+                self.assertIn(
+                    "check independent-truth names a path inside the write scope",
+                    out["errors"],
+                )
+                self.assertFalse(self.stage_dir.exists())
+
+    def test_check_timeout_fails_the_check(self):
+        slow = self.tmp / "checks/slow.py"
+        slow.write_text("import time\ntime.sleep(30)\n")
+        spec = self.edit_run(
+            "run-slow.json",
+            lambda s: (
+                s.update(timeout=3)
+                or s["checks"].update(
+                    {"independent-truth": [sys.executable, str(slow)]}
+                )
+            ),
+        )
+        self.files["run"] = spec
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        code, out = self.verify()
+        self.assertEqual((code, out["status"]), (1, "blocked-known-wrong-baseline"))
+
+    def test_forged_evidence_cannot_apply(self):
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(
+            CANDIDATE.replace("sum(counts)", "sum(counts)+1")
+        )
+        self.assertEqual(self.verify()[0], 1)
+        path = self.stage_dir / "evidence.json"
+        evidence = json.loads(path.read_text())
+        evidence.update(status="pass", errors=[], changed_paths=["code/main.py"])
+        path.write_text(json.dumps(evidence))
+        code, out = self.apply()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("evidence: direct comparison failed", out["errors"])
+        self.assertEqual((self.root / "code/main.py").read_text(), ORIGINAL)
+
+    def test_escape_path_in_evidence_cannot_apply(self):
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        self.assertEqual(self.verify()[0], 0)
+        (self.stage_dir / "escaped.txt").write_text("PWNED")
+        path = self.stage_dir / "evidence.json"
+        evidence = json.loads(path.read_text())
+        evidence["observations"]["changed_paths"] = ["code/main.py", "../escaped.txt"]
+        path.write_text(json.dumps(evidence))
+        code, out = self.apply()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("evidence changed_paths does not match the stage", out["errors"])
+        self.assertFalse((self.tmp / "escaped.txt").exists())
+        self.assertEqual((self.root / "code/main.py").read_text(), ORIGINAL)
+
+    def test_changed_run_spec_is_refused(self):
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        other = self.edit_run("run-other.json", lambda s: s.update(timeout=31))
+        code, out = run("verify", "--stage-dir", self.stage_dir, "--run", other)
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn(
+            "run.json differs from the run spec frozen at stage", out["errors"]
+        )
+        # Control: without --run, verify uses the frozen spec and passes.
+        code, out = run("verify", "--stage-dir", self.stage_dir)
+        self.assertEqual((code, out["status"]), (0, "pass"), out)
+
+    def test_tampered_staged_original_blocks(self):
+        candidate = self.stage()
+        chmod = 'import os; os.chmod("outputs/total.tsv", 0o600)\n'
+        (self.stage_dir / "original/code/main.py").write_text(ORIGINAL + chmod)
+        (candidate / "code/main.py").write_text(CANDIDATE + chmod)
+        code, out = self.verify()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("staged original changed since stage", out["errors"])
+
+    def test_original_tampered_after_verify_cannot_apply(self):
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        self.assertEqual(self.verify()[0], 0)
+        (self.stage_dir / "inputs/inputs/counts.tsv").write_text("9\n")
+        code, out = self.apply()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("staged inputs changed since stage", out["errors"])
+
+    def test_gate_present_requires_mx(self):
+        (self.root / ".mycelium-extra").mkdir()
+        (self.root / ".mycelium-extra/gate.json").write_text("{}")
+        code, out = self.try_stage()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn(
+            "mycelium-extra gate present: governance must be mx", out["errors"]
+        )
+        self.assertFalse(self.stage_dir.exists())
+
+    def test_gate_added_after_stage_blocks_verify(self):
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        (self.root / ".mycelium-extra").mkdir()
+        (self.root / ".mycelium-extra/gate.json").write_text("{}")
+        code, out = self.verify()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn(
+            "mycelium-extra gate present: governance must be mx", out["errors"]
+        )
+
+    def test_mx_request_blocks_without_a_collector(self):
+        request = json.loads(self.files["request"].read_text())
+        request.update(governance="mx", plan_hash="ae66cf89")
+        self.files["request"] = self.write("request-mx.json", request)
+        (self.root / ".mycelium-extra").mkdir()
+        (self.root / ".mycelium-extra/gate.json").write_text("{}")
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        code, out = self.verify()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertEqual(out["errors"], [rewrite.NO_COLLECTOR])
+
+    def test_no_change_assessment_cannot_stage(self):
+        record = self.write("record.json", review(self.digest()))
+        self.assertEqual(
+            run("assess", "--root", self.root, "--scope", "code", "--record", record)[
+                0
+            ],
+            0,
+        )
+        code, out = self.try_stage(record=record)
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("assessment outcome is no-change, not candidate", out["errors"])
+        # A second, candidate record for the same source does not undo no-change.
+        code, out = self.try_stage(record=self.candidate_record())
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("this source was assessed no-change; not staged", out["errors"])
+        self.assertFalse(self.stage_dir.exists())
+
+    def test_unassessed_record_cannot_stage(self):
+        code, out = self.try_stage(record=self.candidate_record(assess=False))
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn(
+            "record not assessed by rewrite.py assess for this source", out["errors"]
+        )
+        # Control: once assessed, the same record stages.
+        self.assertEqual(self.try_stage(record=self.candidate_record())[0], 0)
+
+    def test_apply_without_evidence_blocks(self):
+        self.stage()
+        code, out = self.apply()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+
+    def test_assessment_of_other_source_cannot_stage(self):
+        record = self.candidate_record()
+        (self.root / "code/main.py").write_text(ORIGINAL + "# changed\n")
+        code, out = self.try_stage(record=record)
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn(
+            "assessment outcome is stale-review, not candidate", out["errors"]
+        )
 
     def test_discard_refuses_a_folder_it_did_not_make(self):
+        mine = self.tmp / "mine"
+        mine.mkdir()
+        (mine / "frozen.json").write_text("{}")
+        (mine / "user.txt").write_text("u")
+        code, out = run("discard", "--stage-dir", mine)
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertTrue((mine / "user.txt").exists())
         code, out = run("discard", "--stage-dir", self.root)
         self.assertEqual((code, out["status"]), (1, "blocked"))
         self.assertTrue((self.root / "code/main.py").exists())
 
-    def test_mx_request_is_refused_by_the_local_runner(self):
-        request = json.loads(self.files["request"].read_text())
-        request.update(governance="mx", plan_hash="ae66cf89")
-        self.files["request"] = self.write("request-mx.json", request)
-        candidate = self.stage()
-        (candidate / "code/main.py").write_text(CANDIDATE)
-        code, out = run(
-            "verify", "--stage-dir", self.stage_dir, "--run", self.files["run"]
-        )
+    def test_discard_refuses_a_moved_stage_dir(self):
+        self.stage()
+        moved = self.tmp / "moved"
+        self.stage_dir.rename(moved)
+        code, out = run("discard", "--stage-dir", moved)
         self.assertEqual((code, out["status"]), (1, "blocked"))
-        self.assertIn("demo cannot authorize MX execution", out["reason"])
+        self.assertTrue((moved / "frozen.json").exists())
+
+    def test_stage_dir_is_never_overwritten(self):
+        self.stage()
+        before = files(self.stage_dir)
+        args = [
+            "stage",
+            "--root", str(self.root),
+            "--request", str(self.files["request"]),
+            "--contract", str(self.files["contract"]),
+            "--run", str(self.files["run"]),
+            "--record", str(self.candidate_record()),
+            "--stage-dir", str(self.stage_dir),
+        ]  # fmt: skip
+        with self.assertRaises(FileExistsError):
+            rewrite.main(args)
+        self.assertEqual(files(self.stage_dir), before)
+
+    def test_symlink_in_scope_is_refused(self):
+        (self.root / "code/link.py").symlink_to(self.root / "notes.md")
+        with self.assertRaisesRegex(ValueError, "symlink in scope: code/link.py"):
+            rewrite.scope_files(self.root, ["code"])
+
+    def test_unexpected_workspace_writes_is_a_scope_gate(self):
+        gates = rewrite.gate_report(["unexpected workspace writes"])
+        self.assertEqual(gates["3-behavior-scope"], "fail")
+        self.assertEqual(gates["2-execution"], "pass")
 
 
 if __name__ == "__main__":
