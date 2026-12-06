@@ -60,16 +60,22 @@ unchanged.
 Review runs only when you invoke `/lucid-coder:review`. No hook triggers it at
 the end of a task: that waits for a live trace that proves such a hook works.
 A profile can turn discretionary review on or off. It never switches a
-mandatory gate or check. `hooks/fingerprint.js` allows one review per
-fingerprint (the mode plus the source, plan, check and context hashes).
+mandatory gate or check. `hooks/fingerprint.js` holds a helper for one review
+per fingerprint (the mode plus the source, plan, check and context hashes); no
+hook uses it yet.
 
 Subagents get the authoring persona. To keep it out of a read-only reviewer,
 set `LUCID_SUBAGENT_MATCHER` before you start Claude Code. Only agent types
 that match the regex get the persona; an empty `agent_type` still gets it.
+The match is on the agent's name only, so list your own reviewer names.
 
 ```bash
-export LUCID_SUBAGENT_MATCHER='^(?!.*review)'   # skip agent types containing "review"
+# skip agent types with a word starting "review" or "audit" (code-review, security-auditor)
+export LUCID_SUBAGENT_MATCHER='^(?!.*(?<![a-z])(review|audit))'
 ```
+
+This example still gives the persona to `preview-builder`, and also to a
+reviewer named `code-critic`; add such names to the pattern yourself.
 
 ## Develop
 

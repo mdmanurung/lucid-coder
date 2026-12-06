@@ -243,7 +243,7 @@ function profilePath() {
 function readProfile(cwd = process.cwd()) {
   try {
     const value = readFlagMap(profilePath())[langKey(cwd)];
-    return PROFILES[value] ? value : 'off';
+    return Object.hasOwn(PROFILES, value) ? value : 'off';
   } catch (e) {
     return 'off';
   }
@@ -252,16 +252,16 @@ function readProfile(cwd = process.cwd()) {
 function setProfile(value, cwd = process.cwd()) {
   const map = readFlagMap(profilePath());
   const key = langKey(cwd);
-  if (PROFILES[value]) map[key] = value;
+  if (Object.hasOwn(PROFILES, value)) map[key] = value;
   else delete map[key];
   writeAtomic(profilePath(), JSON.stringify(map));
 }
 
 // The profile block for the core part; '' when off, so the default text is unchanged.
 function profileBlock(profile) {
-  if (!PROFILES[profile]) return '';
+  if (!Object.hasOwn(PROFILES, profile)) return '';
   return `## Review profile: ${profile}\n${PROFILES[profile]} ` +
-    'Review runs only when the user invokes /lucid-coder:review; one review per unchanged fingerprint. ' +
+    'Review runs only when the user invokes /lucid-coder:review. ' +
     'Mandatory gates and checks apply in every profile.';
 }
 

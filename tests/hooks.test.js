@@ -105,7 +105,7 @@ test('profile off keeps the core text byte-identical to the legacy render', () =
   const env = first.slice(first.indexOf('## Environment'));
   // renderCore as on main (8211fdf): header, core, tiers, env; nothing else.
   const legacy = 'LUCID-CODER ACTIVE\n\n' + readCore() + '\n\n' + readTiers(['r', 'python']).join('\n\n') + '\n\n' + env;
-  for (const flag of [null, 'off', 'garbage']) {
+  for (const flag of [null, 'off', 'garbage', 'constructor', '__proto__', 'toString']) {
     if (flag) setProfileFlag(home, home, flag);
     const core = run('activate.js', home).stdout;
     assert.strictEqual(sha256(core), sha256(legacy), `profile flag ${flag}`);
@@ -128,6 +128,7 @@ test('each profile adds one block to the core part and stays under the cap', () 
     assert.ok(core.startsWith(base + '\n\n## Review profile: ' + profile + '\n'), `${profile} block follows the env block`);
     assert.match(core, /Mandatory gates and checks apply in every profile\./);
     assert.match(core, /only when the user invokes \/lucid-coder:review/);
+    assert.doesNotMatch(core, /fingerprint/, 'no promise a hook does not keep');
     const sub = JSON.parse(run('subagent.js', home).stdout).hookSpecificOutput.additionalContext;
     assert.strictEqual(sub, core, 'subagents get the same core part');
     assert.doesNotMatch(run('activate.js', home, { args: ['learned'] }).stdout, /Review profile/);
@@ -231,17 +232,18 @@ test('subagent matcher skips only a definite mismatch', () => {
   assert.ok(run('subagent.js', home, { input: '{}', env: { LUCID_SUBAGENT_MATCHER: '^general$' } }).stdout);
 });
 
-test('the README matcher keeps the persona out of reviewer agents only', () => {
+test('the README matcher skips agent types with a word starting review or audit, by name only', () => {
   const home = setup();
   writeStore(home, JSON.stringify({ rules: [rule(1)] }));
-  const env = { LUCID_SUBAGENT_MATCHER: '^(?!.*review)' };
+  const env = { LUCID_SUBAGENT_MATCHER: '^(?!.*(?<![a-z])(review|audit))' };
   const sub = (agentType, args = []) =>
     run('subagent.js', home, { input: JSON.stringify({ agent_type: agentType }), env, args }).stdout;
-  for (const reviewer of ['lucid-reviewer', 'mycelium:review', 'Code-Review']) {
+  for (const reviewer of ['lucid-reviewer', 'mycelium:review', 'Code-Review', 'security-auditor', 'lucid-writer:lucid-evidence-auditor']) {
     assert.strictEqual(sub(reviewer), '', reviewer);
     assert.strictEqual(sub(reviewer, ['learned']), '', `${reviewer}, learned part`);
   }
-  for (const author of ['general-purpose', 'Explore', 'Plan']) {
+  // preview-builder holds 'review' inside a word; code-critic is a reviewer the pattern does not name.
+  for (const author of ['general-purpose', 'Explore', 'Plan', 'preview-builder', 'code-critic']) {
     assert.match(JSON.parse(sub(author)).hookSpecificOutput.additionalContext, /^LUCID-CODER ACTIVE/, author);
     assert.match(JSON.parse(sub(author, ['learned'])).hookSpecificOutput.additionalContext, /user\.t1/, `${author}, learned part`);
   }
