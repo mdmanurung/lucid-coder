@@ -339,6 +339,36 @@ class Bypasses(RewriteCli):
         self.assertIn("check definition changed during runs", out["errors"])
         self.assertEqual(out["gates"]["4-science"], "fail")
 
+    def test_poisoned_copy_evidence_cannot_apply(self):
+        # The poisoned run leaves internally consistent observations; only the
+        # evidence status records the changed check, so apply must read it.
+        self.test_poison_frozen_check_copy_blocks()
+        code, out = self.apply()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("evidence did not pass all four gates", out["errors"])
+
+    def test_stage_into_an_existing_empty_folder_is_refused(self):
+        self.stage_dir.mkdir()
+        args = [
+            "stage",
+            "--root", str(self.root),
+            "--request", str(self.files["request"]),
+            "--contract", str(self.files["contract"]),
+            "--run", str(self.files["run"]),
+            "--record", str(self.candidate_record()),
+            "--stage-dir", str(self.stage_dir),
+        ]  # fmt: skip
+        with self.assertRaises(FileExistsError):
+            rewrite.main(args)
+        self.assertEqual(list(self.stage_dir.iterdir()), [])
+
+    def test_discard_refuses_a_changed_marker(self):
+        self.stage()
+        (self.stage_dir / rewrite.MARKER).write_text("0" * 32)
+        code, out = run("discard", "--stage-dir", self.stage_dir)
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertTrue((self.stage_dir / "frozen.json").exists())
+
     def test_check_copies_are_read_only(self):
         self.stage()
         copy = self.stage_dir / "checks/independent-truth-1-truth.py"

@@ -27,7 +27,6 @@ from contracts import (
     canonical_digest,
     load_packet,
     output_errors,
-    path_ok,
     request_errors,
     within,
 )
@@ -454,7 +453,6 @@ def apply_errors(root, stage_dir, frozen, evidence):
     recomputed = {
         "baseline_code_sha256": code_fingerprint(original),
         "candidate_code_sha256": code_fingerprint(candidate),
-        "current_candidate_code_sha256": code_fingerprint(candidate),
         "inputs_sha256": file_fingerprint(
             stage_dir / "inputs", contract["input_files"]
         ),
@@ -466,8 +464,9 @@ def apply_errors(root, stage_dir, frozen, evidence):
         if obs.get(key) != value:
             errors.append(f"evidence {key} does not match the stage")
     paths = recomputed["changed_paths"]
+    # within() also rejects absolute paths, "..", ".git" and control characters.
     if len(set(paths)) != len(paths) or not all(
-        path_ok(p) and any(within(p, w) for w in request["write_scope"]) for p in paths
+        any(within(p, w) for w in request["write_scope"]) for p in paths
     ):
         errors.append("changed path unsafe or outside the write scope")
     if scope_files(root, request["scope"]) != frozen["original_files"]:
