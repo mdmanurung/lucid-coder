@@ -1,14 +1,16 @@
-// UserPromptSubmit: handle /lucid-coder on|off|status, nudge on|off and lang r|python|both|auto.
-// Other prompts get at most one nudge line. Only the on/off flags are stored;
+// UserPromptSubmit: handle /lucid-coder on|off|status, nudge on|off, lang r|python|both|auto
+// and profile off|lightweight|standard|rigorous.
+// Other prompts get at most one nudge line. Only the flags are stored;
 // prompt text never is (PLAN.md 5.4).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { readMode, setMode, readLang, setLang, writeOutput, readStdin } = require('./lib');
+const { readMode, setMode, readLang, setLang, readProfile, setProfile, writeOutput, readStdin } = require('./lib');
 
 const COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?(?:\s+(on|off|status))?$/;
 const NUDGE_COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?\s+nudge\s+(on|off)$/;
 const LANG_COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?\s+lang\s+(r|python|both|auto)$/;
+const PROFILE_COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?\s+profile\s+(off|lightweight|standard|rigorous)$/;
 const CORRECTION = /\b(always|never|don'?t use|do not use|stop using|prefer|instead of|in this lab|from now on)\b/i;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const TAIL_BYTES = 256 * 1024;
@@ -101,6 +103,13 @@ readStdin(payload => {
       const cwd = payload.cwd || process.cwd();
       setLang(lang[1], cwd);
       writeOutput('UserPromptSubmit', `LUCID-CODER LANG ${readLang(cwd).toUpperCase()} (this repo, from the next session start or /clear)`);
+      process.exit(0);
+    }
+    const profile = prompt.toLowerCase().match(PROFILE_COMMAND);
+    if (profile) {
+      const cwd = payload.cwd || process.cwd();
+      setProfile(profile[1], cwd);
+      writeOutput('UserPromptSubmit', `LUCID-CODER PROFILE ${readProfile(cwd).toUpperCase()} (this repo, from the next session start or /clear)`);
       process.exit(0);
     }
     const match = prompt.toLowerCase().match(COMMAND);

@@ -46,8 +46,41 @@ Start a new session. The rules load at session start and into every subagent.
 |---|---|
 | `/lucid-coder on`, `off`, `status` | Turn the persona on or off |
 | `/lucid-coder lang r` (`python`, `both`, `auto`) | Choose the language rules |
+| `/lucid-coder profile standard` (`off`, `lightweight`, `rigorous`) | Choose the review profile for this repo |
 | `/lucid-coder:review` | Review code against the house style; optional `scientific`, `craft`, `architecture` and `documentation` modes |
 | `/lucid-coder:align` | Install the house configs into a repo |
+
+## Review profiles
+
+A profile is opt-in and set per repo. It takes effect at the next session
+start or `/clear`, like `lang`. The default, `off`, keeps the injected text
+unchanged.
+
+| Profile | What Claude does |
+|---|---|
+| `lightweight` | Self-checks its own change; reviews only when asked |
+| `standard` | Offers one structured review after a substantive change |
+| `rigorous` | Offers one independent read-only review after a consequential change |
+
+Review runs only when you invoke `/lucid-coder:review`. No hook triggers it at
+the end of a task: that waits for a live trace that proves such a hook works.
+A profile can turn discretionary review on or off. It never switches a
+mandatory gate or check. `hooks/fingerprint.js` holds a helper for one review
+per fingerprint (the mode plus the source, plan, check and context hashes); no
+hook uses it yet.
+
+Subagents get the authoring persona. To keep it out of a read-only reviewer,
+set `LUCID_SUBAGENT_MATCHER` before you start Claude Code. Only agent types
+that match the regex get the persona; an empty `agent_type` still gets it.
+The match is on the agent's name only, so list your own reviewer names.
+
+```bash
+# skip agent types with a word starting "review" or "audit" (code-review, security-auditor)
+export LUCID_SUBAGENT_MATCHER='^(?!.*(?<![a-z])(review|audit))'
+```
+
+This example still gives the persona to `preview-builder`, and also to a
+reviewer named `code-critic`; add such names to the pattern yourself.
 
 ## Develop
 
