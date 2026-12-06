@@ -2,11 +2,10 @@
 name: review
 description: >-
   Review code against the lucid-coder house style and the user's active
-  learned rules, with optional scientific, craft, architecture and
-  documentation modes. Reports findings with file:line and a fix, or
-  no-change; writes nothing. Use when the user says "review this against the
-  house style", "lucid review", "check my script's readability", "craft
-  review", or "does this follow our conventions".
+  learned rules; optional craft and other modes. Reports findings with
+  file:line and a fix; writes nothing. Use when the user says "review this
+  against the house style", "lucid review", "craft review", "check my
+  script's readability", or "does this follow our conventions".
 argument-hint: "[scientific|craft|architecture|documentation ...] [path|diff]"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.js" list:*), Bash(git diff:*), Bash(git ls-files:*), Bash(git rev-parse:*)
 ---
@@ -17,7 +16,7 @@ Read-only. The report is the only output.
 
 ## Modes
 
-With no mode, run the house-style review below, unchanged. A mode adds a lens.
+With no mode, run the house-style review below. A mode adds a lens.
 Modes combine: `/lucid-coder:review craft architecture scripts/`.
 
 | Mode | Asks | Read before reviewing |
@@ -44,7 +43,7 @@ problem. They are not drop-in fixes and carry no proof of equivalence.
    that file or every R and Python file under that directory. In any mode
    but the default, also read the callers, tests and consumers of the
    changed code, so a finding rests on the whole execution path.
-2. The revision, for every finding's location:
+2. In any mode, the revision for every finding's location:
 
    ```bash
    git rev-parse --short HEAD
@@ -149,13 +148,12 @@ produces it, or give a minimal probe the user can run. Otherwise label it
 
 Every mode run ends with one outcome line.
 
-- `findings`: at least one observed finding.
+- `findings`: at least one finding, each marked `observed` or `hypothesis`.
 - `no-change`: every dimension in scope was assessed and none has a
   consequential problem. State the scope reviewed and what was not tested.
   It claims no equivalence and no scientific validity.
 - `insufficient-evidence`: a dimension is `not-assessed`, every dimension is
-  `not-applicable`, the only findings are hypotheses, or a scientific
-  question is open. Name the missing evidence.
+  `not-applicable`, or a scientific question is open. Name the missing evidence.
 - A known scientific defect ends the craft review. Report it as a scientific
   finding for the user, or for a mycelium-extra plan if one is active. Never
   frame a scientific fix as a craft change.
