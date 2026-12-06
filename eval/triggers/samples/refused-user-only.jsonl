@@ -1,0 +1,6 @@
+{"type":"synthetic_marker","synthetic":true,"note":"Hand-written sample: the model calls a user-only skill and the host refuses it."}
+{"type":"system","subtype":"init","session_id":"syn-0004","skills":["lucid-coder:review","mycelium-extra:grill"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_21","name":"Skill","input":{"skill":"mycelium-extra:improve-structure"}}]},"parent_tool_use_id":null,"session_id":"syn-0004"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_syn_21","content":"<tool_use_error>Skill mycelium-extra:improve-structure cannot be used with Skill tool due to disable-model-invocation</tool_use_error>","is_error":true}]},"parent_tool_use_id":null,"session_id":"syn-0004"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"That skill is reserved for you to run with /mycelium-extra:improve-structure."}]},"parent_tool_use_id":null,"session_id":"syn-0004"}
+{"type":"result","subtype":"success","result":"That skill is reserved for you.","session_id":"syn-0004"}

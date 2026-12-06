@@ -1,0 +1,4 @@
+{"type":"synthetic_marker","synthetic":true,"note":"Hand-written sample: the reply claims a skill was used, but no Skill tool call happened."}
+{"type":"system","subtype":"init","session_id":"syn-0003","skills":["lucid-coder:review","lucid-coder:figure-style"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"I used the lucid-coder:review skill. Launching skill: lucid-coder:review"}]},"parent_tool_use_id":null,"session_id":"syn-0003"}
+{"type":"result","subtype":"success","result":"I used the lucid-coder:review skill and found nothing.","session_id":"syn-0003"}

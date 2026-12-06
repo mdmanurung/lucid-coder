@@ -1,0 +1,6 @@
+dimension	name	example_cold_task	primary_metric	secondary_metrics	task_id	context	language	question_text	answer_key	answer_source_lines	cap_seconds
+C1	scientific transparency	name the replicate unit, the filter denominator, the model and the contrast of a DE script	share of prespecified answers correct, and all correct together	capped time; stated confidence; source line cited							
+C2	local comprehension	trace how cells become donor values, or a plotted point back to its table	correct trace within the cap	distinct files and symbols opened; navigation not needed for the trace							
+C3	change locality	add a covariate or contrast, or change a threshold, to a written specification	change passes an independent check within the cap	definitions edited; unrelated files or lines touched; regressions							
+C4	abstraction economy	change one shared grouping step, or find an error hidden behind a wrapper	edit or fix succeeds	dependencies opened; abstractions added; unrelated edits							
+C5	predictability	predict the output for missing labels, reordered input or a package call	correct prediction on every given case	time; API lookups; wrong assumptions stated							

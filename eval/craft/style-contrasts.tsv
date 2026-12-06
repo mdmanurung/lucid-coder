@@ -1,0 +1,10 @@
+factor	arm_a	arm_b	controls	context	variant_a_path	variant_b_path	byte_equivalence_check	independent_plausibility_review
+abstraction	direct, linear code	functions or modules with a clear job	trivial wrapper as a negative case; coherent single-use helper as a positive case; script vs pipeline vs package					
+conciseness	compact	explicit named stages	same libraries; identical outputs; runtime and memory recorded					
+chaining	one chain	named intermediates	short obvious chain as a negative case; long multi-step chain as a positive case; memory					
+comments	sparse	comments giving the scientific reason	same scientific information in both; restating comments are not scored as good					
+parameters	at the top of the script	config file or public arguments	script vs pipeline vs package; two choices that share a numeric value					
+validation location	inline checks where data enters	checks in a separate place	same checks and mandatory guards in both; same error behaviour					
+naming	generic conventional names	domain names	no name inflation; no glossary conflicts; public API unchanged					
+pattern library	stack without patterns	task-relevant pattern pair loaded	a short matched instruction as a third arm; irrelevant activations; context cost					
+no-change rule	current rewrite guidance	concrete finding required, else no-change	good-code negatives and flawed positives; strict verification in every arm					

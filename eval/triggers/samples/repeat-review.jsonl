@@ -1,0 +1,9 @@
+{"type":"synthetic_marker","synthetic":true,"note":"Hand-written sample: the same skill launched twice in one turn."}
+{"type":"system","subtype":"init","session_id":"syn-0002","skills":["lucid-coder:review"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_11","name":"Skill","input":{"skill":"lucid-coder:review"}}]},"parent_tool_use_id":null,"session_id":"syn-0002"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_syn_11","content":[{"type":"text","text":"Launching skill: lucid-coder:review"}]}]},"parent_tool_use_id":null,"session_id":"syn-0002"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_12","name":"Read","input":{"file_path":"/synthetic/a.R"}}]},"parent_tool_use_id":null,"session_id":"syn-0002"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_syn_12","content":"Launching skill: not-a-skill-call (a Read result that happens to contain the marker)"}]},"parent_tool_use_id":null,"session_id":"syn-0002"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_13","name":"Skill","input":{"skill":"lucid-coder:review"}}]},"parent_tool_use_id":null,"session_id":"syn-0002"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_syn_13","content":"Launching skill: lucid-coder:review"}]},"parent_tool_use_id":null,"session_id":"syn-0002"}
+{"type":"result","subtype":"success","result":"Done.","session_id":"syn-0002"}

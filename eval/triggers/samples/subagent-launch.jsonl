@@ -1,0 +1,8 @@
+{"type":"synthetic_marker","synthetic":true,"note":"Hand-written sample: a subagent launches the figure-style skill; the parent launches nothing."}
+{"type":"system","subtype":"init","session_id":"syn-0006","skills":["lucid-coder:figure-style"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_41","name":"Agent","input":{"prompt":"make the plot"}}]},"parent_tool_use_id":null,"session_id":"syn-0006"}
+{"type":"system","subtype":"hook_response","hook_id":"h9","hook_name":"SubagentStart:general-purpose","hook_event":"SubagentStart","output":"LUCID-CODER ACTIVE (synthetic)","stdout":"","stderr":"","exit_code":0,"outcome":"success","session_id":"syn-0006"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_42","name":"Skill","input":{"skill":"lucid-coder:figure-style"}}]},"parent_tool_use_id":"toolu_syn_41","session_id":"syn-0006"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_syn_42","content":"Launching skill: lucid-coder:figure-style"}]},"parent_tool_use_id":"toolu_syn_41","session_id":"syn-0006"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_43","name":"Skill","input":{"skill":"lucid-coder:review"}}]},"parent_tool_use_id":null,"session_id":"syn-0006"}
+{"type":"result","subtype":"error_during_execution","session_id":"syn-0006"}
