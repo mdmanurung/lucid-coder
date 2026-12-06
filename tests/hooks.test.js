@@ -218,6 +218,26 @@ test('rule files fit their budgets', () => {
   assert.ok(size('python.md') <= 1500, `python ${size('python.md')}`);
 });
 
+// The SessionStart core text as rendered from rules/ on main 8211fdf. Craft
+// review loads on demand, so it adds nothing here. An intended rules/ edit
+// updates these pins in the same commit; print new values with:
+// node -e "const l=require('./hooks/lib');const s=l.renderCore(l.readCore(),l.readTiers(['r','python']));console.log(s.length,require('crypto').createHash('sha256').update(s).digest('hex'))"
+const CORE_PINS = {
+  none: [4500, '5f3b170f66e5bb27af6f4b01b4b34e9ea74d197efee09620f9c894f2d3074119'],
+  'r,python': [7394, 'a5b0b09256901c66edb416f3dab90d53c28fbdbb2a22d084791d099ccf2c8571'],
+};
+
+test('the rendered core text is unchanged from main', () => {
+  const { readCore, readTiers, renderCore } = require('../hooks/lib');
+  const sha = s => require('crypto').createHash('sha256').update(s).digest('hex');
+  for (const [key, [length, hash]] of Object.entries(CORE_PINS)) {
+    const text = renderCore(readCore(), readTiers(key === 'none' ? [] : key.split(',')));
+    assert.deepStrictEqual([text.length, sha(text)], [length, hash], `core text for tiers ${key}`);
+  }
+  const emitted = run('activate.js', setup()).stdout;
+  assert.deepStrictEqual([emitted.length, sha(emitted)], CORE_PINS.none, 'SessionStart output');
+});
+
 test('hook commands are portable and point at real files', () => {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'hooks', 'hooks.json'), 'utf8'));
   const commands = Object.values(config.hooks).flat().flatMap(e => e.hooks).map(h => h.command);

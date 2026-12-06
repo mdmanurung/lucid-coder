@@ -41,7 +41,7 @@ Start a new session. The rules load at session start and into every subagent.
 |---|---|
 | `/lucid-coder on`, `off`, `status` | Turn the persona on or off |
 | `/lucid-coder lang r` (`python`, `both`, `auto`) | Choose the language rules |
-| `/lucid-coder:review` | Review code against the house style |
+| `/lucid-coder:review` | Review code against the house style; optional `scientific`, `craft`, `architecture` and `documentation` modes |
 | `/lucid-coder:align` | Install the house configs into a repo |
 
 ## Develop
