@@ -33,11 +33,12 @@ The driver is `${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py`
 
 ## Pick the mode first
 
-- **Standalone** (mycelium-extra absent, or no `.mycelium-extra/gate.json` in
-  the project): local evidence only. Say in the reply: "Standalone: local
+- **Standalone** (no `.mycelium-extra/gate.json` in the project): local
+  evidence only. Say in the reply: "Standalone: local
   evidence, not an MX receipt." A call to a mycelium-extra skill fails with
   `Unknown skill`; continue standalone and say so.
-- **MX mode** (gate present): only the user's typed approvals (`approve`,
+- **MX mode** (gate present; `stage` and `verify` refuse a `standalone`
+  request there): only the user's typed approvals (`approve`,
   `approve plan <hash>`, `approve freeze <hash>`) authorise governed runs.
   Never type, paraphrase or pre-fill an approval. mycelium-extra's user-only
   skills cannot be called from here; ask the user to run them.
@@ -56,6 +57,11 @@ the expected benefit and the trade-offs. Then:
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" digest --root . --scope <paths>
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" assess --root . --scope <paths> --record <record.json>
 ```
+
+`assess` logs each verdict (`~/.cache/lucid-coder/rewrite-assessments.jsonl`,
+or `$LC_REWRITE_STATE`). `stage` needs a logged `candidate` verdict for the
+same record and source, and a logged `no-change` blocks staging that source.
+Only the user removes a log line to override it.
 
 | `outcome` | Do |
 |---|---|
@@ -81,11 +87,16 @@ separate task the user approves. Checks live outside the write scope.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" stage --root . \
-  --request request.json --contract contract.json --stage-dir <new dir>
+  --request request.json --contract contract.json --run run.json \
+  --record <record.json> --stage-dir <new dir>
 ```
 
-`stage` refuses an existing folder. It copies the scope into `original/` and
-`candidate/`. Make the smallest change that delivers the finding, in
+`stage` refuses an existing folder. It freezes into `frozen.json`: the request
+(with the record digest), the contract, the hashes of the scope and inputs,
+and the run spec (argv, env, timeout, both checks). It copies each file a
+check names into a read-only `checks/` folder and runs the checks from there.
+A check naming a path inside the write scope is refused. It copies the scope
+into `original/` and `candidate/`. Make the smallest change that delivers the finding, in
 `candidate/` only. The user's checkout stays untouched, so their edits are
 safe. Never use `git worktree`, `git stash`, `git reset` or `git checkout` to
 stage: a script run from a git worktree of the project is not seen by the
@@ -101,11 +112,14 @@ read-only reviewer subagent stays read-only through its tool allowlist (no
 Bash, Edit or Write), not through the gate.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" verify --stage-dir <dir> --run run.json
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" verify --stage-dir <dir>
 ```
 
-`verify` runs the candidate first, then the original twice, each in a fresh
-copy that is deleted after its checks. It passes only when all four gates pass:
+`verify` uses only the frozen run spec; a `--run` file that differs is
+refused. It first checks that `original/` and `inputs/` still match their
+stage hashes. It runs the candidate first, then the original twice, each in a
+fresh copy that is deleted after its checks. After all runs it rehashes the
+check copies and their sources; any change fails gate 4. It passes only when all four gates pass:
 
 1. **Output tree**: every run's output roots are byte-identical to the first
    original run, with the same paths, file types, modes and empty folders, and
@@ -125,8 +139,11 @@ copy that is deleted after its checks. It passes only when all four gates pass:
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" apply --root . --stage-dir <dir>
 ```
 
-`apply` writes only the changed paths, and only when the candidate and the
-checkout's scope are unchanged since stage. If the user edited the scope in
+`apply` does not trust `evidence.json`. It reruns the evidence checks on the
+frozen request and contract, recomputes the changed paths and digests from
+`original/` and `candidate/`, and refuses a path outside the write scope. It
+writes only when the candidate, the staged original and the checkout's scope
+are unchanged since verify and stage. If the user edited the scope in
 the meantime, it refuses and keeps their edits. Show the diff and the gate
 report; the user commits.
 
@@ -139,7 +156,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" discard --stag
 Report which gate failed and the `errors`. Do not edit the candidate to make a
 gate pass, and never change expected outputs or checks to match it. If the
 candidate no longer improves the reader task, discard and report `no-change`.
-`discard` deletes only a folder `stage` made; the checkout is untouched.
+`discard` deletes only a folder `stage` made (its marker file and the path in
+`frozen.json` must match); the checkout is untouched.
 
 ### 7. Known-wrong baseline
 
@@ -165,7 +183,11 @@ receipt".
 ## Limits to state in every report
 
 - Not a sandbox. It cannot see a file written then deleted during a run,
-  network use or reads of absolute paths into the checkout.
+  network use, reads of absolute paths into the checkout, or writes by
+  absolute path outside the run copy. Writes to the check files are caught
+  by the rehash; other such writes are not.
+- `evidence.json` is not signed. `apply` recomputes the digests and paths,
+  but it does not rerun the checks; their exit codes come from the file.
 - Byte equality is not proof of scientific truth or of determinism; report the
   number of runs observed.
 - Gzip, PDF or HDF5 outputs with embedded timestamps fail gate 1; that is a

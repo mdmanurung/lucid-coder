@@ -37,6 +37,8 @@ are rejected. Paths are root-relative POSIX paths without `..`, `.git` or
 - A `hypothesis` finding, a `not-assessed` dimension or all
   `not-applicable` give `insufficient-evidence`.
 
+`assess` prints and logs `outcome`, `source_digest` and `record_sha256`.
+
 ## Request (`stage`)
 
 ```json
@@ -71,7 +73,9 @@ hash is a reference, never a grant. Get the contract digest with
 `exclusions` must stay empty. Roots must not overlap each other or the inputs;
 every root holds at least one required file.
 
-## Run (`verify`)
+`stage` adds `review_record_sha256` to the frozen copy of the request.
+
+## Run (`stage`, frozen for `verify`)
 
 ```json
 {
@@ -86,15 +90,18 @@ every root holds at least one required file.
 ```
 
 - `argv` runs with the run copy as working directory. No shell.
-- Each check runs in the run copy after the run; exit 0 is a pass. It gets
+- Each check runs in the run copy after the run, with the same timeout; exit 0
+  is a pass. Every absolute file a check names (after the interpreter) is
+  copied read-only into `<stage>/checks/` and the check runs that copy. A
+  path inside the write scope, relative or absolute, is refused. It gets
   `LC_REWRITE_STREAMS`, a folder holding the run's `stdout`, `stderr` and
-  `exit_code`. The bytes of each absolute file a check names are bound into
-  the check digest.
+  `exit_code`. The hashes of the copies and their sources are bound into
+  the check digest and rechecked after all runs.
 - `env` replaces the environment (default: `PATH` = `os.defpath`, fixed
   hash seed, `TZ=UTC`, `LC_ALL=C`). It and `timeout` are bound into the
   environment digest.
-- Without both checks, `verify` reports `insufficient-evidence` and runs
-  nothing.
+- Without both checks, `stage` reports `insufficient-evidence` and makes no
+  stage dir.
 
 ## Evidence (`<stage>/evidence.json`)
 
