@@ -525,6 +525,18 @@ class Bypasses(RewriteCli):
         self.assertIn("this source was assessed no-change; not staged", out["errors"])
         self.assertFalse(self.stage_dir.exists())
 
+    def test_no_change_after_stage_blocks_verify_and_apply(self):
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        self.assertEqual(self.verify()[0], 0)
+        record = self.write("record.json", review(self.digest()))
+        run("assess", "--root", self.root, "--scope", "code", "--record", record)
+        for action in (self.verify, self.apply):
+            code, out = action()
+            self.assertEqual((code, out["status"]), (1, "blocked"))
+            self.assertIn("source assessed no-change after stage", out["errors"])
+        self.assertEqual((self.root / "code/main.py").read_text(), ORIGINAL)
+
     def test_unassessed_record_cannot_stage(self):
         code, out = self.try_stage(record=self.candidate_record(assess=False))
         self.assertEqual((code, out["status"]), (1, "blocked"))

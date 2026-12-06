@@ -60,7 +60,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py" assess --root 
 
 `assess` logs each verdict (`~/.cache/lucid-coder/rewrite-assessments.jsonl`,
 or `$LC_REWRITE_STATE`). `stage` needs a logged `candidate` verdict for the
-same record and source, and a logged `no-change` blocks staging that source.
+same record and source; a logged `no-change` blocks staging that source, and
+one logged after stage blocks verify and apply.
 Only the user removes a log line to override it.
 
 | `outcome` | Do |

@@ -134,8 +134,12 @@ def governance_errors(root, request):
 
 
 def stage_errors(stage_dir, frozen):
-    """The staged original and inputs must still be what stage copied."""
+    """The staged original and inputs must still be what stage copied, and no
+    later assessment of the same source may have said no-change."""
     errors = []
+    sticky = {r["outcome"] for r in logged_verdicts(frozen["source_digest"])} & STICKY
+    if sticky:
+        errors.append(f"source assessed {', '.join(sorted(sticky))} after stage")
     scope, inputs = frozen["request"]["scope"], frozen["contract"]["input_files"]
     if scope_files(stage_dir / "original", scope) != frozen["original_files"]:
         errors.append("staged original changed since stage")
