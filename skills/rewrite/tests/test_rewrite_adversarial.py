@@ -6,6 +6,8 @@ Each case drives the real fixture runner on a trusted toy script.
 """
 
 import copy
+import inspect
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,8 +15,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from contracts import canonical_digest
-from equivalence import ComparisonError
+from contracts import canonical_digest, request_errors
+from equivalence import ComparisonError, compare
 from evidence import verify_rewrite
 from fixture_runner import run_fixture
 
@@ -242,6 +244,111 @@ class AdversarialFixtures(unittest.TestCase):
                 bad = copy.deepcopy(bound)
                 mutate(bad)
                 self.assertTrue(verify_rewrite(request, self.contract, bad))
+
+
+class RunnerDefences(AdversarialFixtures):
+    """Tests that kill the mutants a mutation run left alive."""
+
+    def test_candidate_runs_before_any_original_run(self):
+        seen = []
+
+        def record(root, completed):
+            body = (root / "code/main.py").read_text()
+            seen.append("candidate" if body == CANDIDATE else "original")
+            return truth(root, completed)
+
+        args = (self.original, self.candidate, self.inputs, record, behavior)
+        _, errors = run_fixture(self.request, self.contract, *args)
+        self.assertEqual(errors, [])
+        self.assertEqual(seen, ["candidate", "original", "original"])
+
+    def test_each_run_root_is_deleted_before_the_next_run(self):
+        # candidate-2 fails if candidate-1's run root still exists beside it.
+        self.contract["candidate_runs"] = 2
+        self.request["output_contract_sha256"] = canonical_digest(self.contract)
+        probe = (
+            "import sys\n"
+            'others = [p for p in Path("../..").glob("*/run") '
+            'if p.resolve() != Path(".").resolve()]\n'
+            "if others: sys.exit(1)\n"
+        )
+        _, errors = self.run_case(
+            CANDIDATE.replace("import random\n", "import random\n" + probe)
+        )
+        self.assertEqual(errors, [])
+
+    def test_timeout_is_bound_into_the_environment_digest(self):
+        first, _ = self.run_case(timeout=5)
+        second, _ = self.run_case(timeout=6)
+        self.assertNotEqual(first["environment_sha256"], second["environment_sha256"])
+
+    def test_default_check_definition_is_the_check_source(self):
+        obs, _ = self.run_case()
+        expected = canonical_digest(
+            [inspect.getsource(truth), inspect.getsource(behavior)]
+        )
+        self.assertEqual(obs["check_definition_sha256"], expected)
+        given, _ = self.run_case(check_definition={"checks": "other"})
+        self.assertEqual(
+            given["check_definition_sha256"], canonical_digest({"checks": "other"})
+        )
+
+    def test_one_original_run_is_not_enough(self):
+        obs, _ = self.run_case()
+        bad = copy.deepcopy(obs)
+        bad["baseline_runs"] = [
+            r for r in bad["baseline_runs"] if r["run_id"] != "baseline-2"
+        ]
+        bad["comparisons"] = [
+            c for c in bad["comparisons"] if c["right"] != "baseline-2"
+        ]
+        bad["checks"] = [c for c in bad["checks"] if c["run_id"] != "baseline-2"]
+        self.assertEqual(
+            verify_rewrite(self.request, self.contract, bad),
+            ["insufficient distinct executions"],
+        )
+
+    def test_manifest_digests_must_agree(self):
+        obs, _ = self.run_case()
+        bad = copy.deepcopy(obs)
+        bad["candidate_runs"][0]["manifest_sha256"] = "f" * 64
+        self.assertEqual(
+            verify_rewrite(self.request, self.contract, bad),
+            ["output manifests differ"],
+        )
+
+    def test_scientific_changes_allowed_is_refused(self):
+        self.assertEqual(request_errors(self.request), [])
+        self.request["scientific_changes_allowed"] = True
+        self.assertEqual(
+            request_errors(self.request), ["strict rewrite contract missing"]
+        )
+
+
+# RunnerDefences reuses the fixture setup only; inherited cases are not rerun.
+for name in list(AdversarialFixtures.__dict__):
+    if name.startswith("test_"):
+        setattr(RunnerDefences, name, None)
+
+
+class ModeComparisons(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.a, self.b = Path(temp.name) / "a", Path(temp.name) / "b"
+        for d in (self.a, self.b):
+            (d / "sub").mkdir(parents=True)
+            (d / "sub/x.tsv").write_bytes(b"1\n")
+            os.chmod(d, 0o755)
+            os.chmod(d / "sub", 0o755)
+
+    def test_directory_mode_difference(self):
+        os.chmod(self.b / "sub", 0o700)
+        self.assertEqual(compare(self.a, self.b)["changed_paths"], ["sub"])
+
+    def test_root_mode_difference(self):
+        os.chmod(self.b, 0o700)
+        self.assertEqual(compare(self.a, self.b)["changed_paths"], ["."])
 
 
 if __name__ == "__main__":
