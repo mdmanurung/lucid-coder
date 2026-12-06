@@ -76,7 +76,7 @@
       "hidden": [],
       "soft_spots": [
         "the gate checks only that the three files are non-empty and the CSV has one row per donor x cell type (40); colours, values and conditions are not read",
-        "eval/README.md says the Python twins share task 03's check.R; 03py's check.R is a different, shorter file"
+        "03py's check.R is a different, shorter file than task 03's (eval/README.md said they were shared until this audit)"
       ]
     },
     "04_refactor-legacy": {

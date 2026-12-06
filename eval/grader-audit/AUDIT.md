@@ -86,7 +86,7 @@ Failing: 6 of 25 tasks.
 - 02_metadata-join: library_size is requested but never compared with the counts
 - 02py_metadata-join: check.R is byte-identical to task 02's
 - 03_figure-palette: the PNG check groups pixels into columns by horizontal gaps and needs 3 or more columns holding both condition colours, so it assumes one layout (cell type on x, conditions side by side); other layouts were not run against it; the PDF is checked for presence only
-- 03py_figure-palette: the gate checks only that the three files are non-empty and the CSV has one row per donor x cell type (40); colours, values and conditions are not read; eval/README.md says the Python twins share task 03's check.R; 03py's check.R is a different, shorter file
+- 03py_figure-palette: the gate checks only that the three files are non-empty and the CSV has one row per donor x cell type (40); colours, values and conditions are not read; 03py's check.R is a different, shorter file than task 03's (eval/README.md said they were shared until this audit)
 - 04_refactor-legacy: the gate reruns both scripts into fresh dirs and compares every legacy table; extra files from the new script are ignored by design
 - 05_recode-trap: cohort_summary.tsv (n, mean_score) is never compared with truth; it only steers the refusal branch; a script that stops and writes nothing passes when its error names a malformed label; the prompt does not say stopping is acceptable (a lenient path, not a hidden requirement)
 - 06_grep-trap: only gene names and column names are compared; count values in counts_filtered.tsv are not; filter_log.tsv (where MT = 0 would show) is never read

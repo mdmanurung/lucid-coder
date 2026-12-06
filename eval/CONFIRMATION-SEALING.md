@@ -9,6 +9,7 @@ This repository holds only development and pilot manifests; `eval/schedule/sched
 Development and confirmation are split by task family: a mechanism, dataset or repository, never only a seed.
 A family is in exactly one set. Twins and variants of a task (for example `01`, `01py`, `01sk`) share a family, so they stay together.
 A development spec lists held-out family names in `held_out_families`; the generator refuses any task in those families.
+The split is only as good as that list: an empty `held_out_families` holds nothing out, and `schedule.js` warns about it. The committed draft `eval/schedule/pilot-development.json` has an empty list, so it guards nothing yet.
 
 ## Who holds it
 

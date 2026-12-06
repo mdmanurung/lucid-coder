@@ -8,8 +8,9 @@
 // Usage:
 //   node eval/triggers/triggers.js extract <log.jsonl>
 //   node eval/triggers/triggers.js score <prompts.json> <log-dir>     (log-dir/<id>.jsonl)
-//   node eval/triggers/triggers.js commands <prompts.json> --lc DIR [--mx DIR] --out DIR [--budget USD]
-// `commands` only prints shell lines; nothing here starts a model.
+//   node eval/triggers/triggers.js commands <prompts.json> --lc DIR [--mx DIR] --out DIR --budget USD
+// `commands` only prints shell lines; nothing here starts a model. --budget (USD per run) has
+// no default: spend is the user's decision, so it fails without one.
 //
 // Outcome of one Skill call, from its tool_result (strings from Claude Code 2.1.337):
 //   launched            "Launching skill: <name>" (or "Loaded skill instructions" for a forked skill)
@@ -146,7 +147,10 @@ function score(manifest, logs) {
 // Shell-quote one argument for POSIX sh.
 const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
-function commands(manifest, { lc, mx, out, budget = '1' }) {
+function commands(manifest, { lc, mx, out, budget }) {
+  if (!/^\d+(\.\d+)?$/.test(String(budget ?? '')) || Number(budget) <= 0) {
+    throw new Error('commands needs --budget USD per run, a positive number the user approved');
+  }
   const dirs = { 'lucid-coder': lc, 'mycelium-extra': mx };
   return manifest.prompts.map((p) => {
     const plugins = p.plugins.map((name) => {
@@ -188,7 +192,7 @@ function main(argv) {
     const opts = { lc: flag('--lc'), mx: flag('--mx'), out: flag('--out'), budget: flag('--budget') };
     return commands(manifest, opts).join('\n');
   }
-  throw new Error('usage: triggers.js extract <log> | score <prompts.json> <log-dir> | commands <prompts.json> --lc DIR [--mx DIR] --out DIR');
+  throw new Error('usage: triggers.js extract <log> | score <prompts.json> <log-dir> | commands <prompts.json> --lc DIR [--mx DIR] --out DIR --budget USD');
 }
 
 if (require.main === module) {

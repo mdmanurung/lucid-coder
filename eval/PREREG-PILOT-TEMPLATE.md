@@ -8,7 +8,7 @@ The pilot is exploratory. It sets no thresholds and decides no admission; thresh
 - Harness: `eval/run.sh`, arms A to D as defined in `eval/README.md`.
 - Existing tasks: the 25 folders in `eval/tasks/`. Six fail the grader audit (`eval/grader-audit/AUDIT.md`).
 - Trigger instrumentation: `eval/triggers/triggers.js`, prompts in `eval/triggers/prompts.json`. Not yet validated on a live run.
-- Schedule: `eval/schedule/schedule.js`; `eval/schedule/pilot-development.json` is a draft, not approved.
+- Schedule: `eval/schedule/schedule.js`; `eval/schedule/pilot-development.json` and `pilot-development.placeholder.tsv` hold placeholder values, not approved; its `held_out_families` is empty.
 - No human readers exist, so the human study (Stage 3) is blocked.
 
 ## Intervention

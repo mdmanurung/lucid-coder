@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { schedule, tsv } = require('../schedule/schedule');
+const { schedule, tsv, warnings, tsvPath } = require('../schedule/schedule');
 
 const DIR = path.join(__dirname, '..', 'schedule');
 const spec = (over = {}) => ({
@@ -57,7 +57,17 @@ test('the committed draft development manifest matches its spec and every eval t
   const draft = JSON.parse(fs.readFileSync(path.join(DIR, 'pilot-development.json'), 'utf8'));
   assert.strictEqual(draft.set, 'development');
   assert.match(draft.status, /DRAFT/);
-  assert.strictEqual(fs.readFileSync(path.join(DIR, 'pilot-development.tsv'), 'utf8'), tsv(schedule(draft)));
+  for (const k of ['seed', 'arms', 'models', 'replicates', 'tasks', 'held_out_families']) assert.match(draft.placeholders[k], /^placeholder/, k);
+  assert.strictEqual(tsvPath(path.join(DIR, 'pilot-development.json'), draft), path.join(DIR, 'pilot-development.placeholder.tsv'));
+  assert.strictEqual(fs.readFileSync(path.join(DIR, 'pilot-development.placeholder.tsv'), 'utf8'), tsv(schedule(draft)));
+  assert.ok(!fs.existsSync(path.join(DIR, 'pilot-development.tsv')));
   assert.deepStrictEqual(draft.tasks.map((t) => t.id).sort(), fs.readdirSync(path.join(__dirname, '..', 'tasks')).sort());
   assert.ok(!fs.readdirSync(DIR).some((f) => /confirm/i.test(f)));
+});
+
+test('an empty held-out list and placeholder values are warned about', () => {
+  assert.deepStrictEqual(warnings(spec()), []);
+  assert.match(warnings(spec({ held_out_families: [] })).join('\n'), /held_out_families is empty/);
+  assert.match(warnings(spec({ placeholders: { seed: 'placeholder' } })).join('\n'), /placeholder values, not approved: seed/);
+  assert.strictEqual(tsvPath('a/b.json', spec()), 'a/b.tsv');
 });

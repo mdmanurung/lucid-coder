@@ -4,7 +4,7 @@
 //
 // Usage:
 //   node eval/schedule/schedule.js <spec.json>            print the TSV
-//   node eval/schedule/schedule.js <spec.json> --write    write <spec>.tsv beside the spec
+//   node eval/schedule/schedule.js <spec.json> --write    write <spec>.tsv (or .placeholder.tsv) beside it
 //
 // Spec: { set: "development"|"pilot", seed, arms: [..], models: [..], replicates,
 //         tasks: [{ id, family }], held_out_families: [..] }
@@ -12,7 +12,10 @@
 // seeded random Latin square per (task, model): replicate r takes row r mod k, so with
 // replicates a multiple of k each arm sits in each position equally often. Block order is
 // shuffled within each (replicate, model). Tasks in a held-out family are refused, so the
-// development/confirmation split is by family, never by seed.
+// development/confirmation split is by family, never by seed. That split is only as good as
+// held_out_families: an empty list holds nothing out, and the CLI warns about it.
+// A spec with a `placeholders` object is written as <spec>.placeholder.tsv, so the file
+// name says its values are not approved.
 
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -76,15 +79,27 @@ function schedule(spec) {
   return rows;
 }
 
+// Problems that do not stop a schedule but must be read before trusting it.
+function warnings(spec) {
+  return [
+    ...(spec.held_out_families && spec.held_out_families.length ? [] : ['held_out_families is empty: nothing is held out, so the family split guards nothing']),
+    ...(spec.placeholders ? [`placeholder values, not approved: ${Object.keys(spec.placeholders).join(', ')}`] : []),
+  ];
+}
+
+const tsvPath = (specPath, spec) => specPath.replace(/\.json$/, spec.placeholders ? '.placeholder.tsv' : '.tsv');
+
 const COLUMNS = ['set', 'block', 'family', 'task', 'model', 'replicate', 'position', 'arm'];
 const tsv = (rows) => [COLUMNS.join('\t'), ...rows.map((r) => COLUMNS.map((c) => r[c]).join('\t'))].join('\n') + '\n';
 
 if (require.main === module) {
   try {
     const [specPath] = process.argv.slice(2);
-    const out = tsv(schedule(JSON.parse(fs.readFileSync(specPath, 'utf8'))));
+    const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
+    const out = tsv(schedule(spec));
+    for (const w of warnings(spec)) console.error(`schedule.js: warning: ${w}`);
     if (process.argv.includes('--write')) {
-      const target = specPath.replace(/\.json$/, '.tsv');
+      const target = tsvPath(specPath, spec);
       fs.writeFileSync(target, out);
       console.log(`wrote ${target} (sha256 ${crypto.createHash('sha256').update(out).digest('hex')})`);
     } else {
@@ -96,4 +111,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { schedule, tsv, latinSquare, rng };
+module.exports = { schedule, tsv, warnings, tsvPath, latinSquare, rng };

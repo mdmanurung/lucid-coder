@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "status": "development manifest; not a sealed confirmation set",
+  "status": "development manifest awaiting user approval; not a sealed confirmation set",
+  "approval": "The 17 prompts, their targets and their expect values were written by an agent (2026-12-05) and are not approved. The user reviews and approves them before any run; until then no result from them counts.",
   "notes": "One prompt per row. expect: activate (the target skill should launch), none (it should not), either (ambiguous; reported, never scored). plugins: the plugin dirs loaded for that run. A run is scored from host events only (eval/triggers/triggers.js).",
   "prompts": [
     {

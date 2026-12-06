@@ -99,6 +99,8 @@ test('precision is undefined, not 100%, when nothing triggers', () => {
 });
 
 test('the prompt manifest covers every Stage 1 category with valid rows', () => {
+  assert.match(prompts.status, /awaiting user approval/);
+  assert.match(prompts.approval, /not approved/);
   const categories = new Set(prompts.prompts.map((p) => p.category));
   for (const c of ['positive', 'paraphrase', 'adjacent-negative', 'ambiguous', 'no-code-chat', 'user-only', 'context-unavailable']) {
     assert.ok(categories.has(c), c);
@@ -117,12 +119,19 @@ test('the prompt manifest covers every Stage 1 category with valid rows', () => 
 });
 
 test('commands only print lines: plugins on, hook events on, never safe mode', () => {
-  const lines = commands(prompts, { lc: '/x/lc', mx: '/x/mx', out: '/x/logs' });
+  const lines = commands(prompts, { lc: '/x/lc', mx: '/x/mx', out: '/x/logs', budget: '0.5' });
   assert.strictEqual(lines.length, prompts.prompts.length);
   for (const line of lines) {
     assert.match(line, /--include-hook-events/);
     assert.match(line, /--plugin-dir '\/x\/lc'/);
+    assert.match(line, /--max-budget-usd 0\.5 /);
     assert.doesNotMatch(line, /--safe-mode/);
   }
-  assert.throws(() => commands(prompts, { lc: '/x/lc', out: '/x/logs' }), /needs --mx/);
+  assert.throws(() => commands(prompts, { lc: '/x/lc', out: '/x/logs', budget: '0.5' }), /needs --mx/);
+});
+
+test('commands refuse to print without an explicit, positive budget', () => {
+  for (const budget of [undefined, '', '0', '-1', 'abc']) {
+    assert.throws(() => commands(prompts, { lc: '/x/lc', mx: '/x/mx', out: '/x/logs', budget }), /needs --budget/, String(budget));
+  }
 });
