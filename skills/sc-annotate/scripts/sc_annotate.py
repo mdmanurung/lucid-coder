@@ -16,9 +16,11 @@ import anndata as ad
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from plotnine import scale_fill_gradient
+from scipy import sparse
+
 import skillkit as kit
 from palettes import categorical_palette
-from plotnine import scale_fill_gradient
 from plots import (
     FEW_POINTS,
     ROTATE_X,
@@ -27,7 +29,6 @@ from plots import (
     plot_embedding,
     plot_heatmap,
 )
-from scipy import sparse
 from theme import save_panel
 
 SKILL_DIR = Path(__file__).resolve().parents[1]

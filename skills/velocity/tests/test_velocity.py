@@ -190,6 +190,7 @@ def test_no_terminal_state(demo_out, monkeypatch):
     sys.path.insert(0, str(SCRIPT.parent))
     import cellrank as cr
     import velocity
+
     from skillkit import SkillError
 
     def no_stable(self, **kwargs):
@@ -212,6 +213,7 @@ def test_macrostates_failed(demo_out, monkeypatch):
     sys.path.insert(0, str(SCRIPT.parent))
     import cellrank as cr
     import velocity
+
     from skillkit import SkillError
 
     def cannot_form(self, **kwargs):
@@ -234,6 +236,7 @@ def test_fates_failed_leaves_no_outdir(tmp_path, monkeypatch):
     sys.path.insert(0, str(SCRIPT.parent))
     import cellrank as cr
     import velocity
+
     from skillkit import SkillError
 
     def negative(self, **kwargs):

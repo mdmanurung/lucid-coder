@@ -18,8 +18,10 @@ import numpy as np
 import pandas as pd
 from liana.method import AggregateClass, aggregate_meta
 from plotnine import labs, scale_size_area
-from plots import grey_to_red, plot_dotplot
 from scipy import sparse
+from threadpoolctl import threadpool_limits
+
+from plots import grey_to_red, plot_dotplot
 from skillkit import (
     check_finite,
     check_gene_ids,
@@ -36,7 +38,6 @@ from skillkit import (
     write_result,
 )
 from theme import save_panel
-from threadpoolctl import threadpool_limits
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 

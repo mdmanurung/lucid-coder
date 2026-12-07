@@ -18,8 +18,9 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import skillkit
 from scipy import stats
+
+import skillkit
 from theme import save_panel
 
 SKILL_DIR = Path(__file__).resolve().parents[1]

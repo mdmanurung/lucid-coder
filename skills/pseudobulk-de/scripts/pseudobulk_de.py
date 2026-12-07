@@ -18,8 +18,9 @@ import anndata as ad
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from plots import plot_heatmap, plot_volcano
 from scipy import sparse
+
+from plots import plot_heatmap, plot_volcano
 from skillkit import (
     check_design_rank,
     check_finite,

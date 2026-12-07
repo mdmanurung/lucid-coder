@@ -260,13 +260,6 @@ def test_dsb_pseudocount_is_required(tmp_path):
     assert is_error(completed, "--method pearson does not use: --dsb-pseudocount")
 
 
-def test_dsb_pseudocount_is_required(tmp_path):
-    completed = run_with(tmp_path, base=DSB_ARGS, drop=("--dsb-pseudocount",))
-    assert is_error(completed, "--method dsb needs: --dsb-pseudocount")
-    completed = run_with(tmp_path, dsb_pseudocount="10")
-    assert is_error(completed, "--method pearson does not use: --dsb-pseudocount")
-
-
 def edited(tmp_path, source, edit, name="bad.h5ad"):
     adata = ad.read_h5ad(EXAMPLES / source)
     edit(adata)

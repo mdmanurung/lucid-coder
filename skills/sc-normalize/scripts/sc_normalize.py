@@ -16,8 +16,10 @@ import anndata as ad
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from plots import plot_scatter_fit
 from scipy import sparse, stats
+from threadpoolctl import threadpool_limits
+
+from plots import plot_scatter_fit
 from skillkit import (
     check_finite,
     check_gene_ids,
@@ -33,7 +35,6 @@ from skillkit import (
     write_result,
 )
 from theme import save_panel
-from threadpoolctl import threadpool_limits
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 EXAMPLES = SKILL_DIR / "examples"
@@ -430,7 +431,8 @@ def analyse(argv, argv_run):
     }
     if method == "dsb":
         captions["isotype_vs_background"] = (
-            f"Scatter of each cell's median protein log(count + {p['dsb_pseudocount']}) "
+            "Scatter of each cell's median protein "
+            f"log(count + {p['dsb_pseudocount']}) "
             f"against its mean isotype log count, {n_cells} cells, with a linear "
             "fit and 95% CI; a positive trend is the technical component dsb "
             "regresses out."

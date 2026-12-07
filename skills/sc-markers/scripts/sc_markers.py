@@ -15,8 +15,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import scanpy as sc
-from plots import plot_dotplot, plot_heatmap
 from scipy import sparse
+
+from plots import plot_dotplot, plot_heatmap
 from skillkit import (
     check_finite,
     check_gene_ids,

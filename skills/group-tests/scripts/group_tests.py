@@ -12,9 +12,10 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
+
 import skillkit
 from plots import FEW_POINTS, plot_box, plot_scatter_fit
-from scipy import stats
 from theme import save_panel
 
 SKILL_DIR = Path(__file__).resolve().parents[1]

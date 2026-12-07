@@ -17,8 +17,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.collections import LineCollection
-from plots import diverging
 from scipy import sparse
+from threadpoolctl import threadpool_limits
+
+from plots import diverging
 from skillkit import (
     SkillError,
     check_design_rank,
@@ -36,7 +38,6 @@ from skillkit import (
     write_result,
 )
 from theme import save_panel
-from threadpoolctl import threadpool_limits
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 ANALYSIS_ARGS = [
@@ -236,7 +237,10 @@ def graph_mismatch(adata, p):
         return f"the stored graph is not {n} x {n} cells"
     per_row = np.diff(sparse.csr_matrix(adata.obsp["distances"]).indptr)
     if (per_row != p["n_neighbors"] - 1).any():
-        return "the stored graph does not hold k - 1 neighbours per cell, so it was built on a different cell set"
+        return (
+            "the stored graph does not hold k - 1 neighbours per cell, so it was built "
+            "on a different cell set"
+        )
     return None
 
 

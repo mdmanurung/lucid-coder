@@ -584,7 +584,8 @@ def analyse(argv, full_argv):
     how = (
         f"every cell of {', '.join(terminal)} absorbing"
         if terminal
-        else f"GPCCA on {p['n_states']} macrostates, stability >= {p['stability_threshold']}"
+        else f"GPCCA on {p['n_states']} macrostates, "
+        f"stability >= {p['stability_threshold']}"
     )
     captions = {
         "velocity_stream": f"UMAP of {adata.n_obs} cells coloured by {col}, with "

@@ -17,8 +17,13 @@ import numpy as np
 import pandas as pd
 import scanpy as sc
 from plotnine import geom_hline
-from plots import FEW_POINTS, plot_box, plot_heatmap
 from scipy import sparse
+from sklearn.cluster import KMeans
+from sklearn.decomposition import NMF, non_negative_factorization
+from sklearn.metrics import pairwise_distances, roc_auc_score, silhouette_samples
+from threadpoolctl import threadpool_limits
+
+from plots import FEW_POINTS, plot_box, plot_heatmap
 from skillkit import (
     check_finite,
     check_gene_ids,
@@ -33,11 +38,7 @@ from skillkit import (
     write_reproducibility,
     write_result,
 )
-from sklearn.cluster import KMeans
-from sklearn.decomposition import NMF, non_negative_factorization
-from sklearn.metrics import pairwise_distances, roc_auc_score, silhouette_samples
 from theme import save_panel
-from threadpoolctl import threadpool_limits
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 

@@ -18,9 +18,10 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import sparse, stats
+
 import skillkit
 from plots import plot_box, plot_scatter_fit, plot_volcano
-from scipy import sparse, stats
 from theme import save_panel
 
 SCRIPTS = Path(__file__).resolve().parent
