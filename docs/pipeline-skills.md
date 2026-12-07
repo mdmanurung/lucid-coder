@@ -74,7 +74,7 @@ the cost per run by about 20%, with the same accuracy and speed
 - **Vendored files:** they equal `../../templates/` when that directory exists.
 
 Run tests with
-`UV_CACHE_DIR=/tmp/claude-149488/-exports-para-lipg-hpc-mdmanurung-lucid-coder/66eadf91-8195-442c-9410-99e83561a8a9/scratchpad/uvcache PYTHONDONTWRITEBYTECODE=1 uv run --python 3.12 --with <deps>,pytest python -m pytest -q -p no:cacheprovider tests`.
+`UV_CACHE_DIR=<your cache dir> PYTHONDONTWRITEBYTECODE=1 uv run --python 3.12 --with <deps>,pytest python -m pytest -q -p no:cacheprovider tests`.
 Format with `ruff format --config ../../templates/ruff.toml`, lint with `ruff check`, and format R with `air format`.
 
 ## Required checks (adopted 2026-10-27)
@@ -85,6 +85,8 @@ the user approved each one. The `skillkit` helpers carry the fixed messages.
 
 - **Unique identifiers.** Every skill that reads an h5ad or a table runs
   `skillkit.check_unique` on gene names and on sample or cell ids before any join.
+  group-tests, longitudinal and mashr-sharing use their own duplicate-row or
+  duplicate-gene checks instead.
 - **Design rank.** Every skill that fits a design runs `skillkit.check_design_rank` on its
   fixed-effect terms. A rank-deficient design, such as batch fully confounded with
   condition, stops the run.
@@ -134,7 +136,8 @@ The `skillkit` helpers carry the fixed behaviour.
 2. **Status column.** Every per-feature result table (genes, gene sets, TFs, pairs)
    keeps every input feature, built with `skillkit.with_status`. Untested rows keep NA
    statistics and a `status` of `not_tested` (filtered), `not_detected`,
-   `below_detection` or `not_measured`. `result.json` counts each status.
+   `below_detection` or `not_measured`. `result.json` counts each status. The
+   group-tests and longitudinal tables have no `status` column.
 3. **Claim wording.** Report lines and captions say "associated with", "scored" or
    "predicted", never "drives" or "causes" (house-style `claims.strength`). Add a
    gotcha where a skill's output invites the stronger claim.

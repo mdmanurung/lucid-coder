@@ -28,9 +28,11 @@ skill is a contract, and the agent dispatches it without improvising.
   data have symbols only.
 - **Nothing silently dropped.** Per-feature tables keep every input feature,
   with a `status` column: `tested`, `not_tested`, `not_detected`,
-  `below_detection` or `not_measured`.
-- **The unit named.** Cell-level result tables carry a `unit` column
-  (`cells (not replicates)`), so a cell-level p-value is not read as a
+  `below_detection` or `not_measured`. The group-tests and longitudinal tables
+  have no `status` column.
+- **The unit named.** The sc-markers, signature-scoring and tf-activity
+  cell-level tables carry a `unit` column (`cells (not replicates)`); sc-de mast
+  states the unit in its report, so a cell-level p-value is not read as a
   donor-level one.
 - **A fixed output tree.**
 
