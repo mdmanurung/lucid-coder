@@ -114,6 +114,9 @@ Environment: pixi feature `velocity` (`pixi install -e velocity`, from `template
 | `--groupby` | obs column | cluster or annotation labels, at least 2 | `leiden`, `stage` |
 | `--gene-id-col` | var column | Ensembl gene ids, one per symbol; `var_names` are symbols | `gene_ids` |
 
+NaN, Inf and -Inf in `X`, a layer or in `obsm[--use-rep]` are refused (`skillkit.check_finite`), naming the entry and the count.
+`obsm["X_umap"]` is not checked.
+
 `X` may hold raw counts or log-normalised values. When `uns["log1p"]` is
 present (sc-embed output), `X` is left as it is: no `normalize_per_cell` on `X`,
 no second `log1p`; scVelo still scales the spliced and unspliced layers inside
