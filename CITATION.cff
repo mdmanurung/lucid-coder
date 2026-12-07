@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use lucid-coder, please cite it as below."
+title: "lucid-coder: a Claude Code plugin for readable, reproducible R and Python in computational biology"
+type: software
+authors:
+  - alias: mdmanurung
+    website: "https://github.com/mdmanurung"
+version: 0.5.0
+license: MIT
+repository-code: "https://github.com/mdmanurung/lucid-coder"
+url: "https://mdmanurung.github.io/lucid-coder/"
