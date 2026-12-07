@@ -123,6 +123,12 @@ Environment: pixi feature `bioc-de` for the mast engine (`pixi install -e bioc-d
 | cell `obs` (mast) | columns | `--cell-type-col`, `--donor-col`, every `--formula` column | `cell_type`, `donor`, `condition` |
 | `--input` (lm) | TSV, long | columns `sample`, `feature`, `value` (numeric) and every `--formula` column | `examples/demo_npx.tsv` |
 
+NaN, Inf and -Inf in `X` or a numeric `obs` column (mast) are refused (`skillkit.check_finite`), naming the entry and the count. In lm mode Inf and -Inf in a numeric column are refused, even beside `NA` or `NaN`; an empty value is a missing value, as above.
+
+Mast: a missing label in `--donor-col` or any `--formula` column of the `--cell-type` cells is refused (`skillkit.check_labels`), naming the column and the count.
+
+Mast: a contrast that does not vary within donors (only cells of the two compared levels count) is refused as donor-level; use `pseudobulk-de`, or pass `--cell-level-p accept` to run it at cell level anyway, and the report then says so. A `(1|donor)` term skips this refusal, and the report states that it was not shown to calibrate donor-level p-values.
+
 Raw counts and scaled (negative) data are refused. A categorical column must
 hold non-numeric labels; a numeric column enters as a continuous covariate.
 In lm mode a row with a missing value is dropped and counted; one row per
@@ -150,6 +156,7 @@ Each row is a grill question. Ask the user; never fill one in.
 | `--adata` (mast) | Which h5ad holds the cells? | `examples/demo.h5ad` |
 | `--gene-id-col` (mast) | Which var column holds the Ensembl gene ids (or `none` if the source has none)? | `gene_ids` |
 | `--layer` (mast, optional) | Which layer holds the log-normalised values? Absent means `X`. | absent |
+| `--cell-level-p` (mast, optional) | The contrast does not vary within donors: run it at cell level anyway (`accept`)? Ask only after the donor-level refusal; the answer is usually `pseudobulk-de`. | absent |
 | `--log-base` (mast) | Is the expression natural log (`e`, scanpy `log1p`) or `2`? | `e` |
 | `--cell-type-col`, `--cell-type` (mast) | Which obs column and which cell type? | `cell_type`, `T` |
 | `--donor-col` (mast) | Which obs column names the donor? | `donor` |
@@ -246,7 +253,9 @@ is blue, the other red, jitter ±0.2 box widths with `--seed`. `skillkit.py`,
   Cells are the unit only when the condition was assigned to each cell (a
   per-cell perturbation, such as a CRISPR guide). When the condition belongs to
   the donor or sample (disease, stimulation of a whole sample), the donor is the
-  unit: run `pseudobulk-de`, or at least add `(1|donor)`. Tutorials call
+  unit: run `pseudobulk-de`. The script refuses such a contrast; `(1|donor)`
+  or `--cell-level-p accept` lets it run, but a `(1|donor)` term was not shown
+  to calibrate donor-level p-values, and the report says so. Tutorials call
   `rank_genes_groups(groupby="disease")`, which is no reason to copy them (tut:
   26 of 2,845 kai notebooks test a condition at cell level).
 - **The model will want to point `--layer` at whatever `X` holds** because
@@ -260,7 +269,8 @@ is blue, the other red, jitter ±0.2 box widths with `--seed`. `skillkit.py`,
   not. Cells of one donor are not independent, so cell-level p-values overstate
   the evidence when donors are the replication unit. The demo shows it: G141 is
   null but called significant from donor noise. State the unit, and point to
-  `pseudobulk-de` (or a `(1|donor)` formula) for a donor-level answer.
+  `pseudobulk-de` for a donor-level answer; a `(1|donor)` formula nests cells
+  in donors but was not shown to calibrate donor-level p-values.
 - **The model will want to drop `cngeneson` or the `(1|donor)` term** to get
   more hits or a faster run. Do not. Both are the user's answers; ask.
 - **The model will want to pass raw counts or scaled data** to fix the
