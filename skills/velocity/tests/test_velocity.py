@@ -229,6 +229,24 @@ def test_macrostates_failed(demo_out, monkeypatch):
         velocity.fates(adata, None, p)
 
 
+def test_fates_failed_leaves_no_outdir(tmp_path, monkeypatch):
+    """A solver error in compute_fate_probabilities: fixed error, no outdir."""
+    sys.path.insert(0, str(SCRIPT.parent))
+    import cellrank as cr
+    import velocity
+    from skillkit import SkillError
+
+    def negative(self, **kwargs):
+        raise ValueError("`50` value(s) are negative")
+
+    monkeypatch.setattr(cr.estimators.GPCCA, "compute_fate_probabilities", negative)
+    outdir = tmp_path / "out"
+    argv = ["--demo", "--outdir", str(outdir)]
+    with pytest.raises(SkillError, match="fate probabilities failed .*are negative"):
+        velocity.analyse(argv, argv)
+    assert not outdir.exists()
+
+
 def test_dynamical_smoke(tmp_path):
     """Dynamical mode is slow; a 150-cell subset only checks that it runs."""
     path = broken_demo(tmp_path, lambda a: a[::3][:150].copy())
@@ -445,3 +463,30 @@ def test_gene_id_col_none_writes_na(tmp_path):
     assert result["gene_id_col"] == "none"
     genes = pd.read_csv(tmp_path / "out" / "tables" / "velocity_genes.tsv", sep="\t")
     assert genes["gene_id"].isna().all()
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf], ids=["nan", "inf", "-inf"])
+def test_non_finite_layer_refused(tmp_path, bad):
+    adata = ad.read_h5ad(DEMO)
+    spliced = np.asarray(adata.layers["spliced"], dtype=np.float32).copy()
+    spliced[0, 0] = bad
+    adata.layers["spliced"] = spliced
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
+    message = "layer 'spliced' has 1 non-finite (NaN, Inf or -Inf) value(s)"
+    assert completed.returncode == 2
+    assert f"ERROR: {message}" in completed.stderr
+    assert "Traceback" not in completed.stderr
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf], ids=["nan", "inf", "-inf"])
+def test_non_finite_x_refused(tmp_path, bad):
+    adata = ad.read_h5ad(DEMO)
+    x = np.asarray(adata.X, dtype=np.float32).copy()
+    x[0, 0] = bad
+    adata.X = x
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
+    assert completed.returncode == 2
+    assert "ERROR: X has 1 non-finite (NaN, Inf or -Inf) value(s)" in completed.stderr
+    assert "Traceback" not in completed.stderr

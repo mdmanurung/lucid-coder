@@ -36,6 +36,7 @@ from scipy.sparse import linalg  # noqa: E402
 from palettes import categorical_palette  # noqa: E402
 from plots import plot_composition  # noqa: E402
 from skillkit import (  # noqa: E402
+    check_finite,
     check_gene_ids,
     check_unique,
     fail,
@@ -123,6 +124,9 @@ ERRORS = {
     "ask the user for another --n-states",
     "no_terminal": "no macrostate of {n} has stability >= {t}; "
     "ask the user for another --n-states or name the terminal groups",
+    "fates_failed": "fate probabilities failed (CellRank solver gmres, tol 1e-6, "
+    "row-sum tol 1e-3): {reason}; try other terminal states or --n-states, or ask "
+    "the user about a direct solver",
 }
 PACKAGES = [
     "scvelo",
@@ -238,17 +242,23 @@ def load(p, terminal):
         fail(ERRORS, "missing_id_column", col=id_col)
     ids = None if id_col == "none" else adata.var[id_col].astype(str).tolist()
     id_map = check_gene_ids(ids, adata.var_names.tolist())
+    # X is normalised and ranked for HVGs, so it needs the same check as the layers.
+    check_finite(adata.X, "X")
     for layer in ("spliced", "unspliced"):
         if layer not in adata.layers:
             fail(ERRORS, "missing_layer", layer=layer)
         counts = adata.layers[layer]
         values = counts.data if sparse.issparse(counts) else np.asarray(counts)
+        # NaN is refused: the moments and the velocity fit have no missing value.
+        check_finite(values, f"layer {layer!r}")
         if not (np.all(values >= 0) and np.all(values == np.round(values))):
             fail(ERRORS, "bad_counts", layer=layer)
         if layer == "unspliced" and not np.any(values):
             fail(ERRORS, "no_unspliced")
     if "X_umap" not in adata.obsm:
         fail(ERRORS, "no_umap")
+    if p["use_rep"] in adata.obsm:
+        check_finite(adata.obsm[p["use_rep"]], f"obsm {p['use_rep']!r}")
     col = p["groupby"]
     if col not in adata.obs.columns:
         fail(ERRORS, "missing_column", col=col)
@@ -339,9 +349,14 @@ def fates(adata, terminal, p):
             states={s: adata.obs_names[col == s].tolist() for s in terminal},
             cluster_key=p["groupby"],
         )
-    g.compute_fate_probabilities(
-        solver="gmres", use_petsc=False, n_jobs=1, show_progress_bar=False
-    )
+    # CellRank 2.3.3 defaults: gmres, tol 1e-6, check_sum_tol 1e-3. On real data
+    # gmres can return negative or non-normalised rows; stop with a fixed error.
+    try:
+        g.compute_fate_probabilities(
+            solver="gmres", use_petsc=False, n_jobs=1, show_progress_bar=False
+        )
+    except ValueError as exc:
+        fail(ERRORS, "fates_failed", reason=exc)
     lineages = g.fate_probabilities
     probs = pd.DataFrame(
         np.asarray(lineages), index=adata.obs_names, columns=list(lineages.names)
@@ -468,10 +483,10 @@ def analyse(argv, full_argv):
     scv.settings.verbosity = 0
     cr.settings.logging_level = "ERROR"
     # Preprocess before make_outdir: its gene and PC checks leave no outdir.
+    if Path(p["outdir"]).exists():
+        make_outdir(p["outdir"])  # fails now, not after the slow steps
     genes_input, zero = preprocess(adata, p)
     n_genes_input = len(genes_input)
-    outdir = make_outdir(p["outdir"])
-    (outdir / "data").mkdir()
     # Steps 5-6: velocity, velocity graph, velocity pseudotime, UMAP projection.
     if p["mode"] == "dynamical":
         scv.tl.recover_dynamics(adata, n_jobs=1, show_progress_bar=False)
@@ -487,6 +502,9 @@ def analyse(argv, full_argv):
     scv.tl.velocity_embedding(adata, basis="umap")
     probs = fates(adata, terminal, p)
     states = list(probs.columns)
+    # The outdir is made only after every step that can fail, so none is left half.
+    outdir = make_outdir(p["outdir"])
+    (outdir / "data").mkdir()
 
     groups = adata.obs[col].astype(str).to_numpy()
     cells = pd.DataFrame(
