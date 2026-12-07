@@ -22,10 +22,11 @@ import h5py  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-import skillkit  # noqa: E402
 from plotnine import coord_cartesian, geom_point, labs, theme_bw  # noqa: E402
-from plots import grey_to_red, plot_box, plot_embedding  # noqa: E402
 from scipy import stats  # noqa: E402
+
+import skillkit  # noqa: E402
+from plots import grey_to_red, plot_box, plot_embedding  # noqa: E402
 from theme import save_panel  # noqa: E402
 
 SKILL_DIR = Path(__file__).resolve().parents[1]

@@ -24,8 +24,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import scanpy as sc  # noqa: E402
-from plots import FEW_POINTS, grey_to_red, plot_box  # noqa: E402
 from scipy import sparse  # noqa: E402
+
+from plots import FEW_POINTS, grey_to_red, plot_box  # noqa: E402
 from skillkit import (  # noqa: E402
     check_finite,
     check_labels,
@@ -531,7 +532,8 @@ def analyse(argv, full_argv):
     captions["random_control"] = (
         f"Spread (max minus min) of {group} means of sample-mean scores for each "
         f"signature (red) and {p['n_random']} random gene sets matched on size and "
-        f"mean-expression bin ({p['n_bins']} bins; grey, seed {p['seed']}); a signature beats random when it exceeds every random set."
+        f"mean-expression bin ({p['n_bins']} bins; grey, seed {p['seed']}); a "
+        "signature beats random when it exceeds every random set."
     )
     # Resource overlap over distinct genes across all sets.
     n_in_resource, n_matched = (

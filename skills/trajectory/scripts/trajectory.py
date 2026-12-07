@@ -21,10 +21,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import scanpy as sc  # noqa: E402
-from palettes import categorical_palette  # noqa: E402
 from plotnine import element_text, theme  # noqa: E402
-from plots import FEW_POINTS, plot_box  # noqa: E402
 from scipy import sparse, stats  # noqa: E402
+
+from palettes import categorical_palette  # noqa: E402
+from plots import FEW_POINTS, plot_box  # noqa: E402
 from skillkit import (  # noqa: E402
     check_finite,
     check_unique,

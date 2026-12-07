@@ -303,6 +303,7 @@ def test_no_threshold(monkeypatch):
     sys.path.insert(0, str(SCRIPT.parent))
     import sc_qc
     import scanpy as sc
+
     import skillkit
 
     def no_threshold(adata, **kwargs):

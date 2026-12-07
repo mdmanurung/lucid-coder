@@ -20,10 +20,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import skillkit
 from plotnine import aes, geom_text
-from plots import diverging, plot_heatmap
 from scipy import stats
+
+import skillkit
+from plots import diverging, plot_heatmap
 from theme import save_panel
 
 SKILL_DIR = Path(__file__).resolve().parents[1]

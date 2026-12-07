@@ -14,9 +14,11 @@ import anndata as ad
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from plots import grey_to_red
 from scipy import sparse
 from scipy.stats import median_abs_deviation
+from threadpoolctl import threadpool_limits
+
+from plots import grey_to_red
 from skillkit import (
     check_finite,
     check_labels,
@@ -31,7 +33,6 @@ from skillkit import (
     write_result,
 )
 from theme import save_panel
-from threadpoolctl import threadpool_limits
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 

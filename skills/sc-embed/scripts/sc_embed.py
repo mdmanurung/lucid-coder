@@ -15,8 +15,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.ticker import MaxNLocator
-from plots import plot_composition, plot_embedding
 from scipy import sparse
+from threadpoolctl import threadpool_limits
+
+from plots import plot_composition, plot_embedding
 from skillkit import (
     check_finite,
     check_unique,
@@ -30,7 +32,6 @@ from skillkit import (
     write_result,
 )
 from theme import save_panel
-from threadpoolctl import threadpool_limits
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 ANALYSIS_ARGS = [
