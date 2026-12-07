@@ -26,6 +26,14 @@ test('package.json version matches plugin.json', () => {
   assert.equal(pkg.version, plugin.version);
 });
 
+test('CITATION.cff and CHANGELOG.md exist and the citation version matches', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.ok(exists('CHANGELOG.md'), 'CHANGELOG.md is missing');
+  const cff = read('CITATION.cff').match(/^version:\s*(\S+)\s*$/m);
+  assert.ok(cff, 'CITATION.cff has no version line');
+  assert.equal(cff[1], pkg.version);
+});
+
 test('each SKILL.md has a name equal to its directory and a description', () => {
   for (const file of SKILLS) {
     const fm = read(file).match(/^---\n([\s\S]*?)\n---/);
