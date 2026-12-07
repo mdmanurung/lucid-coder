@@ -207,8 +207,10 @@ def read_de(path, cols):
     for col in cols:
         missing = de[col].isin(["", "NA", "NaN", "nan"])
         values = pd.to_numeric(de[col].mask(missing), errors="coerce")
-        if (values.isna() & ~missing).any() or np.isinf(values).any():
+        if (values.isna() & ~missing).any():
             fail("not_numeric", col=col, path=path)
+        # NaN is a missing value: the row leaves the universe and is counted below.
+        skillkit.check_finite(values, f"column {col!r} in {path}", allow_nan=True)
         de[col] = values
     skillkit.check_unique(de["gene"], f"gene names in {path}")
     # Rows the engine cannot use (NA rank; NA padj or log2_fc) leave the universe.

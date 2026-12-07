@@ -115,6 +115,8 @@ joined on sample IDs: `skillkit.check_compatible` stops the run when no sample
 is in every view, and `result.json` reports `n_shared_ids` (adopted 2026-10-28). IDs are
 read as text, so `01` stays `01`. Gaussian views should be normalised and on a
 log-like scale; the script does not transform them.
+Inf and -Inf in a view are refused (`skillkit.check_finite`), naming the view and
+the count; NaN is a missing value that MOFA models.
 
 ## Parameters (all required, no defaults)
 

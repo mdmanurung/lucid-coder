@@ -22,7 +22,9 @@ from palettes import categorical_palette, palette_for
 from plots import plot_heatmap
 from skillkit import (
     check_design_rank,
+    check_finite,
     check_gene_ids,
+    check_labels,
     check_replication,
     check_unique,
     fail,
@@ -197,6 +199,8 @@ def read_tsv_input(p, terms):
     counts.index = counts.index.astype(str)
     meta = pd.read_csv(p["meta"], sep="\t", index_col=0)
     check_unique(meta.index.astype(str), "sample ids")
+    # NaN is refused: a count table has no missing value.
+    check_finite(counts, p["counts"])
     check_counts(counts.to_numpy(), p["counts"])
     only = sorted(set(counts.columns) ^ set(meta.index.astype(str)))
     if only:
@@ -208,6 +212,10 @@ def read_tsv_input(p, terms):
             fail(ERRORS, "missing_column", col=col)
     meta.index = meta.index.astype(str)
     meta = meta.loc[sorted(counts.columns)].rename_axis("sample")
+    for col in terms:
+        check_finite(meta[col], f"column {col!r}")
+    # A missing donor or (1|x) label would reach R as one more factor level.
+    check_labels(meta, [p["donor_col"], *terms])
     # Donor versus sample: several samples per donor need a donor term.
     n_donors, _ = check_replication(meta.reset_index(), "sample", p["donor_col"], terms)
     meta = meta[terms]
@@ -239,10 +247,17 @@ def read_adata_input(p, terms):
     gene_ids = check_gene_ids(ids, adata.var_names.tolist())
     check_unique(adata.obs_names, "cell ids")
     matrix = sparse.csr_matrix(adata.layers[p["layer"]] if p["layer"] else adata.X)
-    check_counts(matrix.data, f"layer {p['layer']}" if p["layer"] else "X")
+    source = f"layer {p['layer']}" if p["layer"] else "X"
+    # NaN is refused: summed counts and the fit have no missing value.
+    check_finite(matrix.data, source)
+    check_counts(matrix.data, source)
 
     sample_level = list(dict.fromkeys([*terms, p["donor_col"]]))
     obs = adata.obs[[p["sample_col"], *sample_level]].copy()
+    for col in sample_level:
+        check_finite(obs[col], f"obs column {col!r}")
+    # A missing label stops here: the str cast would make a sample called "nan".
+    check_labels(obs, [p["sample_col"], *sample_level])
     obs[p["sample_col"]] = obs[p["sample_col"]].astype(str)
     per_sample = obs.groupby(p["sample_col"], observed=True)[sample_level].nunique()
     for col in sample_level:

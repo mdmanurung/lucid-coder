@@ -98,7 +98,7 @@ The script refuses a matrix with negative values (scaled), only integers (raw
 counts), or a maximum above 20 (`log1p` of counts scaled to a fixed total cannot
 reach it; CPM or linear data do). A categorical `--groupby` keeps its category order; any other column
 is cast to strings and sorted. An h5ad `.raw` is ignored (`use_raw=False`).
-Cell ids and gene ids must be unique, and each symbol must map to one gene id
+NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count. Cell ids and gene ids must be unique, and each symbol must map to one gene id
 (`skillkit.check_gene_ids`, house-style `data.ids`); a duplicate or an ambiguous
 map stops the run before any test. `--gene-id-col none` keeps symbols only:
 `gene_id` is written as NA, never guessed.

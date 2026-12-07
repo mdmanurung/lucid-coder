@@ -120,6 +120,9 @@ Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
   genome build is recorded. Gene-level input belongs in `pseudobulk-de`.
 - **Drops per group**: rows dropped for a missing value are counted per time in
   `result.json` (`n_rows_dropped_by_time`).
+- **Inf and -Inf are refused** in `value`, a numeric `time` and a numeric
+  covariate (`skillkit.check_finite`), naming the column and the count. An empty
+  cell is a missing value: dropped, or imputed under `--missing impute`.
 
 ## Parameters (all required, no defaults)
 

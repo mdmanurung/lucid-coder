@@ -178,6 +178,8 @@ python scripts/enrichment.py --demo --outdir demo_out
    Gene symbols are read as text, so a gene named `NA` stays a gene (pandas and
    R's `read.delim` would otherwise make it a missing value); only the numeric
    columns treat an empty cell, `NA` or `NaN` as missing.
+   Inf and -Inf in a numeric column are refused (`skillkit.check_finite`),
+   naming the column and the count.
 3. **Read** the gene sets (GMT or long TSV); refuse a repeated GMT set name
    (`skillkit.check_unique`). Count the distinct set genes found in each DE
    table (`n_matched` of `n_in_resource`).

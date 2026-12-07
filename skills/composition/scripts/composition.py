@@ -24,6 +24,8 @@ from palettes import categorical_palette
 from plots import FEW_POINTS, ROTATE_X, plot_box, plot_composition
 from skillkit import (
     check_design_rank,
+    check_finite,
+    check_labels,
     check_replication,
     check_unique,
     fail,
@@ -164,11 +166,24 @@ def sample_level(table, sample_col, columns):
     for col in [sample_col, *columns]:
         if col not in table.columns:
             fail(ERRORS, "missing_column", col=col)
+    # A missing label would become its own level ("" or "nan"), even the reference;
+    # numeric columns are covariates, checked for NaN and Inf below.
+    labels = [c for c in columns if not pd.api.types.is_numeric_dtype(table[c])]
+    check_labels(table, labels)
+    # Categories become strings; numeric columns stay covariates.
+    table = table.apply(
+        lambda c: c.astype(str) if isinstance(c.dtype, pd.CategoricalDtype) else c
+    )
     varies = table.groupby(sample_col, observed=True)[columns].nunique() > 1
     for col in columns:
         if varies[col].any():
             fail(ERRORS, "varies_within_sample", col=col)
     meta = table.drop_duplicates(sample_col).set_index(sample_col)[columns]
+    # A numeric covariate with NaN would drop its sample in dream; refuse it, and Inf.
+    for col in columns:
+        check_finite(meta[col], f"column {col!r}")
+    # A numeric id missing on some cells of a sample is hidden by drop_duplicates.
+    check_labels(table, columns)
     return meta.rename_axis("sample")
 
 
@@ -183,10 +198,7 @@ def read_counts(p, columns):
             # Before any cast: astype(str) turns a missing id into the label "nan".
             if obs[col].isna().any():
                 fail(ERRORS, "missing_ids", col=col, n=int(obs[col].isna().sum()))
-        # Categories become strings; numeric columns stay covariates.
-        obs = obs.apply(
-            lambda c: c.astype(str) if isinstance(c.dtype, pd.CategoricalDtype) else c
-        )
+        check_labels(obs, [p["sample_col"]])
         ids = [p["sample_col"], p["label_col"]]
         obs[ids] = obs[ids].astype(str)
         meta = sample_level(obs, p["sample_col"], columns)
@@ -201,6 +213,8 @@ def read_counts(p, columns):
             col="--counts sample id",
             n=int(counts.index.isna().sum()),
         )
+    # NaN is refused: a count table has no missing value.
+    check_finite(counts, "--counts")
     values = counts.to_numpy()
     if (
         counts.shape[1] == 0

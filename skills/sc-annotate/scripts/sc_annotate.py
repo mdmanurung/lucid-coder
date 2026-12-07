@@ -204,12 +204,16 @@ def read_counts(path, which, cols, layer=None):
     if layer is not None:
         if layer not in adata.layers:
             kit.fail(ERRORS, "no_layer", layer=layer, which=which)
+        # NaN is refused: normalisation and the classifiers have no missing value.
+        kit.check_finite(adata.layers[layer], f"layer {layer!r} of the {which}")
         if not is_raw_counts(adata.layers[layer]):
             kit.fail(ERRORS, "bad_layer_counts", layer=layer, which=which)
         adata.X = adata.layers[layer]
-    elif not is_raw_counts(adata.X):
-        flag = "--counts-layer" if which == "query" else "--reference-counts-layer"
-        kit.fail(ERRORS, "bad_counts", which=which, flag=flag)
+    else:
+        kit.check_finite(adata.X, f"X of the {which}")
+        if not is_raw_counts(adata.X):
+            flag = "--counts-layer" if which == "query" else "--reference-counts-layer"
+            kit.fail(ERRORS, "bad_counts", which=which, flag=flag)
     return adata, x_stored
 
 

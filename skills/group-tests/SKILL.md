@@ -107,6 +107,9 @@ Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
   so no genome build is recorded. Gene-level input belongs in `pseudobulk-de`.
 - **Drops per group**: rows dropped for a missing value are counted per level in
   `result.json` (`n_missing_dropped_by_group`; `all` for correlation tests).
+- **Inf and -Inf are refused** in `value` and a numeric `--covariate`
+  (`skillkit.check_finite`), naming the column and the count. An empty cell is a
+  missing value: the row is dropped and counted.
 
 ## Parameters (all required, no defaults)
 

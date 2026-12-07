@@ -104,6 +104,9 @@ argument it names. Do not work around it.
 | `--model` | `.pkl` | a CellTypist model saved by `model.write` or downloaded beforehand | `data/celltypist_model.pkl` of a demo run |
 | `--markers` | `.tsv` | exactly the columns `label` and `gene`, one row per marker | `examples/demo_markers.tsv` |
 
+NaN, Inf and -Inf in the counts are refused (`skillkit.check_finite`), naming the entry (`X` or the layer, of the query or the reference) and the count.
+`obsm["X_umap"]` is not checked.
+
 Gene names must match between query and reference or model (symbols with
 symbols). The UMAP is the query's own; the script does not compute or project one.
 

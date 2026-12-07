@@ -341,3 +341,42 @@ def test_zero_significant(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+NON_FINITE = "non-finite (NaN, Inf or -Inf)"
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf], ids=["nan", "inf", "-inf"])
+def test_non_finite_use_rep_refused(tmp_path, bad):
+    adata = ad.read_h5ad(DEMO)
+    pcs = np.asarray(adata.obsm["X_pca"], dtype=np.float32).copy()
+    pcs[0, 0] = bad
+    adata.obsm["X_pca"] = pcs
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
+    assert is_error(completed, f"obsm 'X_pca' has 1 {NON_FINITE} value(s)")
+
+
+def test_non_finite_obs_covariate_refused(tmp_path):
+    adata = ad.read_h5ad(DEMO)
+    adata.obs["age"] = 1.0
+    adata.obs.iloc[0, adata.obs.columns.get_loc("age")] = np.inf
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(
+        tmp_path, adata=str(tmp_path / "bad.h5ad"), design="~condition + age"
+    )
+    assert is_error(completed, f"obs column 'age' has 1 {NON_FINITE} value(s)")
+
+
+@pytest.mark.parametrize("col", ["sample", "donor", "condition"])
+@pytest.mark.parametrize("blank", ["", " "], ids=["empty", "space"])
+def test_blank_label_refused(tmp_path, col, blank):
+    def edit(adata):
+        first = adata.obs["sample"] == adata.obs["sample"].iloc[0]
+        adata.obs[col] = adata.obs[col].astype(str)
+        adata.obs.loc[first, col] = blank
+
+    samples = ad.read_h5ad(DEMO).obs["sample"]
+    n = int((samples == samples.iloc[0]).sum())
+    completed = run_with(tmp_path, adata=edited_demo(tmp_path, edit))
+    assert is_error(completed, f"column '{col}' has {n} missing label(s)")

@@ -329,3 +329,34 @@ def test_no_threshold(monkeypatch):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "bad", [float("nan"), float("inf"), float("-inf")], ids=["nan", "inf", "-inf"]
+)
+def test_non_finite_x_refused(tmp_path, bad):
+    """NaN, Inf and -Inf in X stop the run and name the entry and the count."""
+    import numpy as np
+    from scipy import sparse
+
+    adata = ad.read_h5ad(DEMO)
+    x = adata.X.toarray() if sparse.issparse(adata.X) else np.asarray(adata.X)
+    x = x.astype(float)
+    x[0, 0] = bad
+    adata.X = x
+    path = tmp_path / "bad.h5ad"
+    adata.write_h5ad(path)
+    completed = run_with(tmp_path, adata=str(path))
+    assert completed.returncode == 2
+    assert "ERROR: X has 1 non-finite (NaN, Inf or -Inf) value(s)" in completed.stderr
+    assert "Traceback" not in completed.stderr
+
+
+def test_missing_sample_label_refused(tmp_path):
+    """A cell with no --sample-col value stops the run; it is not a sample 'nan'."""
+    adata = ad.read_h5ad(DEMO)
+    sample = adata.obs["sample"].astype(object)
+    sample.iloc[:40] = np.nan
+    adata.obs["sample"] = sample
+    completed = run_with(tmp_path, adata=write_h5ad(tmp_path, adata))
+    assert is_error(completed, "column 'sample' has 40 missing label(s)")

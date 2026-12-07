@@ -295,3 +295,27 @@ def test_no_umap(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+NON_FINITE = "non-finite (NaN, Inf or -Inf)"
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf], ids=["nan", "inf", "-inf"])
+def test_non_finite_x_refused(tmp_path, bad):
+    adata = ad.read_h5ad(DEMO)
+    x = np.asarray(adata.X, dtype=np.float32).copy()
+    x[0, 0] = bad
+    adata.X = x
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
+    assert is_error(completed, f"X has 1 {NON_FINITE} value(s)")
+
+
+def test_non_finite_connectivities_refused(tmp_path):
+    adata = ad.read_h5ad(DEMO)
+    graph = adata.obsp["connectivities"].tocsr().copy()
+    graph.data[0] = np.nan
+    adata.obsp["connectivities"] = graph
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
+    assert is_error(completed, f"obsp 'connectivities' has 1 {NON_FINITE} value(s)")

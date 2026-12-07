@@ -104,6 +104,9 @@ Environment: pixi feature `bioc-de` for the dreamlet and deseq2 engines (`pixi i
 | gene ids | `var_names` (symbols), var `--gene-id-col` (Ensembl ids) | one id per symbol, no duplicate ids (`skillkit.check_gene_ids`, house-style `data.ids`); `none` writes `gene_id` as NA, never a guessed id | `G000`, `gene_ids` |
 | contrast factor | obs column | a `--design` term holding both contrast levels | `condition` with `stim`, `ctrl` |
 
+NaN, Inf and -Inf in the counts or in a numeric design column are refused (`skillkit.check_finite`), naming the entry and the count.
+A missing or empty sample, donor, contrast or other categorical design label in the tested cells is refused (`skillkit.check_labels`), naming the column and the count.
+
 Code a categorical factor as strings in `obs`. A numeric column enters the
 design as a continuous covariate in every engine: the python engine keeps its
 numeric dtype (one design column), and the R engines read it as numeric. Only

@@ -103,6 +103,10 @@ Environment: pixi feature `pertpy` (`pixi install -e pertpy`, from `templates/pi
 | design columns | obs columns | every column in `--design`, constant within a sample, no missing values | `condition` with `A`, `B` |
 | annotation column | obs column | `--annotation-col`, cell labels, no missing values | `cell_type` |
 
+NaN, Inf and -Inf in `obsm[--use-rep]`, in `obsp` or in a numeric design column are refused (`skillkit.check_finite`), naming the entry and the count.
+
+A blank label in `--sample-col`, `--donor-col` or a design column is refused (`skillkit.check_labels`).
+
 ## Parameters (all required, no defaults)
 
 Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.

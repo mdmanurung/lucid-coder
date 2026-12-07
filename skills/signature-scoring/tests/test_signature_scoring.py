@@ -379,6 +379,17 @@ def test_one_group(tmp_path):
     assert is_error(completed, "--group-col group needs at least 2 groups, found 1")
 
 
+@pytest.mark.parametrize("col", ["sample", "group"])
+def test_missing_label_refused(tmp_path, col):
+    """A cell with no sample or group label stops the run; no 'nan' sample, no drop."""
+
+    def blank(adata):
+        adata.obs.iloc[0, adata.obs.columns.get_loc(col)] = np.nan
+
+    completed = run_with(tmp_path, adata=edited_demo(tmp_path, blank))
+    assert is_error(completed, f"column {col!r} has 1 missing label(s)")
+
+
 @pytest.mark.parametrize(("axis", "what"), [("var", "gene names"), ("obs", "cell ids")])
 def test_duplicate_ids(tmp_path, axis, what):
     def duplicate(adata):
@@ -395,3 +406,24 @@ def test_duplicate_ids(tmp_path, axis, what):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "bad", [float("nan"), float("inf"), float("-inf")], ids=["nan", "inf", "-inf"]
+)
+def test_non_finite_x_refused(tmp_path, bad):
+    """NaN, Inf and -Inf in X stop the run and name the entry and the count."""
+    import numpy as np
+    from scipy import sparse
+
+    adata = ad.read_h5ad(DEMO)
+    x = adata.X.toarray() if sparse.issparse(adata.X) else np.asarray(adata.X)
+    x = x.astype(float)
+    x[0, 0] = bad
+    adata.X = x
+    path = tmp_path / "bad.h5ad"
+    adata.write_h5ad(path)
+    completed = run_with(tmp_path, adata=str(path))
+    assert completed.returncode == 2
+    assert "ERROR: X has 1 non-finite (NaN, Inf or -Inf) value(s)" in completed.stderr
+    assert "Traceback" not in completed.stderr

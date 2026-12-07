@@ -90,6 +90,9 @@ argument it names. Do not work around it.
 | embedding | `obsm["X_umap"]` | 2-D UMAP | sc-embed |
 | `--groups` | obs column | cluster or annotation labels, at least 2 | `leiden`, `stage` |
 
+NaN, Inf and -Inf in `X` or in `obsp["connectivities"]` are refused (`skillkit.check_finite`), naming the entry and the count.
+`obsm["X_umap"]` is not checked.
+
 The root cell does not depend on the cell order in `obs`: it is a named cell
 (`--root-cell`) or comes from a rule on the diffusion map (`--root-rule`, step 5).
 

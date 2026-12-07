@@ -108,6 +108,9 @@ script refuses a matrix with negative values (scaled), only integers (raw
 counts), or a maximum above 20 (`log1p` of counts scaled to a fixed total cannot
 reach it; CPM or linear data do). A categorical `--group-col` keeps its category order; any other column
 is cast to strings and sorted. An h5ad `.raw` is ignored (`use_raw=False`).
+NaN, Inf and -Inf in `X` are refused (`skillkit.check_finite`), naming the entry and the count.
+`obsm["X_umap"]` is not checked; it feeds the UMAP figures only.
+A cell with a missing `--sample-col` or `--group-col` value stops the run.
 Gene names and cell ids must be unique (`skillkit.check_unique`).
 
 ## Parameters (all required, no defaults)

@@ -20,6 +20,7 @@ from plotnine import geom_hline
 from plots import FEW_POINTS, plot_box, plot_heatmap
 from scipy import sparse
 from skillkit import (
+    check_finite,
     check_gene_ids,
     check_unique,
     fail,
@@ -209,6 +210,8 @@ def load(p):
     source = f"layer {p['layer']}" if p["layer"] else "X"
     counts = sparse.csr_matrix(adata.layers[p["layer"]] if p["layer"] else adata.X)
     counts = counts.astype(np.float64)
+    # NaN is refused: NMF on counts has no missing value.
+    check_finite(counts.data, source)
     if (counts.data < 0).any():
         fail(ERRORS, "not_counts", source=source, why="negative values")
     if not np.array_equal(counts.data, np.round(counts.data)):

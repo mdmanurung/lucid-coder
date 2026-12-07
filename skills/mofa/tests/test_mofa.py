@@ -464,3 +464,28 @@ def test_metadata_errors(tmp_path, edit, message):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize("bad", [float("inf"), float("-inf")], ids=["inf", "-inf"])
+def test_non_finite_view_refused(tmp_path, bad):
+    def edit(t):
+        t.iloc[0, 0] = bad
+        return t
+
+    views = {**VIEWS, "rna": write_view(tmp_path, "rna", edit)}
+    completed = run_with(tmp_path, views=views)
+    assert is_error(
+        completed,
+        "view 'rna' has 1 infinite (Inf or -Inf) value(s); "
+        "remove or fix them before running",
+    )
+
+
+def test_non_finite_nan_is_missing(tmp_path):
+    def edit(t):
+        t.iloc[0, 0] = float("nan")
+        return t
+
+    views = {**VIEWS, "rna": write_view(tmp_path, "rna", edit)}
+    completed = run_with(tmp_path, views=views)
+    assert completed.returncode == 0, completed.stderr

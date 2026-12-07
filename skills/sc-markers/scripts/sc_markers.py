@@ -18,6 +18,7 @@ import scanpy as sc
 from plots import plot_dotplot, plot_heatmap
 from scipy import sparse
 from skillkit import (
+    check_finite,
     check_gene_ids,
     check_unique,
     fail,
@@ -155,6 +156,8 @@ def load(p):
     source = f"layer {p['layer']}" if p["layer"] else "X"
     matrix = adata.layers[p["layer"]] if p["layer"] else adata.X
     values = matrix.data if sparse.issparse(matrix) else np.asarray(matrix)
+    # NaN is refused: the rank tests would silently change the marker set.
+    check_finite(values, source)
     if (values < 0).any():
         fail(ERRORS, "not_lognorm", source=source, why="negative values (scaled?)")
     if np.array_equal(values, np.round(values)):

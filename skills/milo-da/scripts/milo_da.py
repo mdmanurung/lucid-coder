@@ -22,6 +22,8 @@ from scipy import sparse
 from skillkit import (
     SkillError,
     check_design_rank,
+    check_finite,
+    check_labels,
     check_replication,
     check_unique,
     fail,
@@ -165,6 +167,11 @@ def read_input(p):
     for key in [p["use_rep"], BASIS]:
         if key not in adata.obsm:
             fail(ERRORS, "missing_rep", name=key)
+        # NaN is refused: the neighbour graph and the nhood layout have no missing.
+        check_finite(adata.obsm[key], f"obsm {key!r}")
+    for key in ("distances", "connectivities"):
+        if key in adata.obsp:
+            check_finite(adata.obsp[key], f"obsp {key!r}")
     sample = p["sample_col"]
     covariates = design_columns(p["design"])
     check_unique(adata.obs_names, "cell ids")
@@ -173,6 +180,10 @@ def read_input(p):
             fail(ERRORS, "missing_column", col=col)
         if adata.obs[col].isna().any():
             fail(ERRORS, "column_na", col=col)
+        # NaN was refused just above; Inf and -Inf are refused here.
+        check_finite(adata.obs[col], f"obs column {col!r}")
+    # A blank label would become its own sample, donor or design level.
+    check_labels(adata.obs, [sample, p["donor_col"], *covariates])
     # Each sample is one replicate: a covariate that varies inside a sample would
     # be silently collapsed by count_nhoods.
     per_sample = adata.obs.groupby(sample, observed=True)[covariates].nunique()

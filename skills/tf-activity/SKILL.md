@@ -108,8 +108,10 @@ argument it names. Do not work around it.
 | `--groupby` (cells) | obs column | at least 2 groups, each with at least 2 cells | `leiden`, `cell_type`; demo `group` |
 | `--de-table` (contrast) | TSV | column `gene`, unique, and the `--stat-col` column; one contrast per file | pseudobulk-de's `tables/de_results.tsv`; `examples/demo_de.tsv` |
 
+NaN, Inf and -Inf in `X` or in the network `weight` are refused (`skillkit.check_finite`), naming the entry and the count. In the DE table Inf and -Inf in the stat are refused; NaN is a missing stat.
+
 Gene names in the data must match the network's `target` names (symbols for
-CollecTRI and PROGENy). Rows of the DE table with a missing or non-finite stat
+CollecTRI and PROGENy). Rows of the DE table with a missing (NaN) stat
 are dropped and counted in the summary. Gene names, cell ids and DE-table genes
 must be unique (`skillkit.check_unique`).
 

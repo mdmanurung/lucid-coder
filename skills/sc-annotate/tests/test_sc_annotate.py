@@ -386,3 +386,16 @@ def test_every_error_has_a_test():
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "bad", [float("nan"), float("inf"), float("-inf")], ids=["nan", "inf", "-inf"]
+)
+def test_non_finite_query_x_refused(tmp_path, bad):
+    def plant(adata):
+        adata.X = adata.X.astype("float32")
+        adata.X.data[0] = bad
+
+    completed = run_with(tmp_path, query=write_h5ad(tmp_path, QUERY, plant))
+    message = "X of the query has 1 non-finite (NaN, Inf or -Inf) value(s)"
+    assert is_error(completed, message)

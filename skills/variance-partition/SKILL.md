@@ -125,6 +125,11 @@ A `(1|x)` term is categorical, even when its values look numeric. A plain term
 must be numeric (a continuous covariate); a categorical plain term is an error,
 because variancePartition needs categorical covariates as random effects.
 
+NaN, Inf and -Inf in the counts (`--counts`, or `X` of `--adata`) or in a numeric
+term are refused (`skillkit.check_finite`), naming the entry and the count.
+A missing or empty sample, donor or `(1|x)` label is refused
+(`skillkit.check_labels`), naming the column and the count.
+
 Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
 - **Unique ids**: `skillkit.check_unique` stops on a repeated sample id in
   `--counts` (header read as written) and `--meta`, and on a repeated cell id in

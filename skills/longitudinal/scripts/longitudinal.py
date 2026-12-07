@@ -203,9 +203,18 @@ def read_values(p, names):
         parsed = pd.to_numeric(data[col], errors="coerce")
         if (parsed.isna() & data[col].notna()).any():
             fail("not_numeric", col=col)
+        # An empty cell is missing: its row is dropped and counted. Inf is refused.
+        skillkit.check_finite(parsed, f"column {col!r}", allow_nan=True)
         data[col] = parsed
     n_rows = len(data)
     covariates = [c for c in cols if c not in ("feature", "subject", "time", "value")]
+    for col in covariates:
+        # Numeric as R reads it: every entry a number, "NA" or "NaN". A text
+        # covariate may have a level called "inf". NaN is missing; Inf is refused.
+        entries = data[col][~data[col].isin(["NA", "NaN", "nan"])].dropna()
+        number = pd.to_numeric(entries, errors="coerce")
+        if number.notna().all():
+            skillkit.check_finite(number, f"column {col!r}", allow_nan=True)
     has_na = data[covariates].isna()
     if has_na.any().any() and p["missing"] is None:
         detail = ", ".join(f"{c}: {n} rows" for c, n in has_na.sum().items() if n)
