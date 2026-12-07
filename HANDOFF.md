@@ -1,15 +1,15 @@
-# Handoff — lucid-coder 1.0: blockers committed, PR not opened
+# Handoff — lucid-coder 1.0: blockers merged, rc decisions next
 
-**Written:** 2026-12-07 · **Branch:** fix/1.0-blockers @ 4703e93 · **Status:** five local commits on 8211fdf; pushed, PR opened.
+**Written:** 2026-12-07 · **Merged:** PR #29 into `main` (rebase) · **Status:** blockers closed; version not bumped, no tag.
 
 ## Check first
-Run `git log --oneline 4703e93..HEAD` and `git status --short`. If either shows work this file does not mention, say so before anything else: State, Next action and Read first may be out of date, so re-check each against the code before acting on it.
+Run `git log --oneline -8 origin/main` and `git status --short`. If either shows work this file does not mention, say so before anything else: State, Next action and Read first may be out of date, so re-check each against the code before acting on it.
 
 ## Goal
 Release lucid-coder 1.0.0 (REVIEW-1.0.md section 6 exit criteria), then a software note.
 
 ## Next action
-Check the PR's CI run; the `skills` job had never run on GitHub before it. Then get the open question below answered.
+Take the 1.0.0-rc decisions in Open items, then bucket A in `TRIAGE-1.0.md`. PR #29 passed CI on 2026-12-07 (946 skill tests, full velocity suite included).
 
 ## State
 - Commits: skillkit helpers; non-finite and label refusals; sc-de MAST gate; velocity; release files.
@@ -19,14 +19,14 @@ Check the PR's CI run; the `skills` job had never run on GitHub before it. Then 
 - Review findings: `FINDINGS.md` in that folder. Not fixed, not yet filed in `review-1.0/issues/`:
   - open scope question: composition and milo-da have no per-level donor floor (#28).
   - a literal string "nan" still counts as a donor.
-  - open question for the user: longitudinal, group-tests and sc-de lm still drop and report a blank subject or label. Claude kept that; the user's "refuse" answer did not name an exception.
   - `check_replication` still counts all levels for the pseudoreplication gate and the returned `n_donors`.
   - sc-de mast with a third contrast level ends in a plotting `KeyError`.
   - blank `--groupby` labels and gene ids (#14-16, #19-21), `NA` text read differently by Python and R (#1, #7, #9), unchecked `X_umap` (#13, #22, #23), mofa metadata (#10-12).
-- This file is modified and uncommitted. Working notes stay untracked: `REVIEW-1.0.md`, `review-1.0/`, `BETTERCODE-PLAN.md`, `TRIAGE-1.0.md`, `data/`, `plans/`.
+- Working notes stay untracked: `REVIEW-1.0.md`, `review-1.0/`, `BETTERCODE-PLAN.md`, `TRIAGE-1.0.md`, `data/`, `plans/`.
 - Plugin cache is stale on this machine: reinstall after merge.
 
 ## Locked decisions
+- longitudinal, group-tests and sc-de lm drop rows with a blank subject or label and report the count; they do not refuse (user, 2026-12-07).
 - A missing or blank donor, sample or design label refuses the run; donor gates and the 2-donor floor count only the two compared levels (user, 2026-12-07).
 - Readability ranks above correctness for this plugin (user, 2026-11-01).
 - Keep persona core + house tiers (5-1 blind, 2026-10-28).
