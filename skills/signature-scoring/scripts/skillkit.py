@@ -146,6 +146,58 @@ def check_unique(names, what):
         )
 
 
+def check_finite(values, where, allow_nan=False):
+    """Stop on NaN, Inf or -Inf in a numeric input, before it changes a result.
+
+    `values` is a dense array, a scipy sparse matrix (its stored `.data` is
+    checked), or a pandas Series or DataFrame (non-numeric columns are skipped).
+    `where` names the entry in the message: "X", "layer 'spliced'" or "column
+    'value'". Inf and -Inf are always refused. NaN is refused unless
+    `allow_nan=True`: pass it only where the skill already treats NaN as missing
+    and drops, imputes or reports it.
+    """
+    import pandas as pd
+
+    if hasattr(values, "tocsr") or hasattr(values, "tocoo"):
+        values = values.data
+    if isinstance(values, pd.DataFrame):
+        values = values.select_dtypes(include="number")
+    if isinstance(values, (pd.Series, pd.DataFrame)):
+        # Nullable dtypes (Float64) and pd.NA become float NaN.
+        if isinstance(values, pd.Series) and not pd.api.types.is_numeric_dtype(values):
+            return
+        values = values.to_numpy(dtype=float, na_value=np.nan)
+    arr = np.asarray(values)
+    if arr.dtype.kind not in "fc":
+        return
+    bad = np.isinf(arr) if allow_nan else ~np.isfinite(arr)
+    n_bad = int(bad.sum())
+    if n_bad:
+        kind = (
+            "infinite (Inf or -Inf)" if allow_nan else "non-finite (NaN, Inf or -Inf)"
+        )
+        raise SkillError(
+            f"{where} has {n_bad} {kind} value(s); remove or fix them before running"
+        )
+
+
+def check_labels(frame, columns):
+    """Stop on a missing label in a column that names donors, samples or groups.
+
+    `frame` is a DataFrame holding only the rows that enter the analysis; call this
+    before any astype(str), which would turn NaN into a group called "nan". None
+    entries in `columns` are skipped.
+    """
+    for col in dict.fromkeys(c for c in columns if c is not None):
+        values = frame[col]
+        n_missing = int((values.isna() | (values.astype(str).str.strip() == "")).sum())
+        if n_missing:
+            raise SkillError(
+                f"column {col!r} has {n_missing} missing label(s); fill or remove "
+                "those rows before running"
+            )
+
+
 def check_design_rank(meta, terms):
     """Stop when fixed-effect terms are aliased (batch confounded with condition).
 
@@ -165,14 +217,38 @@ def check_design_rank(meta, terms):
         )
 
 
-def check_replication(obs, sample_col, donor_col, design_terms):
+def check_replication(
+    obs, sample_col, donor_col, design_terms, factor=None, levels=None
+):
     """Stop on pseudoreplication: a donor with several samples but no donor term.
 
+    Also stops under 2 donors in total, or under 2 donors in a compared level of
+    `factor` (the contrast column): 2 is the least that gives a between-donor
+    variance. `levels` names the compared levels; rows of other levels do not count
+    toward either floor. Without `levels`, every level of `factor` is compared.
     Returns (n_donors, n_samples) for the report; `donor_col=None` skips the check.
     """
     n_samples = obs[sample_col].nunique()
     if donor_col is None:
         return None, n_samples
+    compared = obs
+    if factor is not None and levels is not None:
+        compared = obs[obs[factor].astype(str).isin([str(lv) for lv in levels])]
+    n_total = compared[donor_col].nunique()
+    if n_total < 2:
+        raise SkillError(
+            f"only {n_total} donor in {donor_col!r}; a donor-level result needs at "
+            "least 2 donors, so cells or samples of one donor cannot be tested"
+        )
+    if factor is not None:
+        per_level = compared.groupby(factor, observed=True)[donor_col].nunique()
+        thin = per_level[per_level < 2]
+        if len(thin):
+            levels = ", ".join(f"{lv} ({n})" for lv, n in thin.items())
+            raise SkillError(
+                f"under 2 donors in {factor!r} level(s) {levels}; each contrast "
+                "level needs at least 2 donors"
+            )
     per_donor = obs.groupby(donor_col, observed=True)[sample_col].nunique()
     repeated = per_donor[per_donor > 1]
     if len(repeated) and donor_col not in design_terms:
@@ -347,6 +423,23 @@ if __name__ == "__main__":
         assert "duplicate gene names: A" in str(exc)
     else:
         raise SystemExit("check_unique accepted a duplicate")
+    from scipy import sparse
+
+    for bad, allow in ((np.nan, False), (np.inf, False), (-np.inf, True)):
+        for box in (
+            np.array([[1.0, bad]]),
+            sparse.csr_matrix([[1.0, bad]]),
+            pd.Series([1.0, bad]),
+            pd.DataFrame({"v": [1.0, bad], "s": ["a", "b"]}),
+        ):
+            try:
+                check_finite(box, "X", allow_nan=allow)
+            except SkillError as exc:
+                assert str(exc).startswith("X has 1 ")
+            else:
+                raise SystemExit("check_finite accepted a non-finite value")
+    check_finite(np.array([1.0, np.nan]), "X", allow_nan=True)
+    check_finite(pd.Series([1, 2]), "X")
     meta = pd.DataFrame({"cond": ["a", "a", "b", "b"], "batch": ["x", "x", "y", "y"]})
     try:
         check_design_rank(meta, ["cond", "batch"])
