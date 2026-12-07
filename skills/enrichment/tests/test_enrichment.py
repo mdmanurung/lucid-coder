@@ -397,3 +397,34 @@ def test_r_failure(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+def with_cell(tmp_path, column, value):
+    """Demo tables with row 0 of `column` in the T table set to `value` (text)."""
+    table = pd.read_csv(EXAMPLES / "demo_T.tsv", sep="\t", dtype=str)
+    table.loc[0, column] = value
+    path = tmp_path / "T.tsv"
+    table.to_csv(path, sep="\t", index=False)
+    return path, [f"T={path}", DE[1]]
+
+
+@pytest.mark.parametrize("bad", ["inf", "-inf"])
+@pytest.mark.parametrize(
+    ("base", "column"),
+    [(ORA, "padj"), (ORA, "log2_fc"), (FGSEA, "stat")],
+    ids=["ora-padj", "ora-log2_fc", "fgsea-stat"],
+)
+def test_non_finite_refused(tmp_path, base, column, bad):
+    path, de = with_cell(tmp_path, column, bad)
+    completed = run_with(tmp_path, base, de=de)
+    assert is_error(
+        completed,
+        f"column '{column}' in {path} has 1 infinite (Inf or -Inf) value(s); "
+        "remove or fix them before running",
+    )
+
+
+def test_non_finite_nan_is_missing(tmp_path):
+    _, de = with_cell(tmp_path, "padj", "NaN")
+    completed = run_with(tmp_path, ORA, de=de)
+    assert completed.returncode == 0, completed.stderr

@@ -19,6 +19,7 @@ import pandas as pd
 from plots import plot_scatter_fit
 from scipy import sparse, stats
 from skillkit import (
+    check_finite,
     check_gene_ids,
     check_unique,
     fail,
@@ -170,6 +171,8 @@ def read_counts(path):
     check_unique(adata.var_names, f"feature names in {path}")
     check_unique(adata.obs_names, f"cell ids in {path}")
     values = adata.X.data if sparse.issparse(adata.X) else np.asarray(adata.X)
+    # NaN is refused: counts have no missing value.
+    check_finite(values, f"X in {path}")
     if not (np.all(values >= 0) and np.all(values == np.round(values))):
         fail(ERRORS, "bad_counts", path=path)
     return adata

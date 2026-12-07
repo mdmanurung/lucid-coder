@@ -114,6 +114,10 @@ column enters as a continuous covariate; code a factor as strings. Only additive
 formulas (`~ a + b`) with random intercepts `(1|x)` are accepted. The reference
 level of a factor is its first value in alphabetical order, as in R, so the
 coefficient is `<column><level>` (e.g. `conditionstim`).
+NaN, Inf and -Inf in `--counts` or in a numeric covariate are refused
+(`skillkit.check_finite`), naming the entry and the count.
+A missing or blank label in `--donor-col`, `--group-col` or a text formula column
+is refused (`skillkit.check_labels`), in both input modes.
 
 ## Parameters (all required, no defaults)
 

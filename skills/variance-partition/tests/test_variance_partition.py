@@ -467,3 +467,79 @@ def test_r_failure(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+NON_FINITE = [float("nan"), float("inf"), float("-inf")]
+NON_FINITE_KIND = "non-finite (NaN, Inf or -Inf)"
+
+
+@pytest.mark.parametrize("bad", NON_FINITE, ids=["nan", "inf", "-inf"])
+def test_non_finite_counts_refused(tmp_path, bad):
+    counts = pd.read_csv(COUNTS, sep="\t")
+    counts[counts.columns[2]] = counts[counts.columns[2]].astype(float)
+    counts.iloc[0, 2] = bad
+    path = tmp_path / "bad_counts.tsv"
+    counts.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, counts=str(path))
+    assert is_error(
+        completed,
+        f"{path} has 1 {NON_FINITE_KIND} value(s); remove or fix them before running",
+    )
+
+
+@pytest.mark.parametrize("bad", NON_FINITE, ids=["nan", "inf", "-inf"])
+def test_non_finite_covariate_refused(tmp_path, bad):
+    meta = pd.read_csv(META, sep="\t")
+    meta.loc[0, "rin"] = bad
+    path = tmp_path / "bad_meta.tsv"
+    meta.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, meta=str(path))
+    assert is_error(
+        completed,
+        f"column 'rin' has 1 {NON_FINITE_KIND} value(s); "
+        "remove or fix them before running",
+    )
+
+
+@pytest.mark.parametrize("bad", NON_FINITE, ids=["nan", "inf", "-inf"])
+def test_non_finite_adata_x_refused(tmp_path, bad):
+    import anndata as ad
+
+    path = write_cells(tmp_path / "cells.h5ad", {})
+    adata = ad.read_h5ad(path)
+    adata.X[0, 0] = bad
+    adata.write_h5ad(path)
+    completed = run_with(tmp_path, args=ADATA_ARGS, adata=str(path))
+    assert is_error(
+        completed,
+        f"X has 1 {NON_FINITE_KIND} value(s); remove or fix them before running",
+    )
+
+
+@pytest.mark.parametrize("col", ["donor", "condition"])
+def test_missing_meta_label_refused(tmp_path, col):
+    # An empty cell reads as NaN; it reached R as an extra factor level.
+    meta = pd.read_csv(META, sep="\t")
+    meta[col] = meta[col].astype(object)
+    meta.loc[0, col] = np.nan
+    path = tmp_path / "missing_meta.tsv"
+    meta.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, meta=str(path))
+    assert is_error(
+        completed,
+        f"column {col!r} has 1 missing label(s); fill or remove those rows "
+        "before running",
+    )
+
+
+@pytest.mark.parametrize("col", ["sample", "donor", "condition"])
+def test_missing_obs_label_refused(tmp_path, col):
+    import anndata as ad
+
+    path = write_cells(tmp_path / "cells.h5ad", {})
+    adata = ad.read_h5ad(path)
+    values = adata.obs[col].astype(object)
+    adata.obs[col] = values.where(adata.obs["sample"] != "D01_ctrl", np.nan)
+    adata.write_h5ad(path)
+    completed = run_with(tmp_path, args=ADATA_ARGS, adata=str(path))
+    assert is_error(completed, f"column {col!r} has 4 missing label(s)")

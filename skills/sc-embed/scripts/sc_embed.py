@@ -18,6 +18,7 @@ from matplotlib.ticker import MaxNLocator
 from plots import plot_composition, plot_embedding
 from scipy import sparse
 from skillkit import (
+    check_finite,
     check_unique,
     fail,
     make_outdir,
@@ -201,6 +202,8 @@ def read_input(p):
     check_unique(adata.var_names, "gene names")
     check_unique(adata.obs_names, "cell ids")
     values = adata.X.data if sparse.issparse(adata.X) else np.asarray(adata.X)
+    # NaN is refused: counts have no missing value.
+    check_finite(values, "X")
     if not (np.all(values >= 0) and np.all(values == np.round(values))):
         fail(ERRORS, "bad_counts")
     # Checked here, before the outdir exists, so a refused run leaves nothing.

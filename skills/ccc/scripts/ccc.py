@@ -21,7 +21,9 @@ from plotnine import labs, scale_size_area
 from plots import grey_to_red, plot_dotplot
 from scipy import sparse
 from skillkit import (
+    check_finite,
     check_gene_ids,
+    check_labels,
     check_unique,
     fail,
     make_outdir,
@@ -197,8 +199,12 @@ def load(p):
     for col in (p["groupby"], p["sample"]):
         if col is not None and col not in adata.obs.columns:
             fail(ERRORS, "missing_column", what="obs", col=col)
+    # A cell with no sample would be left out of every per-sample run, unreported.
+    check_labels(adata.obs, [p["sample"]])
 
     values = adata.X.data if sparse.issparse(adata.X) else np.asarray(adata.X)
+    # NaN is refused: no step of this skill treats it as missing.
+    check_finite(values, "X")
     if (values < 0).any():
         fail(ERRORS, "not_lognorm", why="negative values (scaled?)")
     if np.array_equal(values, np.round(values)):

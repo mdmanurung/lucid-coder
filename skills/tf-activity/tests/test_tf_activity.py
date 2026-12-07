@@ -358,3 +358,50 @@ def test_small_group(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+NON_FINITE = "non-finite (NaN, Inf or -Inf)"
+INFINITE = "infinite (Inf or -Inf)"
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf], ids=["nan", "inf", "-inf"])
+def test_non_finite_x_refused(tmp_path, bad):
+    adata = ad.read_h5ad(EXAMPLES / "demo.h5ad")
+    x = np.asarray(adata.X, dtype=np.float32).copy()
+    x[0, 0] = bad
+    adata.X = x
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
+    assert is_error(completed, f"X has 1 {NON_FINITE} value(s)")
+
+
+def test_non_finite_network_weight_refused(tmp_path):
+    net = pd.read_csv(EXAMPLES / "demo_network.tsv", sep="\t")
+    net["weight"] = net["weight"].astype(float)
+    net.loc[0, "weight"] = np.inf
+    path = tmp_path / "net.tsv"
+    net.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, network=str(path))
+    assert is_error(completed, f"network column 'weight' has 1 {NON_FINITE} value(s)")
+
+
+def test_non_finite_stat_inf_refused(tmp_path):
+    de = pd.read_csv(EXAMPLES / "demo_de.tsv", sep="\t")
+    de["stat"] = de["stat"].astype(float)
+    de.loc[0, "stat"] = np.inf
+    path = tmp_path / "inf.tsv"
+    de.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, "contrast", de_table=str(path))
+    message = f"column 'stat' of the DE table has 1 {INFINITE} value(s)"
+    assert is_error(completed, message)
+
+
+def test_non_finite_stat_nan_is_missing(tmp_path):
+    # NaN is a missing stat: the gene is dropped and counted, the run succeeds.
+    de = pd.read_csv(EXAMPLES / "demo_de.tsv", sep="\t")
+    de["stat"] = de["stat"].astype(float)
+    de.loc[0, "stat"] = np.nan
+    path = tmp_path / "nan.tsv"
+    de.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, "contrast", de_table=str(path))
+    assert completed.returncode == 0, completed.stderr

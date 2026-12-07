@@ -423,3 +423,18 @@ def test_too_few_strong(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("column", ["log2_fc", "lfc_se"])
+def test_non_finite_refused(tmp_path, bad, column):
+    table = demo_table("B")
+    table[column] = table[column].astype(float)
+    table.loc[0, column] = bad
+    de = ["--de", write_table(tmp_path, "B", table), *DE[2:]]
+    completed = run_with(tmp_path, de=de)
+    assert is_error(
+        completed,
+        f"column '{column}' in the --de table for 'B' must be numeric with no "
+        "missing values",
+    )

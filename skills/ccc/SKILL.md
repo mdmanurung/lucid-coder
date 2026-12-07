@@ -110,9 +110,10 @@ Environment: pixi feature `liana` (`pixi install -e liana`, from `templates/pixi
 The script refuses a matrix with negative values (scaled), only integers (raw
 counts), or a maximum above 20 (`log1p` of counts scaled to a fixed total cannot
 reach it; CPM or linear data do), and a resource with no pair fully present in `var_names` (wrong species
-or identifiers). `.raw` is never read (`use_raw=False`). A categorical
+or identifiers). `.raw` is never read (`use_raw=False`). NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count. A categorical
 `--groupby` keeps its category order; any other column is cast to strings and
 sorted. Gene names and cell ids must be unique (`skillkit.check_unique`).
+A cell with a missing `--sample` value stops the run.
 
 The resource is a file so the run never downloads and never depends on the
 liana version's bundled copy. liana ships its consensus resource offline

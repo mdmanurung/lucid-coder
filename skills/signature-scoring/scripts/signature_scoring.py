@@ -27,6 +27,8 @@ import scanpy as sc  # noqa: E402
 from plots import FEW_POINTS, grey_to_red, plot_box  # noqa: E402
 from scipy import sparse  # noqa: E402
 from skillkit import (  # noqa: E402
+    check_finite,
+    check_labels,
     check_unique,
     fail,
     flag,
@@ -152,7 +154,10 @@ def load(p):
     for col in (p["sample_col"], p["group_col"]):
         if col not in adata.obs.columns:
             fail(ERRORS, "missing_column", col=col)
+    check_labels(adata.obs, [p["sample_col"], p["group_col"]])
     values = adata.X.data if sparse.issparse(adata.X) else np.asarray(adata.X)
+    # NaN is refused: scoring does not treat it as missing and would move the score.
+    check_finite(values, "X")
     if (values < 0).any():
         fail(ERRORS, "not_lognorm", why="negative values (scaled?)")
     if np.array_equal(values, np.round(values)):

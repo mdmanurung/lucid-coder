@@ -443,3 +443,48 @@ def test_no_tests(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize("bad", ["inf", "-inf"])
+@pytest.mark.parametrize("column", ["value", "age"])
+def test_non_finite_refused(tmp_path, bad, column):
+    def edit(d):
+        d.loc[0, column] = bad
+        return d
+
+    path = demo_variant(tmp_path, edit)
+    completed = run_with(tmp_path, input=path)
+    assert is_error(
+        completed, f"column '{column}' has 1 infinite (Inf or -Inf) value(s)"
+    )
+
+
+def test_non_finite_numeric_time_refused(tmp_path):
+    def edit(d):
+        d.loc[0, "time"] = "inf"
+        return d
+
+    path = demo_variant(tmp_path, edit)
+    completed = run_with(tmp_path, input=path, time_type="numeric", term="time")
+    assert is_error(completed, "column 'time' has 1 infinite (Inf or -Inf) value(s)")
+
+
+def test_inf_covariate_beside_text_token_refused(tmp_path):
+    def edit(d):
+        d.loc[0, "age"] = "NA"
+        d.loc[1, "age"] = "inf"
+        return d
+
+    path = demo_variant(tmp_path, edit)
+    completed = run_with(tmp_path, input=path)
+    assert is_error(completed, "column 'age' has 1 infinite (Inf or -Inf) value(s)")
+
+
+def test_text_covariate_with_level_inf_is_not_infinite(tmp_path):
+    def edit(d):
+        d["age"] = np.where(d["subject"] == d["subject"].iloc[0], "inf", "ctrl")
+        return d
+
+    path = demo_variant(tmp_path, edit)
+    completed = run_with(tmp_path, input=path)
+    assert "infinite (Inf or -Inf)" not in completed.stderr

@@ -92,11 +92,12 @@ argument it names. Do not work around it.
 
 | Input | Format | Required content | Example |
 |---|---|---|---|
-| `--adata` | `.h5ad` | raw counts (non-negative integers) in `X`, or in `--layer` | `examples/demo.h5ad` |
+| `--adata` | `.h5ad` | raw counts (non-negative integers, no NaN, Inf or -Inf) in `X`, or in `--layer` | `examples/demo.h5ad` |
 | cell-level `obs` | column | `--sample-col`, one value per library (Scrublet runs per value) | `sample` |
 | `var_names` | gene symbols | mitochondrial genes start with `--mito-prefix` | `MT-CO1` |
 
 Each sample needs more than 30 cells (one per Scrublet principal component).
+A cell with a missing `--sample-col` value stops the run.
 
 ## Parameters (all required, no defaults)
 

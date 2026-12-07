@@ -319,3 +319,77 @@ def test_bad_coef(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+NON_FINITE = [float("nan"), float("inf"), float("-inf")]
+NON_FINITE_KIND = "non-finite (NaN, Inf or -Inf)"
+
+
+@pytest.mark.parametrize("bad", NON_FINITE, ids=["nan", "inf", "-inf"])
+def test_non_finite_counts_refused(tmp_path, tsv_inputs, bad):
+    counts = pd.read_csv(tsv_inputs / "counts.tsv", sep="\t", index_col=0)
+    counts = counts.astype(float)
+    counts.iloc[0, 0] = bad
+    counts.to_csv(tmp_path / "bad.tsv", sep="\t")
+    args = tsv_args(tsv_inputs) | {"counts": str(tmp_path / "bad.tsv")}
+    completed = run_with(tmp_path, drop=H5AD_FLAGS, **args)
+    assert is_error(
+        completed,
+        f"--counts has 1 {NON_FINITE_KIND} value(s); remove or fix them before running",
+    )
+
+
+@pytest.mark.parametrize("bad", NON_FINITE, ids=["nan", "inf", "-inf"])
+def test_non_finite_covariate_refused(tmp_path, tsv_inputs, bad):
+    meta = pd.read_csv(tsv_inputs / "meta.tsv", sep="\t")
+    meta["age"] = 40.0
+    meta.loc[0, "age"] = bad
+    meta.to_csv(tmp_path / "meta.tsv", sep="\t", index=False)
+    args = tsv_args(tsv_inputs) | {"meta": str(tmp_path / "meta.tsv")}
+    formula = "~ condition + age + (1|donor)"
+    completed = run_with(tmp_path, drop=H5AD_FLAGS, formula=formula, **args)
+    assert is_error(
+        completed,
+        f"column 'age' has 1 {NON_FINITE_KIND} value(s); "
+        "remove or fix them before running",
+    )
+
+
+@pytest.mark.parametrize("col", ["condition", "donor"])
+@pytest.mark.parametrize("blank", ["", " "], ids=["empty", "space"])
+def test_missing_label_in_meta_refused(tmp_path, tsv_inputs, col, blank):
+    meta = pd.read_csv(tsv_inputs / "meta.tsv", sep="\t")
+    meta.loc[0, col] = blank
+    meta.to_csv(tmp_path / "meta.tsv", sep="\t", index=False)
+    args = tsv_args(tsv_inputs) | {"meta": str(tmp_path / "meta.tsv")}
+    completed = run_with(tmp_path, drop=H5AD_FLAGS, **args)
+    assert is_error(completed, f"column '{col}' has 1 missing label(s)")
+
+
+@pytest.mark.parametrize("col", ["condition", "donor"])
+def test_missing_label_in_adata_refused(tmp_path, col):
+    adata = ad.read_h5ad(DEMO)
+    obs = adata.obs
+    obs.loc[obs["sample"] == obs["sample"].iloc[0], col] = np.nan
+    adata.write_h5ad(tmp_path / "nan.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "nan.h5ad"))
+    n = int(adata.obs[col].isna().sum())
+    assert is_error(completed, f"column '{col}' has {n} missing label(s)")
+
+
+@pytest.mark.parametrize("column", ["sample", "donor"])
+def test_blank_or_partly_missing_id_in_adata_refused(tmp_path, column):
+    adata = ad.read_h5ad(DEMO)
+    if column == "sample":
+        adata.obs["sample"] = adata.obs["sample"].astype(str)
+        adata.obs.iloc[:30, adata.obs.columns.get_loc("sample")] = ""
+    else:
+        # A numeric donor id missing on one later cell of a sample.
+        codes = adata.obs["donor"].astype("category").cat.codes.astype(float)
+        codes.iloc[-1] = np.nan
+        adata.obs["donor"] = codes
+    adata.write_h5ad(tmp_path / "bad.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
+    assert completed.returncode == 2
+    assert f"column {column!r} has" in completed.stderr
+    assert "missing label(s)" in completed.stderr

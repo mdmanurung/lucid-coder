@@ -202,6 +202,8 @@ def read_views(views, liks):
         n_bad = int((table.isna() & raw.notna()).sum().sum())
         if n_bad:
             fail("not_numeric", view=name, n=n_bad)
+        # NaN is a missing value (MOFA models it); Inf and -Inf are refused.
+        skillkit.check_finite(table, f"view {name!r}", allow_nan=True)
         values = table.to_numpy()[~np.isnan(table.to_numpy())]
         if liks[name] == "bernoulli" and not np.isin(values, (0, 1)).all():
             fail("bad_bernoulli", view=name)

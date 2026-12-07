@@ -297,3 +297,24 @@ def test_duplicate_symbols_without_ids(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "bad", [float("nan"), float("inf"), float("-inf")], ids=["nan", "inf", "-inf"]
+)
+def test_non_finite_x_refused(tmp_path, bad):
+    """NaN, Inf and -Inf in X stop the run and name the entry and the count."""
+    import numpy as np
+    from scipy import sparse
+
+    adata = ad.read_h5ad(DEMO)
+    x = adata.X.toarray() if sparse.issparse(adata.X) else np.asarray(adata.X)
+    x = x.astype(float)
+    x[0, 0] = bad
+    adata.X = x
+    path = tmp_path / "bad.h5ad"
+    adata.write_h5ad(path)
+    completed = run_with(tmp_path, adata=str(path))
+    assert completed.returncode == 2
+    assert "ERROR: X has 1 non-finite (NaN, Inf or -Inf) value(s)" in completed.stderr
+    assert "Traceback" not in completed.stderr

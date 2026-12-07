@@ -134,6 +134,8 @@ def read_values(p, levels):
         parsed = pd.to_numeric(data[col], errors="coerce")
         if (parsed.isna() & data[col].notna()).any():
             fail("not_numeric", col=col)
+        # An empty cell is missing: its row is dropped and counted. Inf is refused.
+        skillkit.check_finite(parsed, f"column {col!r}", allow_nan=True)
         data[col] = parsed
 
     n_rows = len(data)

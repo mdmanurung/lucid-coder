@@ -26,6 +26,7 @@ import pandas as pd
 from plots import plot_heatmap
 from scipy import sparse, stats
 from skillkit import (
+    check_finite,
     check_unique,
     fail,
     make_outdir,
@@ -183,6 +184,8 @@ def load_network(p):
     net["weight"] = pd.to_numeric(net["weight"], errors="coerce")
     if net["weight"].isna().any():
         fail(ERRORS, "bad_network", path=path, why="non-numeric or empty weight")
+    # NaN weights were refused just above; Inf and -Inf are refused here.
+    check_finite(net["weight"], "network column 'weight'")
     if net.duplicated(["source", "target"]).any():
         fail(ERRORS, "bad_network", path=path, why="duplicate source-target rows")
     return net
@@ -197,6 +200,8 @@ def load_cells(p):
     if col not in adata.obs.columns:
         fail(ERRORS, "missing_column", what="obs", col=col)
     values = adata.X.data if sparse.issparse(adata.X) else np.asarray(adata.X)
+    # NaN is refused: the activity models do not treat it as missing.
+    check_finite(values, "X")
     if (values < 0).any():
         fail(ERRORS, "not_lognorm", why="negative values (scaled?)")
     if np.array_equal(values, np.round(values)):
@@ -226,6 +231,8 @@ def load_contrast(p):
             fail(ERRORS, "missing_column", what="DE table", col=col)
     check_unique(de["gene"], "gene names in the DE table")
     stat = pd.to_numeric(de[p["stat_col"]], errors="coerce")
+    # NaN is a missing stat: the gene is dropped and counted. Inf is refused.
+    check_finite(stat, f"column {p['stat_col']!r} of the DE table", allow_nan=True)
     keep = np.isfinite(stat)
     if keep.sum() < 3:
         fail(ERRORS, "bad_de", path=path, why="fewer than 3 genes with a finite stat")

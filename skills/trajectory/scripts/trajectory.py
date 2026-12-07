@@ -26,6 +26,7 @@ from plotnine import element_text, theme  # noqa: E402
 from plots import FEW_POINTS, plot_box  # noqa: E402
 from scipy import sparse, stats  # noqa: E402
 from skillkit import (  # noqa: E402
+    check_finite,
     check_unique,
     fail,
     make_outdir,
@@ -161,6 +162,9 @@ def load(p, genes):
         fail(ERRORS, "no_neighbors")
     if "X_umap" not in adata.obsm:
         fail(ERRORS, "no_umap")
+    # NaN is refused: trends, PAGA and the diffusion map have no missing value.
+    check_finite(adata.X, "X")
+    check_finite(adata.obsp["connectivities"], "obsp 'connectivities'")
     if p["n_dcs"] >= adata.n_obs:
         fail(ERRORS, "too_many_dcs", n_dcs=p["n_dcs"], n_cells=adata.n_obs)
     missing = [g for g in genes if g not in adata.var_names]

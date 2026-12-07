@@ -95,7 +95,7 @@ argument it names. Do not work around it.
 | `--adata` | `.h5ad` | raw integer counts in `X`, or in `--layer`; QC-filtered cells; no cell with zero counts over the HVGs; `var_names` are gene symbols, `--gene-id-col` names the Ensembl id column | sc-qc's filtered h5ad; `examples/demo.h5ad` |
 | `--groupby` | obs column | at least 2 groups, for the program-by-group summary | `leiden`, `cell_type`; demo `group` |
 
-The script refuses negative or non-integer values (log-normalised data). A
+The script refuses negative or non-integer values (log-normalised data). NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count. A
 categorical `--groupby` keeps its category order; any other column is cast to
 strings and sorted.
 

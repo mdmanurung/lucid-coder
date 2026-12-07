@@ -18,6 +18,8 @@ from plots import grey_to_red
 from scipy import sparse
 from scipy.stats import median_abs_deviation
 from skillkit import (
+    check_finite,
+    check_labels,
     check_unique,
     fail,
     make_outdir,
@@ -199,9 +201,13 @@ def load(p):
         fail(ERRORS, "missing_layer", layer=p["layer"])
     if p["sample_col"] not in adata.obs.columns:
         fail(ERRORS, "missing_column", col=p["sample_col"])
+    check_labels(adata.obs, [p["sample_col"]])
     counts = sparse.csr_matrix(adata.layers[p["layer"]] if p["layer"] else adata.X)
+    source = f"layer {p['layer']}" if p["layer"] else "X"
+    # NaN is refused: QC metrics and Scrublet have no missing value.
+    check_finite(counts.data, source)
     if not (np.all(counts.data >= 0) and np.all(counts.data == np.round(counts.data))):
-        fail(ERRORS, "bad_counts", source=f"layer {p['layer']}" if p["layer"] else "X")
+        fail(ERRORS, "bad_counts", source=source)
     if not adata.var_names.str.startswith(p["mito_prefix"]).any():
         fail(ERRORS, "no_mito_genes", prefix=p["mito_prefix"])
     return adata, counts

@@ -22,7 +22,9 @@ from plots import plot_heatmap, plot_volcano
 from scipy import sparse
 from skillkit import (
     check_design_rank,
+    check_finite,
     check_gene_ids,
+    check_labels,
     check_replication,
     check_unique,
     fail,
@@ -245,13 +247,19 @@ def build_pseudobulk(p, terms, factor, levels):
         and pd.api.types.is_numeric_dtype(adata.obs[c])
         and not pd.api.types.is_bool_dtype(adata.obs[c])
     ]
-    obs = adata.obs.loc[in_type, cols].astype(
-        {c: str for c in cols if c not in numeric}
-    )
+    obs = adata.obs.loc[in_type, cols]
+    # A missing label stops here: the str cast would make it a group called "nan".
+    check_labels(obs, [c for c in cols if c not in numeric])
+    obs = obs.astype({c: str for c in cols if c not in numeric})
     counts = adata.layers[p["layer"]] if p["layer"] else adata.X
     counts = sparse.csr_matrix(counts[in_type])
+    source = f"layer {p['layer']}" if p["layer"] else "X"
+    # NaN is refused: summed counts and the fit have no missing value.
+    check_finite(counts, source)
+    for col in numeric:
+        check_finite(obs[col], f"obs column {col!r}")
     if not is_raw_counts(counts):
-        fail(ERRORS, "bad_counts", source=f"layer {p['layer']}" if p["layer"] else "X")
+        fail(ERRORS, "bad_counts", source=source)
     for level in levels:
         if level not in set(obs[factor]):
             fail(ERRORS, "level_absent", level=level, factor=factor)
@@ -297,7 +305,12 @@ def build_pseudobulk(p, terms, factor, levels):
     kept_cells = samples.isin(meta.index)
     check_design_rank(meta[fixed], fixed)
     n_donors, _ = check_replication(
-        obs[kept_cells], p["sample_col"], p["donor_col"], terms
+        obs[kept_cells],
+        p["sample_col"],
+        p["donor_col"],
+        terms,
+        factor=factor,
+        levels=levels,
     )
 
     # Detection is measured over the cells of the samples kept in step 4.

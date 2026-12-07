@@ -320,6 +320,29 @@ def test_rank_deficient_design(tmp_path):
     assert is_error(completed, "design is rank-deficient (7 < 8 columns)")
 
 
+def test_single_donor_refused(tmp_path):
+    # Every sample relabelled to one patient: 12 samples, 1 donor.
+    adata = ad.read_h5ad(DEMO)
+    adata.obs["patient"] = "p1"
+    adata.write_h5ad(tmp_path / "one.h5ad")
+    res = run_with(tmp_path, adata=str(tmp_path / "one.h5ad"))
+    assert res.returncode == 2
+    assert "only 1 donor in 'patient'" in res.stderr
+    assert not (tmp_path / "out").exists()
+
+
+def test_one_donor_in_a_contrast_level_refused(tmp_path):
+    # All stim samples relabelled to one patient; ctrl keeps every patient.
+    adata = ad.read_h5ad(DEMO)
+    patient = adata.obs["patient"].astype(str)
+    stim = adata.obs["condition"] == "stim"
+    adata.obs["patient"] = patient.where(~stim, patient.iloc[0])
+    adata.write_h5ad(tmp_path / "thin.h5ad")
+    res = run_with(tmp_path, adata=str(tmp_path / "thin.h5ad"), design="~ condition")
+    assert res.returncode == 2
+    assert "under 2 donors in 'condition' level(s) stim (1)" in res.stderr
+
+
 def test_no_rscript(tmp_path):
     env = {"RSCRIPT": "", "PATH": str(tmp_path)}
     completed = run_with(tmp_path, env=env, engine="r")
@@ -425,3 +448,81 @@ def test_dreamlet_demo(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+NON_FINITE = "non-finite (NaN, Inf or -Inf)"
+
+
+def with_bad_entry(tmp_path, bad, *, obs_age=False):
+    """Demo h5ad with `bad` in one T-cell count (or in a new numeric obs `age`)."""
+    from scipy import sparse
+
+    adata = ad.read_h5ad(DEMO)
+    first_t = np.flatnonzero(adata.obs["cell_type"] == "T")[0]
+    if obs_age:
+        adata.obs["age"] = 1.0
+        adata.obs.iloc[first_t, adata.obs.columns.get_loc("age")] = bad
+    else:
+        x = adata.X.toarray().astype(np.float64)
+        x[first_t, 0] = bad
+        adata.X = sparse.csr_matrix(x)
+    path = tmp_path / "bad.h5ad"
+    adata.write_h5ad(path)
+    return str(path)
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf], ids=["nan", "inf", "-inf"])
+def test_non_finite_counts_refused(tmp_path, bad):
+    completed = run_with(tmp_path, adata=with_bad_entry(tmp_path, bad))
+    assert is_error(completed, f"X has 1 {NON_FINITE} value(s)")
+
+
+def test_non_finite_obs_covariate_refused(tmp_path):
+    path = with_bad_entry(tmp_path, np.inf, obs_age=True)
+    completed = run_with(tmp_path, adata=path, design="~ patient + condition + age")
+    assert is_error(completed, f"obs column 'age' has 1 {NON_FINITE} value(s)")
+
+
+def with_missing(tmp_path, col, sample, *, numeric=False):
+    """Demo h5ad with NaN in obs `col` for every cell of `sample`."""
+    adata = ad.read_h5ad(DEMO)
+    values = adata.obs[col]
+    values = values.cat.codes.astype(float) if numeric else values.astype(object)
+    adata.obs[col] = values.where(adata.obs["sample"] != sample, np.nan)
+    path = tmp_path / "missing.h5ad"
+    adata.write_h5ad(path)
+    return str(path)
+
+
+@pytest.mark.parametrize(
+    ("col", "changes"),
+    [
+        ("sample", {}),
+        ("patient", {}),
+        ("condition", {}),
+        ("patient", {"design": RANDOM_DESIGN, "engine": "dreamlet"}),
+    ],
+    ids=["sample", "donor", "contrast", "random-term"],
+)
+def test_missing_label_refused(tmp_path, col, changes):
+    # 40 T cells of P1_ctrl; a str cast once made them a group called "nan".
+    path = with_missing(tmp_path, col, "P1_ctrl")
+    completed = run_with(tmp_path, adata=path, **changes)
+    assert is_error(completed, f"column {col!r} has 40 missing label(s)")
+
+
+def test_missing_numeric_donor_refused(tmp_path):
+    # Donor ids as numbers: NaN became donor "nan" and passed the 2-donor floor.
+    path = with_missing(tmp_path, "patient", "P2_stim", numeric=True)
+    completed = run_with(tmp_path, adata=path)
+    assert is_error(completed, "column 'patient' has 40 missing label(s)")
+
+
+def test_untested_level_does_not_count_toward_donor_floor(tmp_path):
+    # P1's stim sample relabelled "other": one donor there, but it is not compared.
+    adata = ad.read_h5ad(DEMO)
+    condition = adata.obs["condition"].astype(str)
+    adata.obs["condition"] = condition.where(adata.obs["sample"] != "P1_stim", "other")
+    adata.write_h5ad(tmp_path / "other.h5ad")
+    completed = run_with(tmp_path, adata=str(tmp_path / "other.h5ad"))
+    assert completed.returncode == 0, completed.stderr

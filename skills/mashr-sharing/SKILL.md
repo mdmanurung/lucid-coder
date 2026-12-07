@@ -97,6 +97,9 @@ Environment: pixi feature `bioc-de` (`pixi install -e bioc-de`, from `templates/
 | effect column | `--effect-col` | numeric, no NA (logFC, same contrast in every table) | `log2_fc` |
 | SE column | `--se-col` | numeric, no NA, > 0 | `lfc_se` |
 
+NaN, Inf and -Inf in the effect or SE column are refused, naming the column
+and the table (`not_numeric`).
+
 A pseudobulk-de `tables/de_results.tsv` carries `gene_id`, `gene_symbol`,
 `log2_fc`, `lfc_se`. Drop its NA rows first (genes the engine could not fit). A limma or
 dreamlet table has no SE column: add `se = logFC / t`, as dreamlet's `run_mash`

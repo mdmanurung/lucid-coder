@@ -259,3 +259,39 @@ def test_input_errors(tmp_path, drop, changes, message):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+def with_cell(tmp_path, source, column, value):
+    """`source` TSV with row 0 of `column` set to `value`; returns its path."""
+    data = pd.read_csv(source, sep="\t", dtype=str, keep_default_na=False)
+    data.loc[0, column] = value
+    path = tmp_path / "bad.tsv"
+    data.to_csv(path, sep="\t", index=False)
+    return str(path)
+
+
+@pytest.mark.parametrize("bad", ["inf", "-inf"])
+def test_non_finite_value_refused(tmp_path, bad):
+    path = with_cell(tmp_path, DEMO, "value", bad)
+    completed = run_with(tmp_path, input=path)
+    assert is_error(
+        completed,
+        "column 'value' has 1 infinite (Inf or -Inf) value(s); "
+        "remove or fix them before running",
+    )
+
+
+@pytest.mark.parametrize("bad", ["inf", "-inf"])
+def test_non_finite_covariate_refused(tmp_path, pre_only, bad):
+    path = with_cell(tmp_path, pre_only, "age", bad)
+    drop = ["--group-col", "--levels", "--pair-col"]
+    completed = run_with(
+        tmp_path, drop=drop, input=path, test="spearman", covariate="age"
+    )
+    assert is_error(completed, "column 'age' has 1 infinite (Inf or -Inf) value(s)")
+
+
+def test_non_finite_empty_value_is_missing(tmp_path):
+    path = with_cell(tmp_path, DEMO, "value", "")
+    completed = run_with(tmp_path, input=path)
+    assert completed.returncode == 0, completed.stderr

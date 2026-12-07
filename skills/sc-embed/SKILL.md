@@ -133,7 +133,8 @@ analysis argument is an error.
 ## Workflow (fixed order)
 
 1. **Validate** arguments and input; bad input gives `ERROR: <message>`, exit 2.
-   X must hold raw counts (non-negative integers); gene names and cell ids must
+   X must hold raw counts (non-negative integers), with no NaN, Inf or -Inf
+   (`skillkit.check_finite`); gene names and cell ids must
    be unique (`skillkit.check_unique`). `--batch-key none` adds a constant obs
    column `none`.
 2. **Keep raw counts** in `layers["counts"]`.

@@ -360,3 +360,27 @@ def test_flat_empty(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "bad", [float("nan"), float("inf"), float("-inf")], ids=["nan", "inf", "-inf"]
+)
+@pytest.mark.parametrize("which", ["adata", "empty"])
+def test_non_finite_x_refused(tmp_path, bad, which):
+    """NaN, Inf and -Inf in X (cells, or the empty droplets of dsb) are refused."""
+    source = EXAMPLES / ("demo.h5ad" if which == "adata" else "demo_empty.h5ad")
+    adata = ad.read_h5ad(source)
+    x = adata.X.toarray() if sparse.issparse(adata.X) else np.asarray(adata.X)
+    x = x.astype(float)
+    x[0, 0] = bad
+    adata.X = x
+    path = tmp_path / "bad.h5ad"
+    adata.write_h5ad(path)
+    if which == "adata":
+        completed = run_with(tmp_path, adata=str(path))
+    else:
+        completed = run_with(tmp_path, base=DSB_ARGS, empty_droplets=str(path))
+    assert completed.returncode == 2
+    message = f"ERROR: X in {path} has 1 non-finite (NaN, Inf or -Inf) value(s)"
+    assert message in completed.stderr
+    assert "Traceback" not in completed.stderr
