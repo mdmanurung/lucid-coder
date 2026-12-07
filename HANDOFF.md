@@ -25,6 +25,13 @@ Take the 1.0.0-rc decisions in Open items, then bucket A in `TRIAGE-1.0.md`. PR 
 - Working notes stay untracked: `REVIEW-1.0.md`, `review-1.0/`, `BETTERCODE-PLAN.md`, `TRIAGE-1.0.md`, `data/`, `plans/`.
 - Plugin cache is stale on this machine: reinstall after merge.
 
+## Cleanup branch and simplification review (2026-12-07)
+- Branch `chore/cleanup-lint-docs` (worktree `../wt-lc-cleanup`): lint fixes under `templates/ruff.toml`, a lint step in CI, nine stale doc statements and the skip baseline fixed. Local, not pushed.
+- Not run: the new CI step on GitHub; the full velocity suite; `skills/trajectory` after its SKILL.md description changed.
+- Comparison page: https://claude.ai/artifact/XQUFBLzd9PCrLanKKbBvdT. Prototypes, not applied: `../lucid-review-data/scratch/simplify-20261207/`.
+- Verdicts: testkit worth planning; one-line argument rules in passing (velocity then reports a different error first when two arguments are wrong); dead code minor; one-call outputs drop. The argument-rules and dead-code prototypes both edit `gene_programs.py`.
+- Ground-up plan review: `plans/GROUND_UP_REVIEW_20261207.md` in the main checkout (`plans/` is untracked).
+
 ## Locked decisions
 - longitudinal, group-tests and sc-de lm drop rows with a blank subject or label and report the count; they do not refuse (user, 2026-12-07).
 - A missing or blank donor, sample or design label refuses the run; donor gates and the 2-donor floor count only the two compared levels (user, 2026-12-07).
