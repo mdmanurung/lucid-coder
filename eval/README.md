@@ -31,7 +31,7 @@ An earlier version used `--bare` with an API key; it was dropped because `--bare
 
 ## Tasks
 
-`eval/tasks/0N_*` are the R tasks. `01py_pseudobulk-de`, `02py_metadata-join` and `03py_figure-palette` are Python twins of 01 to 03: the same inputs, truth and `check.R`, and a prompt that asks for one Python script run through `uv run --python 3.12 --with pandas,scipy,matplotlib,plotnine python`. `score.js` reruns these scripts with the same four packages pinned to the lock (`--with pandas==2.3.3 --with scipy==1.18.1 --with matplotlib==3.11.2 --with plotnine==0.15.8`); their dependencies stay unpinned. The task prompts still name the unpinned command, so the agent's own run is not pinned. Tasks 08, 10, 13, 15 and 15b use `--with-requirements requirements.txt`, which points at the pinned lock `eval/envs/python-tasks.txt` (decoupler 2.3.1, pydeseq2 0.5.4, liana 1.10.0, `pertpy[jax,de]` 1.4.0).
+Tasks 01py, 02py, 03py, 08, 08b, 10, 13, 15 and 15b are Python; the others are R. `01py_pseudobulk-de`, `02py_metadata-join` and `03py_figure-palette` are Python twins of 01 to 03: the same inputs, truth and `check.R`, and a prompt that asks for one Python script run through `uv run --python 3.12 --with pandas,scipy,matplotlib,plotnine python`. `score.js` reruns these scripts with the same four packages pinned to the lock (`--with pandas==2.3.3 --with scipy==1.18.1 --with matplotlib==3.11.2 --with plotnine==0.15.8`); their dependencies stay unpinned. The task prompts still name the unpinned command, so the agent's own run is not pinned. Tasks 08, 08b, 10, 13, 15 and 15b use `--with-requirements requirements.txt`, which points at the pinned lock `eval/envs/python-tasks.txt` (decoupler 2.3.1, pydeseq2 0.5.4, liana 1.10.0, `pertpy[jax,de]` 1.4.0).
 Run them with `--tasks 01py,02py,03py`. The agent gets `Bash(uv:*)` for this; each task's `reference/` holds a house-style answer and `reference/naive/` a wrong one.
 
 ## Check the commands first
@@ -116,7 +116,7 @@ node --test eval/tests/*.test.js
 ```
 
 `harness.test.js` needs no API key; it uses stub `claude` binaries and a mock task.
-`python.test.js` runs the Python twins' reference and naive scripts through uv and `check.R`, then scores a reference run; it skips when uv or the R module is missing.
+`python.test.js` runs the reference and naive scripts of the Python twins and of 08, 08b, 10, 13, 15 and 15b through uv and `check.R`, then scores a reference run; it skips when uv or the R module is missing.
 
 ## Rubric
 

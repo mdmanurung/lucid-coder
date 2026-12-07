@@ -2,7 +2,7 @@
 name: trajectory
 description: >-
   Trajectory and pseudotime from an embedded single-cell h5ad: PAGA group
-  connectivity and diffusion pseudotime (scanpy DPT) from a fixed root cell,
+  connectivity and diffusion pseudotime (scanpy DPT) from a named root cell or a diffusion-extreme rule,
   with tables, four fixed figures, a report and a reproducibility bundle. Fire
   on "pseudotime", "trajectory", "PAGA", "diffusion pseudotime", "DPT",
   "order cells along differentiation", "gene trends along pseudotime".
