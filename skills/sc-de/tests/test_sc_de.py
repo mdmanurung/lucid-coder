@@ -257,6 +257,39 @@ def bad_inputs(tmp_path_factory):
     adata = ad.read_h5ad(H5AD)
     adata.obs["batch"] = adata.obs["condition"]
     adata.write_h5ad(tmp / "confounded.h5ad")
+    # Donor-level contrast: each donor's cells all carry one condition.
+    adata = ad.read_h5ad(H5AD)
+    donors = sorted(adata.obs["donor"].astype(str).unique())
+    stim = set(donors[: len(donors) // 2])
+    adata.obs["condition"] = [
+        "stim" if d in stim else "ctrl" for d in adata.obs["donor"].astype(str)
+    ]
+    adata.write_h5ad(tmp / "donor_level.h5ad")
+    # A third, untested level inside every donor must not hide the donor split.
+    third = adata.copy()
+    t_obs = third.obs[third.obs["cell_type"] == "T"]
+    first = t_obs.groupby("donor", observed=True).head(5).index
+    third.obs["condition"] = third.obs["condition"].astype(str)
+    third.obs.loc[first, "condition"] = "other"
+    third.write_h5ad(tmp / "donor_level_third.h5ad")
+    # A missing donor on one stim and one ctrl T cell must not make a pseudo-donor.
+    t_cells = adata.obs["cell_type"] == "T"
+    picked = [
+        adata.obs.index[t_cells & (adata.obs["condition"] == level)][0]
+        for level in ("stim", "ctrl")
+    ]
+    adata.obs.loc[picked, "donor"] = np.nan
+    adata.write_h5ad(tmp / "donor_missing.h5ad")
+    # A missing condition label on one T cell.
+    adata = ad.read_h5ad(H5AD)
+    first_t = adata.obs.index[adata.obs["cell_type"] == "T"][0]
+    adata.obs.loc[first_t, "condition"] = np.nan
+    adata.write_h5ad(tmp / "condition_missing.h5ad")
+    # A missing donor outside --cell-type T does not enter the analysis.
+    adata = ad.read_h5ad(tmp / "donor_level.h5ad")
+    first_other = adata.obs.index[adata.obs["cell_type"] != "T"][0]
+    adata.obs.loc[first_other, "donor"] = np.nan
+    adata.write_h5ad(tmp / "donor_missing_other_type.h5ad")
     return tmp
 
 
@@ -367,6 +400,65 @@ def test_rank_deficient_refused(tmp_path, bad_inputs):
     assert is_error(completed, "design is rank-deficient")
 
 
+def test_donor_level_contrast_refused(tmp_path, bad_inputs):
+    completed = run_with(tmp_path, MAST, adata=str(bad_inputs / "donor_level.h5ad"))
+    assert is_error(completed, "'condition' does not vary within donors in 'donor'")
+    assert not (tmp_path / "out").exists()
+
+
+@needs_r
+def test_donor_level_contrast_accepted_is_recorded(tmp_path, bad_inputs):
+    completed = run_with(
+        tmp_path,
+        MAST,
+        adata=str(bad_inputs / "donor_level.h5ad"),
+        cell_level_p="accept",
+    )
+    assert completed.returncode == 0, completed.stderr
+    result = json.loads((tmp_path / "out" / "result.json").read_text())
+    assert result["cell_level_p_accepted"] is True
+    report = (tmp_path / "out" / "report.md").read_text()
+    assert "--cell-level-p accept" in report
+
+
+def test_donor_level_gate_ignores_untested_level(tmp_path, bad_inputs):
+    path = bad_inputs / "donor_level_third.h5ad"
+    completed = run_with(tmp_path, MAST, adata=str(path))
+    assert is_error(completed, "'condition' does not vary within donors in 'donor'")
+
+
+def test_missing_label_donor_refused(tmp_path, bad_inputs):
+    path = bad_inputs / "donor_missing.h5ad"
+    completed = run_with(tmp_path, MAST, adata=str(path))
+    assert is_error(completed, "column 'donor' has 2 missing label(s)")
+
+
+def test_missing_label_condition_refused(tmp_path, bad_inputs):
+    path = bad_inputs / "condition_missing.h5ad"
+    completed = run_with(tmp_path, MAST, adata=str(path))
+    assert is_error(completed, "column 'condition' has 1 missing label(s)")
+
+
+def test_missing_label_outside_cell_type_ignored(tmp_path, bad_inputs):
+    # The missing donor sits in a non-T cell, so the next check (donor level) stops.
+    path = bad_inputs / "donor_missing_other_type.h5ad"
+    completed = run_with(tmp_path, MAST, adata=str(path))
+    assert is_error(completed, "'condition' does not vary within donors in 'donor'")
+
+
+@needs_r
+def test_cell_level_p_accept_within_donor_not_called_donor_level(tmp_path):
+    completed = run_with(tmp_path, MAST, cell_level_p="accept")
+    assert completed.returncode == 0, completed.stderr
+    report = (tmp_path / "out" / "report.md").read_text()
+    assert "donor-level contrast run on request" not in report
+
+
+def test_cell_level_p_unused_in_lm(tmp_path):
+    completed = run_with(tmp_path, LM, cell_level_p="accept")
+    assert is_error(completed, "--mode lm does not use --cell-level-p")
+
+
 @needs_r
 def test_lm_drops_per_level(tmp_path, bad_inputs):
     completed = run_with(tmp_path, LM, input=str(bad_inputs / "missing.tsv"))
@@ -393,3 +485,72 @@ def test_r_failure(tmp_path):
 def test_vendored_copies_match_templates(name):
     vendored = (SKILL_DIR / "scripts" / name).read_bytes()
     assert vendored == (TEMPLATES / name).read_bytes()
+
+
+NON_FINITE = "non-finite (NaN, Inf or -Inf)"
+INFINITE = "infinite (Inf or -Inf)"
+
+
+def with_bad_entry(tmp_path, bad, *, obs_age=False):
+    """Demo h5ad with `bad` in one T-cell value (or in a new numeric obs `age`)."""
+    import anndata as ad
+    import numpy as np
+    from scipy import sparse
+
+    adata = ad.read_h5ad(H5AD)
+    first_t = np.flatnonzero(adata.obs["cell_type"] == "T")[0]
+    if obs_age:
+        adata.obs["age"] = 1.0
+        adata.obs.iloc[first_t, adata.obs.columns.get_loc("age")] = bad
+    else:
+        x = adata.X.toarray().astype(np.float64)
+        x[first_t, 0] = bad
+        adata.X = sparse.csr_matrix(x)
+    path = tmp_path / "bad.h5ad"
+    adata.write_h5ad(path)
+    return str(path)
+
+
+@pytest.mark.parametrize(
+    "bad", [float("nan"), float("inf"), float("-inf")], ids=["nan", "inf", "-inf"]
+)
+def test_non_finite_x_refused(tmp_path, bad):
+    completed = run_with(tmp_path, MAST, adata=with_bad_entry(tmp_path, bad))
+    assert is_error(completed, f"X has 1 {NON_FINITE} value(s)")
+
+
+def test_non_finite_obs_covariate_refused(tmp_path):
+    path = with_bad_entry(tmp_path, float("inf"), obs_age=True)
+    completed = run_with(tmp_path, MAST, adata=path, formula="~ condition + age")
+    assert is_error(completed, f"obs column 'age' has 1 {NON_FINITE} value(s)")
+
+
+def test_non_finite_lm_value_inf_refused(tmp_path):
+    npx = pd.read_csv(NPX, sep="\t", dtype=str)
+    npx.loc[0, "value"] = "inf"
+    path = tmp_path / "inf.tsv"
+    npx.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, LM, input=str(path))
+    assert is_error(completed, f"column 'value' has 1 {INFINITE} value(s)")
+
+
+def test_non_finite_lm_inf_beside_text_refused(tmp_path):
+    # An "NA" in age must not hide an Inf in another row.
+    npx = pd.read_csv(NPX, sep="\t", dtype=str)
+    npx.loc[0, "age"] = "inf"
+    npx.loc[1, "age"] = "NA"
+    path = tmp_path / "inf_text.tsv"
+    npx.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, LM, input=str(path))
+    assert is_error(completed, f"column 'age' has 1 {INFINITE} value(s)")
+
+
+@needs_r
+def test_non_finite_lm_empty_value_is_missing(tmp_path):
+    # An empty value is a missing value: its row is dropped and counted, not refused.
+    npx = pd.read_csv(NPX, sep="\t", dtype=str)
+    npx.loc[0, "value"] = ""
+    path = tmp_path / "empty.tsv"
+    npx.to_csv(path, sep="\t", index=False)
+    completed = run_with(tmp_path, LM, input=str(path))
+    assert completed.returncode == 0, completed.stderr

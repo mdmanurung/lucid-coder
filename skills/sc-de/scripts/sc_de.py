@@ -39,13 +39,14 @@ MAST_ARGS = [
     "log_base",
 ]
 LM_ARGS = ["input", "term"]
-OPTIONAL = [*MAST_ARGS, "layer", *LM_ARGS]
+OPTIONAL = [*MAST_ARGS, "layer", "cell_level_p", *LM_ARGS]
 # Demo-only values, not defaults: SKILL.md lists them under the same label.
 DEMO_COMMON = {
     "padj_max": 0.05,
     "lfc_min": 0.5,
     "seed": 0,
     "layer": None,
+    "cell_level_p": None,
     "reference": "synthetic demo, no genome",
 }
 DEMO = {
@@ -100,6 +101,11 @@ ERRORS = {
     "no_genes": "no gene is detected in at least {min_frac} of the kept cells",
     "no_rscript": "Rscript not found; set RSCRIPT or put Rscript on PATH",
     "r_failed": "{script} failed with exit {code}: {tail}",
+    "donor_level_contrast": (
+        "{term!r} does not vary within donors in {donor!r}, so MAST would treat "
+        "cells as replicates of a donor-level contrast and call false hits; use "
+        "pseudobulk-de, or pass --cell-level-p accept to run it anyway"
+    ),
 }
 
 # Fixed plot spec, not analysis thresholds: corpus jitter width (position_jitter(0.2)),
@@ -129,6 +135,7 @@ def parse_args(argv):
     parser.add_argument("--adata")
     parser.add_argument("--gene-id-col")
     parser.add_argument("--layer")
+    parser.add_argument("--cell-level-p", choices=["accept"])
     parser.add_argument("--cell-type-col")
     parser.add_argument("--cell-type")
     parser.add_argument("--donor-col")
@@ -152,7 +159,8 @@ def check_values(p):
     missing = [k for k in needs if p[k] is None]
     if missing:
         fail("needs_args", mode=p["mode"], args=" ".join(map(skillkit.flag, missing)))
-    unused = [k for k in OPTIONAL if k not in [*needs, "layer"] and p[k] is not None]
+    allowed = [*needs, "layer", *(["cell_level_p"] if p["mode"] == "mast" else [])]
+    unused = [k for k in OPTIONAL if k not in allowed and p[k] is not None]
     if p["mode"] == "lm" and p["layer"] is not None:
         unused.append("layer")
     if unused:
@@ -204,6 +212,11 @@ def check_rank(frame, fixed):
     skillkit.check_design_rank(meta, fixed)
 
 
+def donor_effect(formula, donor_col):
+    """True when the formula has a (1|donor) random intercept."""
+    return re.search(rf"\(\s*1\s*\|\s*{re.escape(donor_col)}\s*\)", formula) is not None
+
+
 def check_term(frame, term):
     """The term column is numeric, or holds both level and reference."""
     col = term[0]
@@ -248,12 +261,26 @@ def read_cells(p, columns, term):
     x = adata.layers[p["layer"]] if p["layer"] else adata.X
     x = sparse.csr_matrix(x, dtype=np.float64)
     values = x.data
+    # NaN is refused: MAST would drop or distort the cell; no step handles it.
+    skillkit.check_finite(values, f"layer {p['layer']}" if p["layer"] else "X")
+    for col in dict.fromkeys(needed):
+        skillkit.check_finite(adata.obs[col], f"obs column {col!r}")
+    # Before astype(str), which would turn a missing donor into a donor "nan".
+    skillkit.check_labels(adata.obs, needed)
     if values.size and ((values < 0).any() or np.all(values == np.round(values))):
         fail("not_log_normalised", source=f"layer {p['layer']}" if p["layer"] else "X")
     if p["log_base"] == "e":
         x = x / np.log(2)  # log1p is natural log; MAST logFC is then log2
     obs = adata.obs[list(dict.fromkeys(needed))].astype(str)
     check_term(obs, term)
+    # A contrast that never varies within a donor is a donor-level comparison:
+    # cells are not replicates of it, and a (1|donor) term was not shown to fix that.
+    # Only cells of the two compared levels say whether donors vary in the contrast.
+    compared = obs[obs[term[0]].isin(term[1:])] if len(term) == 3 else obs
+    within = compared.groupby(p["donor_col"], observed=True)[term[0]].nunique()
+    donor_level = (within <= 1).all() and not donor_effect(p["formula"], p["donor_col"])
+    if donor_level and p["cell_level_p"] != "accept":
+        fail("donor_level_contrast", term=term[0], donor=p["donor_col"])
 
     # Seeded downsampling per donor (and per level of a categorical term).
     rng = np.random.default_rng(p["seed"])
@@ -285,7 +312,7 @@ def read_cells(p, columns, term):
         g: "not_detected" if f == 0 else "not_tested"
         for g, f in zip(adata.var_names, frac, strict=True)
     }
-    return expr, obs, gene_ids, reasons
+    return expr, obs, gene_ids, reasons, donor_level
 
 
 def read_long(p, columns, term):
@@ -309,6 +336,14 @@ def read_long(p, columns, term):
     value = pd.to_numeric(data["value"], errors="coerce")
     if value.isna().any():
         fail("not_numeric", col="value")
+    # Rows with an empty value were dropped and counted above; Inf is refused.
+    skillkit.check_finite(value, "column 'value'", allow_nan=True)
+    # A column is numeric when R reads it so: every entry a number, "NA" or "NaN".
+    for col in columns:
+        entries = data[col][~data[col].isin(["NA", "NaN", "nan"])]
+        number = pd.to_numeric(entries, errors="coerce")
+        if number.notna().all():
+            skillkit.check_finite(number, f"column {col!r}", allow_nan=True)
     data["value"] = value
     check_term(data, term)
     repeated = int(data.duplicated(["feature", "sample"], keep=False).sum())
@@ -407,7 +442,7 @@ def analyse(argv, argv_as_run):
     formula = p["formula"]
     with tempfile.TemporaryDirectory() as tmp:
         if mode == "mast":
-            expr, obs, gene_ids, reasons = read_cells(p, columns, term)
+            expr, obs, gene_ids, reasons, donor_level = read_cells(p, columns, term)
             if p["cdr"] == "yes":
                 formula = f"{formula} + cngeneson"
                 fixed = [*fixed, "cngeneson"]
@@ -476,8 +511,18 @@ def analyse(argv, argv_as_run):
     sig = table.loc[table["significant"], "feature"].tolist()
     contrast = f"{term[1]} vs {term[2]}" if len(term) == 3 else f"per unit {term[0]}"
     unit = (
-        f"{n_units['n_cells']} cells from {n_units['n_donors']} donors; the cell "
-        "is the unit, so p-values overstate donor-level evidence"
+        f"{n_units['n_cells']} cells from {n_units['n_donors']} donors; "
+        + (
+            f"cells nested in donors by (1|{p['donor_col']}); not shown to "
+            "calibrate p-values for a donor-level contrast"
+            if donor_effect(formula, p["donor_col"])
+            else "the cell is the unit, so p-values overstate donor-level evidence"
+        )
+        + (
+            " (donor-level contrast run on request: --cell-level-p accept)"
+            if donor_level and p["cell_level_p"] == "accept"
+            else ""
+        )
         if mode == "mast"
         else f"{n_units['n_samples']} samples; the sample is the unit"
         f" ({sum(dropped.values())} rows with a missing value dropped"
@@ -500,6 +545,7 @@ def analyse(argv, argv_as_run):
     result = {
         "mode": mode,
         "formula_fitted": formula,
+        "cell_level_p_accepted": p["cell_level_p"] == "accept",
         **n_units,
         "dropped_by_level": dropped,
         "n_features": len(table),
