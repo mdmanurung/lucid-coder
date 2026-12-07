@@ -68,5 +68,8 @@ jobs:
           cache: true
       - name: Install dreamlet (Bioconductor, not on conda)
         run: pixi run -e dev setup-r
+      - name: Lint the pipeline skills
+        run: pixi run -e dev ruff check --config templates/ruff.toml skills templates
+
       - name: Run skill tests
         run: pixi run -e dev python -m pytest -q -p no:cacheprovider skills
