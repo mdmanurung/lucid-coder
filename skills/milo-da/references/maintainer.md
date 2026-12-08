@@ -4,29 +4,26 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
-Row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| Row | Step | Source |
-|---|---|---|
-| A-an-16 (`parts/A_skin.md:24`) | milopy `make_nhoods(prop=)`, `count_nhoods(sample_col=)`, `annotate_nhoods`, `DA_nhoods(design=)`, `build_nhood_graph` | `repos_new/spatial_skin_atlas/figs/1_Fig1/1d_1e_milo.ipynb:258-286,296-312` |
-| B-an-27 (`parts/B_pbmc.md:36`) | `DA_nhoods(design=, model_contrasts='levelA-levelB')`, SpatialFDR 0.05 | `repos/IHA-Figure/Extended_Figure2/03_FigC.ipynb:123,178`; `repos/IHA-Figure/Figure4/04_FigE.ipynb:576` |
-| A-pl-09 (`parts/A_skin.md:58`) | nhood graph on the UMAP, SpatialFDR 0.1 | `repos_new/spatial_skin_atlas/figs/1_Fig1/1d_1e_milo.ipynb:309-312` |
-| B-pl-27 (`parts/B_pbmc.md:96`) | nhood graph, `RdBu_r`, `alpha=0.1` | `repos/IHA-Figure/helper_function/helper_function_IHA.py:36`; `repos/IHA-Figure/Figure4/04_FigE.ipynb:71` |
+| Row | Step |
+|---|---|
+| A-an-16 (`parts/A_skin.md:24`) | milopy `make_nhoods(prop=)`, `count_nhoods(sample_col=)`, `annotate_nhoods`, `DA_nhoods(design=)`, `build_nhood_graph` |
+| B-an-27 (`parts/B_pbmc.md:36`) | `DA_nhoods(design=, model_contrasts='levelA-levelB')`, SpatialFDR 0.05 |
+| A-pl-09 (`parts/A_skin.md:58`) | nhood graph on the UMAP, SpatialFDR 0.1 |
+| B-pl-27 (`parts/B_pbmc.md:96`) | nhood graph, `RdBu_r`, `alpha=0.1` |
 
 Reference skills (the `docs/pipeline-skills.md` table for milo-da: `milo-r`,
-`pertpy-tools`, `S/pertpy-perturbation-analysis`); the calls and gotchas here
+`pertpy-tools`, `pertpy-perturbation-analysis`); the calls and gotchas here
 agree with them:
 
-- `~/.claude/skills/milo-r/SKILL.md`: miloR method; `references/core-workflow.md:77,83`
-  for `prop` 0.05-0.2 and nhood sizes peaking at 50-100 cells;
-  `references/gastrulation-example.md:25-28` for the `Mixed` label convention.
-- `~/.claude/skills/pertpy-tools/SKILL.md` and `references/milo.md`: pertpy
-  `make_nhoods`, `count_nhoods`, `da_nhoods(solver=)`, `annotate_nhoods` and the
-  `Mixed` relabel.
-- `~/.claude/skills/synced/f6b88190-5f7e-45de-8798-8d1f5b4ccea4_25160026-14a0-4c5c-af37-b6bb232e66d4/pertpy-perturbation-analysis/SKILL.md`: pertpy
-  install (`pertpy[de]` for pydeseq2) and when to choose Milo over scCODA.
+- `milo-r`: the miloR method; `prop` 0.05-0.2 and nhood sizes peaking at 50-100
+  cells; the `Mixed` label convention (miloR vignettes, Dann et al. 2022).
+- `pertpy-tools`: pertpy `make_nhoods`, `count_nhoods`, `da_nhoods(solver=)`,
+  `annotate_nhoods` and the `Mixed` relabel (pertpy Milo tutorial).
+- `pertpy-perturbation-analysis`: pertpy install (`pertpy[de]` for pydeseq2) and
+  when to choose Milo over scCODA.
 
 ## ClawBio mechanisms used
 
@@ -53,16 +50,16 @@ user asks for it.
 
 ## Running and testing
 
-From `skills/milo-da`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`, pertpy
+1.4.0):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with pertpy,pydeseq2,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/milo-da/tests
 ```
 
-Rebuild the demo with `python examples/make_demo.py` under the same
-`uv run --with` line; the golden values in the test then need a re-check.
+Rebuild the demo with `pixi run -e dev python skills/milo-da/examples/make_demo.py`;
+the golden values in the test then need a re-check.
 
 ## Trigger
 
@@ -118,12 +115,21 @@ of `templates/`; a test fails when they drift.
 
 ## Citations
 
-- Dann, Henderson, Teichmann, Morgan, Marioni (2022). Differential abundance
-  testing on single-cell data using k-nearest neighbor graphs. Nature
-  Biotechnology 40:245-253.
-- Heumos et al. (2025). Pertpy: an end-to-end framework for perturbation
-  analysis. Nature Methods.
-- Muzellec et al. (2023). PyDESeq2. Bioinformatics 39:btad547.
+One per method choice.
+
+- Milo neighbourhoods, NB GLM per nhood, SpatialFDR: Dann E, Henderson NC,
+  Teichmann SA, Morgan MD, Marioni JC (2022). Differential abundance testing on
+  single-cell data using k-nearest neighbor graphs. Nat Biotechnol 40:245-253.
+  doi:10.1038/s41587-021-01033-z
+- The Milo implementation run here: Heumos L et al. (2025). Pertpy: an
+  end-to-end framework for perturbation analysis. Nat Methods.
+  doi:10.1038/s41592-025-02909-7
+- `--solver pydeseq2`: Muzellec B et al. (2023). PyDESeq2: a python package for
+  bulk RNA-seq differential expression analysis. Bioinformatics 39:btad547.
+  doi:10.1093/bioinformatics/btad547
+- The kNN graph rebuild (`sc.pp.neighbors`): Wolf FA, Angerer P, Theis FJ (2018).
+  SCANPY: large-scale single-cell gene expression data analysis. Genome Biol
+  19:15. doi:10.1186/s13059-017-1382-0
 
 ## Biology-core checks (2026-10-28)
 

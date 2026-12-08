@@ -4,25 +4,24 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
-Row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| Row | Procedure | Source |
-|---|---|---|
-| E-an-10 (`E_methods.md:18`) | `crumblr(cellCounts(pb))`, `dream(cobj, form, colData(pb))`, `eBayes`, `topTable(coef=)` with `(1\|donor)` | `repos_new/dreamlet_analysis/Nathan_NatImm_2021/Nathan_NatImm_2021.Rmd:487-520`; `repos_new/dreamlet_analysis/archived/Mathys_Nature_2019/Mathys_Nature_2019_crumblr.Rmd:78-110` |
-| B-an-15 (`B_pbmc.md:24`) | Cell counts per sample x label, CLR with a pseudocount | `IHA/Extended_Figure9/05_FigE.ipynb:77` |
-| B-an-16 (`B_pbmc.md:25`) | Wilcoxon on CLR + BH (the test this skill replaces with a model) | `IHA/Extended_Figure4/02_IMM_Age_Metric/01_Calculate_Scores.ipynb:143` |
-| C-an-20 (`C_disease.md:28`) | Paired Wilcoxon on frequencies, FDR | `repos/multiple-myeloma/analyses-rna/04-pseudobulk/l3-pseudobulk/03-run-timepoint_freq_analysis.ipynb:58-87,110,125` |
-| C-an-22 (`C_disease.md:30`) | CLR + `lmer(clr ~ time + ... + (1\|subject))` | `repos/ALTRA-manuscript/Analysis/scRNA/ALTRA_scRNA_R_helper_functions.r:124-180` |
-| C-an-23 (`C_disease.md:31`) | scCODA (later engine) | `repos/ALTRA-manuscript/Analysis/scRNA/Differential_abundance/02a_scCODA_reanalysis_DA_AIM1.ipynb:963-966,999` |
-| C-an-24 (`C_disease.md:32`) | Proportions from `xtabs(~ sample + celltype)`, `lm` per cell type | `repos/single_cell_aging/10_Cell_type_composition_analysis/01_Cell_type_composition_analysis.ipynb:273,378` |
-| D-an-09 (`D_reflex.md:17`) | Count and proportion per group and cluster | `R2/Fig2b_c_d_VST2/04-R_Fig2b.ipynb:597-650` |
-| A-pl-05 (`A_skin.md:54`) | Stacked proportion bar from a row-normalised crosstab | `SA/figs/3_Fig3/3a_bar_plots.ipynb:217-252` |
-| C-pl-08 (`C_disease.md:71`) | Stacked composition bar | `repos/ALTRA-manuscript/Figures/Figure1/Figure_1CD_S2DEF.ipynb:1948,2019` |
-| D-pl-08 (`D_reflex.md:64`) | Stacked bar of category proportion per group | `R2/Fig1b_Jurkat_Raji/03-R_Fig1b.ipynb:984-1030` |
-| E-pl-15 (`E_methods.md:57`) | Per-sample fraction box by group | `repos_new/dreamlet_analysis/Kfoury_CancerCell_2021/Kfoury_CancerCell_2021.Rmd:447-460` |
-| C-pl-19 (`C_disease.md:82`) | Effect plot of DA estimates (here a CI forest) | `repos/ALTRA-manuscript/Figures/Figure1/Figure_S3E.ipynb:443,971,1156-1157` |
+| Row | Procedure |
+|---|---|
+| E-an-10 (`E_methods.md:18`) | `crumblr(cellCounts(pb))`, `dream(cobj, form, colData(pb))`, `eBayes`, `topTable(coef=)` with `(1\|donor)` |
+| B-an-15 (`B_pbmc.md:24`) | Cell counts per sample x label, CLR with a pseudocount |
+| B-an-16 (`B_pbmc.md:25`) | Wilcoxon on CLR + BH (the test this skill replaces with a model) |
+| C-an-20 (`C_disease.md:28`) | Paired Wilcoxon on frequencies, FDR |
+| C-an-22 (`C_disease.md:30`) | CLR + `lmer(clr ~ time + ... + (1\|subject))` |
+| C-an-23 (`C_disease.md:31`) | scCODA (later engine) |
+| C-an-24 (`C_disease.md:32`) | Proportions from `xtabs(~ sample + celltype)`, `lm` per cell type |
+| D-an-09 (`D_reflex.md:17`) | Count and proportion per group and cluster |
+| A-pl-05 (`A_skin.md:54`) | Stacked proportion bar from a row-normalised crosstab |
+| C-pl-08 (`C_disease.md:71`) | Stacked composition bar |
+| D-pl-08 (`D_reflex.md:64`) | Stacked bar of category proportion per group |
+| E-pl-15 (`E_methods.md:57`) | Per-sample fraction box by group |
+| C-pl-19 (`C_disease.md:82`) | Effect plot of DA estimates (here a CI forest) |
 
 ## ClawBio mechanisms used
 
@@ -49,13 +48,8 @@ user asks for it.
 
 ## Running and testing
 
-The R step needs Rscript from `RSCRIPT` or `PATH`. On this HPC:
-
-```bash
-export RSCRIPT=/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript
-export LD_LIBRARY_PATH=${LUCID_GCC_RUNTIME}  # libstdc++ with GLIBCXX_3.4.29
-export R_LIBS_USER=${LUCID_R_LIBS_USER}           # crumblr 1.2.0, variancePartition 1.40.2
-```
+The R step needs Rscript from `RSCRIPT` or `PATH`; the pixi `bioc-de` and `dev`
+envs (`pixi.toml`) put one on `PATH` with crumblr and variancePartition.
 
 ```bash
 python scripts/composition.py \
@@ -74,12 +68,11 @@ dropped, 6 labels tested, significant **Mono up** (logFC 1.08) and **B down**
 (logFC -0.89); CD4 T, CD8 T, DC and NK are not (padj >= 0.16). Each R call takes
 about 3 minutes here, most of it loading packages.
 
-From `skills/composition`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=/tmp/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with anndata,matplotlib,plotnine-extra,scipy,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/composition/tests
 ```
 
 Regenerate the demo with `python examples/make_demo.py`; the golden values in
@@ -87,10 +80,20 @@ the tests change with it.
 
 ## Citations
 
-- Hoffman GE, Roussos P (2021). dream: powerful differential expression analysis
-  for repeated measures designs. Bioinformatics 37:192-201.
-- crumblr: <https://gabrielhoffman.github.io/crumblr/> (Hoffman GE et al.,
-  count ratio uncertainty modeling for cell-type composition).
+One per method choice.
+
+- Precision-weighted CLR of cell counts: crumblr (Hoffman GE et al., count ratio
+  uncertainty modeling), <https://DiseaseNeurogenomics.github.io/crumblr>. The
+  package names no paper and no DOI.
+- Linear mixed model with `(1|donor)`: Hoffman GE, Roussos P (2021). dream:
+  powerful differential expression analysis for repeated measures designs.
+  Bioinformatics 37:192-201. doi:10.1093/bioinformatics/btaa687
+- Moderated t (`eBayes`, `topTable`): Ritchie ME et al. (2015). limma powers
+  differential expression analyses for RNA-sequencing and microarray studies.
+  Nucleic Acids Res 43:e47. doi:10.1093/nar/gkv007
+- BH across labels: Benjamini Y, Hochberg Y (1995). Controlling the false
+  discovery rate. J R Stat Soc B 57:289-300.
+  doi:10.1111/j.2517-6161.1995.tb02031.x
 
 ## Biology-core checks (2026-10-28)
 

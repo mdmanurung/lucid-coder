@@ -1,7 +1,7 @@
 """CLI tests for scripts/variance_partition.py: demo goldens, output contract, fails.
 
-Run from skills/variance-partition with pytest. The R engine needs RSCRIPT,
-R_LIBS_USER and LD_LIBRARY_PATH; see references/maintainer.md. Each R run loads
+Run from skills/variance-partition with pytest. The R engine is Rscript from
+RSCRIPT or PATH (the pixi dev env); see references/maintainer.md. Each R run loads
 variancePartition, which takes about 2 minutes on the shared filesystem.
 """
 
@@ -150,13 +150,14 @@ def test_demo_golden_values(demo_out):
     ]
     assert result["max_cancor"] == pytest.approx(0.761163, abs=1e-6)
     for term, planted in PLANTED.items():
+        assert len(result["top_genes"][term]) == 5, term
         assert set(result["top_genes"][term]) <= planted, term
     # Changed on purpose: --counts mode now runs check_replication, so n_donors is set.
     assert result["seed"] == 0 and result["n_donors"] == 12
     assert result["norm_method"] == "TMM" and result["voom"] == "yes"
     assert "normalisation TMM, voom yes" in result["chat_summary_lines"][1]
     assert result["reference"] == "synthetic demo genes, no genome build"
-    assert 3 <= len(result["chat_summary_lines"]) <= 4  # Context line first
+    assert len(result["chat_summary_lines"]) == 4  # Context line first
     fractions = pd.read_csv(demo_out / "tables" / "variance_fractions.tsv", sep="\t")
     assert list(fractions.columns) == [
         "gene_symbol",

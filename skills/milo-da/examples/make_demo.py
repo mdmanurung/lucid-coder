@@ -50,4 +50,13 @@ obs.index = [f"cell{i:04d}" for i in range(len(obs))]
 adata = ad.AnnData(obs=obs, obsm={"X_pca": np.vstack(latent).astype(np.float32)})
 sc.pp.neighbors(adata, n_neighbors=N_NEIGHBORS, use_rep="X_pca", random_state=SEED)
 sc.tl.umap(adata, random_state=SEED)
+
+# The demo's promises, checked before the write.
+assert adata.n_vars == 0 and adata.obsm["X_pca"].shape[1] == N_DIMS
+assert (obs.groupby("sample", observed=True).size() == N_PER_SAMPLE).all()
+assert obs.groupby("sample", observed=True)["donor"].nunique().eq(1).all()
+assert obs["donor"].nunique() == len(SAMPLES)
+assert adata.uns["neighbors"]["params"]["n_neighbors"] == N_NEIGHBORS
+share = pd.crosstab(obs["condition"], obs["cell_type"], normalize="index")
+assert share.loc["B", "Mono"] > share.loc["A", "Mono"]
 adata.write_h5ad(Path(__file__).resolve().parent / "demo.h5ad", compression="gzip")

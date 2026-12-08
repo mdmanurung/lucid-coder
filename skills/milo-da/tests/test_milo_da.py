@@ -324,7 +324,9 @@ def test_zero_significant(tmp_path):
     out = tmp_path / "out"
     result = json.loads((out / "result.json").read_text())
     assert result["n_significant"] == 0 and result["dominant_annotation"] is None
-    for rel in contract_paths():
+    paths = contract_paths()
+    assert len(paths) == 17
+    for rel in paths:
         assert (out / rel).stat().st_size > 0, rel
     check = subprocess.run(
         ["sha256sum", "-c", "reproducibility/checksums.sha256"],

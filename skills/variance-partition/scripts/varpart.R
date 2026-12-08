@@ -40,8 +40,14 @@ form <- as.formula(args[["formula"]])
 random_terms <- vapply(reformulas::findbars(form), \(bar) deparse(bar[[3]]), "")
 meta[random_terms] <- lapply(meta[random_terms], factor)
 
-# canCorPairs reads the variables, not the random-effect syntax.
-cancor <- canCorPairs(form, meta)
+# canCorPairs reads the variables, not the random-effect syntax. It needs two
+# terms; one term correlates only with itself.
+vars <- all.vars(form)
+cancor <- if (length(vars) < 2) {
+  matrix(1, 1, 1, dimnames = list(vars, vars))
+} else {
+  canCorPairs(form, meta)
+}
 write.table(
   data.frame(term = rownames(cancor), cancor, check.names = FALSE),
   file.path(args[["out"]], "cancor.tsv"),
@@ -53,7 +59,7 @@ cat(R.version.string, "\n", sep = "")
 for (pkg in c("variancePartition", "limma", "edgeR", "lme4")) {
   cat(pkg, " ", as.character(packageVersion(pkg)), "\n", sep = "")
 }
-if (max(cancor[upper.tri(cancor)]) > as.numeric(args[["max_cancor"]])) {
+if (any(cancor[upper.tri(cancor)] > as.numeric(args[["max_cancor"]]))) {
   quit(status = 0)
 }
 

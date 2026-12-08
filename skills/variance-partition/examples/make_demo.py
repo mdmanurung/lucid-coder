@@ -51,6 +51,12 @@ log_mean = (
 mu = np.exp(log_mean)
 counts = rng.negative_binomial(1 / DISPERSION, 1 / (1 + mu * DISPERSION))
 
+# The demo's promises, checked before the write.
+assert counts.shape == (2 * N_DONORS, N_GENES) and (counts >= 0).all()
+assert (meta.groupby("donor")["condition"].nunique() == 2).all()
+assert meta["sample"].is_unique and meta["rin"].between(6, 9).all()
+assert (block == 0).sum() == (block == 1).sum() == (block == 2).sum() == N_PLANTED
+
 # Ensembl-like ids beside the symbols: --counts needs gene_id and gene_symbol.
 ids = pd.MultiIndex.from_arrays(
     [[f"ENSG9{i:010d}.1" for i in range(N_GENES)], genes],

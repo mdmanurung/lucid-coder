@@ -103,6 +103,7 @@ ERRORS = {
     "varies_within_sample": "obs column {col!r} varies within a sample; "
     "formula terms must be sample-level",
     "categorical_fixed": "covariate {col!r} is categorical; write it as (1|{col})",
+    "one_level": "column {col!r} has one level ({level}); a term needs at least 2",
     "too_few_samples": "{n} samples left after --min-cells {min_cells}; "
     "need at least 3",
     "too_few_count_samples": "{n} samples in --counts; need at least 3",
@@ -177,7 +178,10 @@ def check_values(p):
 
 
 def check_counts(values, source):
-    if not (np.all(values >= 0) and np.all(values == np.round(values))):
+    # A text entry makes the column object dtype, which no number comparison takes;
+    # a table with no genes reads as object too and stops at --min-frac instead.
+    text = values.size and values.dtype.kind not in "iuf"
+    if text or not (np.all(values >= 0) and np.all(values == np.round(values))):
         fail(ERRORS, "bad_counts", source=source)
 
 
@@ -406,6 +410,9 @@ def analyse(argv, full_argv):
     for col in terms:
         if col not in random_terms and not pd.api.types.is_numeric_dtype(meta[col]):
             fail(ERRORS, "categorical_fixed", col=col)
+        # A (1|x) term with one level has no variance to give; R would stop.
+        if col in random_terms and meta[col].nunique() < 2:
+            fail(ERRORS, "one_level", col=col, level=meta[col].iloc[0])
     fixed = [t for t in terms if t not in random_terms]
     if fixed:
         check_design_rank(meta, fixed)

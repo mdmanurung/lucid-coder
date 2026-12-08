@@ -6,8 +6,8 @@
 #          R and package versions on stdout, appended to environment.txt by the caller.
 # Run:     Rscript crumblr.R counts.tsv meta.tsv "~ condition + (1|donor)" \
 #            conditionstim 1 0 da.tsv clr.tsv
-# Notes:   Calls follow ~/.claude/skills/crumblr-compositional/references/
-#          getting-started.md:15-28,66-76 (crumblr, dream, eBayes, topTable).
+# Notes:   Calls follow the crumblr vignette (crumblr, dream, eBayes, topTable):
+#          https://DiseaseNeurogenomics.github.io/crumblr
 
 suppressPackageStartupMessages({
   library(crumblr)

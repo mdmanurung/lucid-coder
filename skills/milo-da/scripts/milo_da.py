@@ -79,11 +79,14 @@ DEMO = {
 ERRORS = {
     "bad_value": "{arg} must be {rule}, got {value}",
     "missing_file": "input file not found: {path}",
+    "no_cells": "--adata has no cells",
     "missing_column": "obs column not found: {col}",
     "column_na": "obs column {col!r} has missing values",
     "missing_rep": "obsm key not found: {name}",
     "not_nested": "design column {col!r} takes more than one value within a "
     "{sample} level; each sample needs one value",
+    "one_level": "design column {col!r} has one level ({level}); a design term "
+    "needs at least 2",
     "model_refused": "pertpy da_nhoods refused the model: {message}",
     "no_rpy2": "--solver edger needs R, rpy2 and edgeR; rpy2 is not installed",
 }
@@ -165,6 +168,8 @@ def read_input(p):
     if not path.is_file():
         fail(ERRORS, "missing_file", path=path)
     adata = ad.read_h5ad(path)
+    if adata.n_obs == 0:
+        fail(ERRORS, "no_cells")
     for key in [p["use_rep"], BASIS]:
         if key not in adata.obsm:
             fail(ERRORS, "missing_rep", name=key)
@@ -195,6 +200,11 @@ def read_input(p):
     per_sample_meta = adata.obs.drop_duplicates(sample)
     check_design_rank(per_sample_meta, covariates)
     n_donors, _ = check_replication(adata.obs, sample, p["donor_col"], covariates)
+    # A text term with one level has no contrast; pertpy would fit every nhood first.
+    for col in covariates:
+        levels = per_sample_meta[col].unique()
+        if not pd.api.types.is_numeric_dtype(per_sample_meta[col]) and len(levels) < 2:
+            fail(ERRORS, "one_level", col=col, level=levels[0])
     if p["n_neighbors"] >= adata.n_obs:
         rule = f"< the {adata.n_obs} cells"
         fail(

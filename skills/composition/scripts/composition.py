@@ -86,11 +86,14 @@ ERRORS = {
     "bad_formula": "--formula must be '~ a + b' with sample-level column names, "
     "or '~ a + (1|b)' with a random effect, got {value!r}",
     "missing_file": "input file not found: {path}",
+    "no_cells": "--adata has no cells",
+    "same_column": "--sample-col and --label-col name one column: {col}",
     "missing_column": "column not found: {col}",
     "missing_ids": "column {col!r} has {n} missing value(s); every row needs an id, "
     "so fix or drop those rows first",
     "varies_within_sample": "column {col!r} varies within a sample; "
     "formula terms and --group-col must be sample-level",
+    "one_level": "column {col!r} has one level ({level}); a term needs at least 2",
     "bad_counts": "--counts must hold non-negative integers, one column per label",
     "sample_mismatch": "--counts and --meta disagree on samples: {samples}",
     "too_few_labels": "{n} label(s) keep >= --min-count {min_count} cells; "
@@ -191,7 +194,11 @@ def sample_level(table, sample_col, columns):
 def read_counts(p, columns):
     """Step 1-2: samples x labels counts and sample metadata, both sorted by sample."""
     if p["adata"]:
+        if p["sample_col"] == p["label_col"]:
+            fail(ERRORS, "same_column", col=p["sample_col"])
         obs = read_file(p["adata"], lambda f: ad.read_h5ad(f, backed="r")).obs
+        if len(obs) == 0:
+            fail(ERRORS, "no_cells")
         check_unique(obs.index, "cell ids in --adata")
         for col in (p["sample_col"], p["label_col"]):
             if col not in obs.columns:
@@ -389,6 +396,11 @@ def analyse(argv, full_argv):
     n_donors, n_samples = check_replication(
         meta.reset_index(), "sample", p["donor_col"], terms
     )
+    # A text term with one level has no contrast; dream would stop in R.
+    for col in terms:
+        levels = meta[col].unique()
+        if not pd.api.types.is_numeric_dtype(meta[col]) and len(levels) < 2:
+            fail(ERRORS, "one_level", col=col, level=levels[0])
 
     # Step 3: drop labels with fewer than --min-count cells over all samples.
     totals = counts.sum()

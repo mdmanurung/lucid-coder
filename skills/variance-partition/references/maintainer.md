@@ -23,25 +23,23 @@ of `templates/`; a test fails when they drift.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| ID | What | Source |
-|---|---|---|
-| C-an-41 | covariate selection, then `fitExtractVarPartModel`, `plotVarPart` | `repos/single_cell_aging/04_selection_of_covariates/02_Selection_of_covariates_v2.ipynb:509,544` |
-| E-an-06 | `fitVarPart(res.proc, form)`; form `~ (1|SubID) + (1|poolID) + (1|Sex) + scale(Age) + (1|Dx)` | `repos_new/dreamlet_analysis/PsychAD_r0/PsychAD_r0_analysis.Rmd:282-298` |
-| E-an-16 | edgeR counts, `filterByExpr`, varpart per cell type | `repos_new/variancePartition_analysis/yazar_2022.Rmd:75-107` |
-| E-an-07 | gene-level variance fractions as a table joined to gene features | `repos_new/dreamlet_analysis/PsychAD_r0/PsychAD_r0_analysis.Rmd:610-625` |
-| D-an-29 | variance partition of program loadings (eta^2) | `I/script/FigureS1.R:130-275` |
-| — | `canCorPairs(form, colData(pb))`, `plotCorrMatrix(C)` | `repos_new/dreamlet_analysis/Nathan_NatImm_2021/Nathan_NatImm_2021.Rmd:146-148` |
-| — | `fitExtractVarPartModel(cobj, form, colData(pb))` | `repos_new/dreamlet_analysis/Nathan_NatImm_2021/Nathan_NatImm_2021.Rmd:495` |
-| E-pl-01, C-pl-15 | `plotVarPart(sortCols(res.vp))`, Set1 + grey85 | `repos_new/dreamlet_analysis/PsychAD_r0/PsychAD_r0_analysis.Rmd:292-298` |
-| E-pl-02 | `plotPercentBars(vp[i,])`, genes by `which.max` per column | `repos_new/variancePartition_analysis/yazar_2022.Rmd:136-140` |
+| ID | What |
+|---|---|
+| C-an-41 | covariate selection, then `fitExtractVarPartModel`, `plotVarPart` |
+| E-an-06 | `fitVarPart(res.proc, form)`; form `~ (1|SubID) + (1|poolID) + (1|Sex) + scale(Age) + (1|Dx)` |
+| E-an-16 | edgeR counts, `filterByExpr`, varpart per cell type |
+| E-an-07 | gene-level variance fractions as a table joined to gene features |
+| D-an-29 | variance partition of program loadings (eta^2) |
+| — (dreamlet_analysis, `Nathan_NatImm_2021.Rmd`) | `canCorPairs(form, colData(pb))`, `plotCorrMatrix(C)` |
+| — (dreamlet_analysis, `Nathan_NatImm_2021.Rmd`) | `fitExtractVarPartModel(cobj, form, colData(pb))` |
+| E-pl-01, C-pl-15 | `plotVarPart(sortCols(res.vp))`, Set1 + grey85 |
+| E-pl-02 | `plotPercentBars(vp[i,])`, genes by `which.max` per column |
 
-API checked against the installed dreamlet skill
-(`~/.claude/skills/dreamlet/references/core-workflow.md` "Variance
-partitioning", `references/api-reference.md` "fitVarPart"): `fitVarPart` runs
+API checked against the `dreamlet` reference skill ("Variance partitioning",
+"fitVarPart") and the dreamlet vignette: `fitVarPart` runs
 `fitExtractVarPartModel` per cell type on `processAssays` output; this skill has
 one matrix, so it calls `voomWithDreamWeights`, then `fitExtractVarPartModel`.
 
@@ -80,26 +78,21 @@ Residuals all come from their planted blocks. donor and rin correlate at 0.761,
 under the demo `--max-cancor 0.9`, because rin varies per sample while each
 donor has two samples.
 
-The R engine needs (each R start loads variancePartition, about 2 minutes here):
+The R engine needs Rscript from `RSCRIPT` or `PATH`; the pixi `bioc-de` and
+`dev` envs (`pixi.toml`) put one on `PATH` with variancePartition and edgeR. Each
+R start loads variancePartition, which can take minutes on a shared filesystem.
+
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-export RSCRIPT=/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript
-export LD_LIBRARY_PATH=${LUCID_GCC_RUNTIME}
-export R_LIBS_USER=${LUCID_R_LIBS_USER}
-```
-
-From `skills/variance-partition`:
-
-```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with anndata,numpy,pandas,scipy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/variance-partition/tests
 ```
 
 ## Reference skills
 
-Calls and gotchas agree with the `dreamlet` skill (`~/.claude/skills/dreamlet`:
-`fitVarPart`, `plotVarPart`, `plotPercentBars`; dreamlet runs variancePartition
+Calls and gotchas agree with the `dreamlet` reference skill (`fitVarPart`,
+`plotVarPart`, `plotPercentBars`; dreamlet runs variancePartition
 per cell type on voom weights, as this script does on one cell type).
 
 ## Biology-core checks (2026-10-28)
@@ -126,6 +119,19 @@ trigger phrase "which covariates drive expression".
 
 ## Citations
 
-- Hoffman, Schadt (2016). variancePartition. BMC Bioinformatics 17:483.
-- Hoffman, Roussos (2021). dream. Bioinformatics 37:192-201.
-- Law et al. (2014). voom. Genome Biology 15:R29.
+One per method choice.
+
+- Variance fractions and canonical correlations (`fitExtractVarPartModel`,
+  `canCorPairs`): Hoffman GE, Schadt EE (2016). variancePartition: interpreting
+  drivers of variation in complex gene expression studies. BMC Bioinformatics
+  17:483. doi:10.1186/s12859-016-1323-z
+- `--voom yes` (`voomWithDreamWeights`): Hoffman GE, Roussos P (2021). dream.
+  Bioinformatics 37:192-201. doi:10.1093/bioinformatics/btaa687; on voom: Law CW
+  et al. (2014). voom. Genome Biol 15:R29. doi:10.1186/gb-2014-15-2-r29
+- `--norm-method TMM`: Robinson MD, Oshlack A (2010). A scaling normalization
+  method for differential expression analysis of RNA-seq data. Genome Biol
+  11:R25. doi:10.1186/gb-2010-11-3-r25
+- `calcNormFactors` and `--voom no` (`cpm(log = TRUE)`): Chen Y et al. (2025).
+  edgeR v4. Nucleic Acids Res 53:gkaf018. doi:10.1093/nar/gkaf018
+- Random-effect fits: Bates D et al. (2015). Fitting linear mixed-effects models
+  using lme4. J Stat Softw 67(1). doi:10.18637/jss.v067.i01

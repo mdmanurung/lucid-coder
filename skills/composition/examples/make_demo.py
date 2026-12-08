@@ -41,6 +41,15 @@ for d in range(N_DONORS):
         )
 obs = pd.concat(cells, ignore_index=True).astype("category")
 obs.index = [f"cell{i}" for i in range(len(obs))]
+
+# The demo's promises, checked before the write.
+per_sample = obs.groupby("sample", observed=True).size()
+assert len(per_sample) == 2 * N_DONORS and per_sample.between(300, 500).all()
+assert (obs.groupby("donor", observed=True)["condition"].nunique() == 2).all()
+share = pd.crosstab(obs["condition"], obs["cell_type"], normalize="index")
+assert share.loc["stim", "Mono"] > share.loc["ctrl", "Mono"]
+assert share.loc["stim", "B"] < share.loc["ctrl", "B"]
+assert (obs["cell_type"] == "pDC").sum() < 50  # under the demo --min-count 50
 ad.AnnData(obs=obs).write_h5ad(
     Path(__file__).resolve().parent / "demo.h5ad", compression="gzip"
 )
