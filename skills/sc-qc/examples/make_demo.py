@@ -79,4 +79,16 @@ adata = ad.AnnData(
     obs=obs.astype("category"),
     var=pd.DataFrame(index=genes),
 )
+
+# Design promises (read only: the RNG stream above is unchanged).
+assert len(genes) == 533 and is_mito.sum() == N_MITO
+planted = pd.crosstab(obs["sample"], obs["planted"])
+assert (planted[list(CELLS)] == pd.Series(CELLS)).all().all()
+total = counts.sum(axis=1)
+pct_mito = counts[:, is_mito].sum(axis=1) / total * 100
+kind = obs["planted"].to_numpy()
+assert pct_mito[kind == "low_quality"].min() > 25 > 5 > pct_mito[kind == "good"].max()
+good = pd.Series(total[kind == "good"]).groupby(obs["sample"][kind == "good"].values)
+assert list(good.median().sort_values().index) == ["S2", "S1", "S3"]
+assert np.median(total[kind == "doublet"]) > 1.5 * np.median(total[kind == "good"])
 adata.write_h5ad(Path(__file__).resolve().parent / "demo.h5ad", compression="gzip")

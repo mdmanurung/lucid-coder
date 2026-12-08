@@ -81,6 +81,7 @@ ERRORS = {
     "mode_args_unused": "--mode {mode} does not use: {args}; drop them",
     "bad_value": "{arg} must be {rule}, got {value}",
     "missing_file": "input file not found: {path}",
+    "no_cells": "--adata has 0 cells",
     "missing_layer": "layer not found in the h5ad: {layer}",
     "missing_column": "obs column not found: {col}",
     "bad_counts": "counts in {source} must be non-negative integers (raw counts)",
@@ -196,6 +197,8 @@ def load(p):
     if not path.is_file():
         fail(ERRORS, "missing_file", path=path)
     adata = ad.read_h5ad(path)
+    if adata.n_obs == 0:
+        fail(ERRORS, "no_cells")
     check_unique(adata.var_names, "gene names")
     check_unique(adata.obs_names, "cell ids")
     if p["layer"] is not None and p["layer"] not in adata.layers:

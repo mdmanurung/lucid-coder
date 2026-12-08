@@ -45,6 +45,10 @@ for i, group in enumerate(GROUPS):
     mean[groups == group, i * MARKERS_PER_GROUP : (i + 1) * MARKERS_PER_GROUP] *= FOLD
 depth = rng.lognormal(0, DEPTH_SIGMA, (len(groups), 1))
 rna = rng.poisson(rng.gamma(5.0, mean * depth / 5.0))
+# Design promise: each group's 20 marker genes are up in that group.
+for i, group in enumerate(GROUPS):
+    block = rna[:, i * MARKERS_PER_GROUP : (i + 1) * MARKERS_PER_GROUP]
+    assert block[groups == group].mean() > 2 * block[groups != group].mean()
 ad.AnnData(
     X=sparse.csr_matrix(rna.astype(np.int32)),
     obs=obs,
@@ -71,10 +75,19 @@ for j, group in enumerate(POSITIVE.values()):
     if group:
         cell_mean[groups == group, j] += SIGNAL * rng.lognormal(0, 0.3, N_PER_GROUP)
 adt = rng.poisson(cell_mean).astype(np.int32)
+# Design promise: a marker is high only on its positive group; CD16 on none.
+for j, group in enumerate(POSITIVE.values()):
+    on = groups == group
+    if group:
+        assert np.median(adt[on, j]) > 5 * np.median(adt[~on, j])
+    else:
+        assert adt[:, j].max() < SIGNAL / 2
 ad.AnnData(X=sparse.csr_matrix(adt), obs=obs, var=var).write_h5ad(
     here / "demo_adt.h5ad", compression="gzip"
 )
 empty = rng.poisson(droplets(N_EMPTY)).astype(np.int32)
+# Design promise: every empty-droplet feature varies, so dsb can standardise it.
+assert (empty.std(axis=0) > 0).all()
 ad.AnnData(
     X=sparse.csr_matrix(empty),
     obs=pd.DataFrame(index=[f"empty{i:04d}" for i in range(N_EMPTY)]),

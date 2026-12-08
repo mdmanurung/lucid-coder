@@ -4,39 +4,35 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
-Row IDs from `docs/clawbio-determinism/CATALOGUE.md`.
+Row IDs from `docs/clawbio-determinism/CATALOGUE.md`, which gives each row's
+source file and line.
 
-| Row | What it shows | Source |
-|---|---|---|
-| A-an-01 | `calculate_qc_metrics(qc_vars=["mt","ribo"])`, three threshold tiers | `repos_new/spatial_skin_atlas/processing_scripts/0_load_preprocess_scrna.py:504,546,604-645` |
-| A-an-02 | CellBender before QC (out of scope here) | `repos_new/skin_fibroblast_atlas/integration/0_run_cellbender_gse.sh:1-20` |
-| A-an-03 | Scrublet rate from the recovered-cell count | `repos_new/skin_fibroblast_atlas/integration/run_scrublet.ipynb:48-74,118-122` |
-| B-an-01 | Scrublet per sample, `random_state = 3030` | `repos/aifi-healthy-pbmc-reference/02-Reference_Labeling/04-Python_Doublet_detection.ipynb:199-205` |
-| B-an-02 | mito < 10, genes 200-5000, drop `predicted_doublet` | `repos/aifi-healthy-pbmc-reference/03-Subclustering/06-Python_qc_and_clustering.ipynb:209,272,330,380` |
-| C-an-01 | `min_genes = 200`, `MT-` flag | `repos/ALTRA-manuscript/Analysis/scRNA/Preprocessing/ALTRA/04-Python_subset_qc_filtering.ipynb:60,146` |
-| C-an-02 | Scrublet per 10x file, keep `== FALSE` | `repos/ALTRA-manuscript/Analysis/scRNA/Preprocessing/ALTRA/02-Python_doublet_detection.ipynb:220-226,401` |
-| C-an-03 | DoubletDetection instead of Scrublet (not used) | `repos/single_cell_aging/01_snRNA_seq_QC/03_DoubletDetection/03_DoubletDetection_Downsampling_QC.ipynb:271-279` |
-| D-an-02 | Scrublet per sample, drop called doublets | `repos/reflex_manuscript_v2/Fig1c_d_e_f_g_Benchmarking/01-Python_CellTypist_Scrublet.ipynb:584-595` |
-| D-an-03 | Hard thresholds, drawn as lines on the QC plot | `repos/reflex_manuscript_v2/Fig2b_c_d_VST2/02-R_Clean_Object_Manual.ipynb:341,539-540` |
-| D-an-34 | Per-sample MAD outliers (`upper_thresh`, 3 MADs) | `repos_new/cns-haematopoiesis/analysis/scRNA_seq/01_processing/05_basic_qc_filtering_add_metadata.py:51-52,90-117` |
-| D-an-35 | Scrublet per sample in a helper | `repos_new/cns-haematopoiesis/analysis/scRNA_seq/01_processing/helper_functions.py:241-262` |
+| Row | What it shows |
+|---|---|
+| A-an-01 | `calculate_qc_metrics(qc_vars=["mt","ribo"])`, three threshold tiers |
+| A-an-02 | CellBender before QC (out of scope here) |
+| A-an-03 | Scrublet rate from the recovered-cell count |
+| B-an-01 | Scrublet per sample, `random_state = 3030` |
+| B-an-02 | mito < 10, genes 200-5000, drop `predicted_doublet` |
+| C-an-01 | `min_genes = 200`, `MT-` flag |
+| C-an-02 | Scrublet per 10x file, keep `== FALSE` |
+| C-an-03 | DoubletDetection instead of Scrublet (not used) |
+| D-an-02 | Scrublet per sample, drop called doublets |
+| D-an-03 | Hard thresholds, drawn as lines on the QC plot |
+| D-an-34 | Per-sample MAD outliers (`upper_thresh`, 3 MADs) |
+| D-an-35 | Scrublet per sample in a helper |
 
-The MAD rule mirrors cns `is_outlier` / `is_upper_outlier`
-(`repos_new/cns-haematopoiesis/analysis/scRNA_seq/01_processing/helper_functions.py:16-31,103-105`):
+The MAD rule mirrors the `is_outlier` / `is_upper_outlier` helpers of D-an-34:
 two-sided on `log1p` counts and genes (5 MADs), upper on mito (3 MADs). One
-change: cns thresholds mito on `log1p_total_counts_mt`; this skill uses
+change: that source thresholds mito on `log1p_total_counts_mt`; this skill uses
 `pct_counts_mito`, so the limit reads as a percentage. D-an-35's cluster-level
 BH doublet test is not ported.
 
-Reference skills (docs/pipeline-skills.md table):
-`S/single-cell-rna-qc` (`scripts/qc_core.py:64` `detect_outliers_mad`, median ±
-n MADs on counts, genes and % mito; it pools all cells and works on the raw
-scale, where this skill runs per sample on `log1p` with upper-only mito) and
-`S/single-cell-best-practices` (`references/preprocessing.md:149`,
-`sc.pp.scrublet(adata, batch_key="sample")`, the per-sample call used here). `S` is
-`~/.claude/skills/synced/f6b88190-5f7e-45de-8798-8d1f5b4ccea4_25160026-14a0-4c5c-af37-b6bb232e66d4`.
+Reference skills (`docs/pipeline-skills.md` table): `single-cell-rna-qc`
+(`detect_outliers_mad`, median ± n MADs on counts, genes and % mito; it pools
+all cells and works on the raw scale, where this skill runs per sample on
+`log1p` with upper-only mito) and `single-cell-best-practices`
+(`sc.pp.scrublet(adata, batch_key="sample")`, the per-sample call used here).
 
 ## ClawBio mechanisms used
 
@@ -63,12 +59,12 @@ user asks for it.
 
 ## Running and testing
 
-From `skills/sc-qc`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml` pins
+scanpy 1.12.4):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with scanpy==1.12.4,scikit-image,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/sc-qc/tests
 ```
 
 A demo run takes about a minute on this HPC, mostly numba compiling scanpy's
@@ -135,9 +131,16 @@ of `templates/`; a test fails when they drift.
 
 ## Citations
 
-- Wolock, Lopez, Klein (2019). Scrublet. Cell Systems 8:281.
-- Wolf, Angerer, Theis (2018). SCANPY. Genome Biology 19:15.
-- Heumos et al. (2023). Best practices for single-cell analysis. Nat Rev Genet 24:550.
+One per method choice.
+
+- Doublet calls, `sc.pp.scrublet` per sample: Wolock, Lopez, Klein (2019).
+  Scrublet: computational identification of cell doublets in single-cell
+  transcriptomic data. Cell Systems 8:281-291. doi:10.1016/j.cels.2018.11.005
+- QC metrics, `sc.pp.calculate_qc_metrics`: Wolf, Angerer, Theis (2018). SCANPY.
+  Genome Biology 19:15. doi:10.1186/s13059-017-1382-0
+- `--mode mad`, per-sample MAD outliers on `log1p` counts and genes: Heumos et
+  al. (2023). Best practices for single-cell analysis across modalities. Nat Rev
+  Genet 24:550-572. doi:10.1038/s41576-023-00586-w
 
 ## Biology-core checks (2026-10-28)
 

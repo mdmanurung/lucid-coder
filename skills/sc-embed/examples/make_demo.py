@@ -47,4 +47,16 @@ adata = ad.AnnData(
     obs=obs.astype("category"),
     var=pd.DataFrame(index=[f"G{i:03d}" for i in range(N_GENES)]),
 )
+
+# Design promises (read only: the RNG stream above is unchanged).
+assert (pd.crosstab(obs["batch"], obs["true_group"]) == N_PER_CELL_GROUP).all().all()
+counts = adata.X.toarray()
+groups = obs["true_group"].to_numpy()
+for i, group in enumerate(GROUPS):
+    block = counts[:, i * MARKERS_PER_GROUP : (i + 1) * MARKERS_PER_GROUP]
+    assert block[groups == group].mean() > 2 * block[groups != group].mean()
+# Batch b2 shifts each gene by its own factor: the per-gene log ratio varies.
+is_b2 = obs["batch"].to_numpy() == "b2"
+ratio = np.log((counts[is_b2].mean(axis=0) + 1) / (counts[~is_b2].mean(axis=0) + 1))
+assert ratio.std() > 0.3
 adata.write_h5ad(Path(__file__).resolve().parent / "demo.h5ad", compression="gzip")

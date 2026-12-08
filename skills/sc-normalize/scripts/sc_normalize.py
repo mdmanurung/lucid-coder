@@ -85,6 +85,8 @@ ERRORS = {
     "of Ensembl gene ids, or pass --gene-id-col none",
     "bad_counts": "counts in X of {path} must be non-negative integers (raw counts)",
     "empty_cells": "{n} cells have zero total counts; filter them first (sc-qc)",
+    "too_few": "--adata has {n} {what}; the PC1 diagnostic needs more than {pcs}",
+    "too_few_empty": "--empty-droplets has {n} droplets; dsb needs 2 or more",
     "isotype_missing": "isotype controls not in the ADT features: {names}",
     "panel_mismatch": "--adata and --empty-droplets must have the same features "
     "in the same order",
@@ -194,9 +196,15 @@ def read_inputs(p):
     n_empty_cells = int((np.asarray(adata.X.sum(axis=1)).ravel() == 0).sum())
     if n_empty_cells:
         fail(ERRORS, "empty_cells", n=n_empty_cells)
+    n_detected = int((np.asarray(adata.X.sum(axis=0)).ravel() > 0).sum())
+    for n, what in [(adata.n_obs, "cells"), (n_detected, "features with a count")]:
+        if n <= N_DIAG_PCS:
+            fail(ERRORS, "too_few", n=n, what=what, pcs=N_DIAG_PCS)
     if p["method"] != "dsb":
         return adata, None, read_gene_ids(adata, p["gene_id_col"])
     empty = read_counts(p["empty_droplets"])
+    if empty.n_obs < 2:
+        fail(ERRORS, "too_few_empty", n=empty.n_obs)
     if list(empty.var_names) != list(adata.var_names):
         fail(ERRORS, "panel_mismatch")
     isotypes = p["isotype_controls"].split(",")
@@ -262,17 +270,31 @@ def normalise(adata, empty, p):
     return dropped
 
 
+def mean_var(x):
+    """Per-column mean and variance (ddof=1); a sparse matrix stays sparse."""
+    if not sparse.issparse(x):
+        return x.mean(axis=0), x.var(axis=0, ddof=1)
+    from sklearn.utils.sparsefuncs import mean_variance_axis
+
+    mean, var = mean_variance_axis(sparse.csr_matrix(x, dtype=float), axis=0)
+    return mean, var * x.shape[0] / (x.shape[0] - 1)
+
+
 def tables(adata, seed):
-    """Per-cell and per-feature summaries, plus PC1 of the normalised values."""
+    """Per-cell and per-feature summaries, plus PC1 of the normalised values.
+
+    Sparse log1p values and counts stay sparse (issue 31: a dense copy of
+    24,673 x 15,706 cells ran out of memory at 8 GB); arpack PCA centres them
+    implicitly.
+    """
     from sklearn.decomposition import PCA
 
-    counts = adata.layers["counts"]
-    x = dense(adata.X)
+    counts, x = adata.layers["counts"], adata.X
     per_cell = pd.DataFrame(
         {
             "cell": adata.obs_names,
             "library_size": np.asarray(counts.sum(axis=1)).ravel(),
-            "normalised_total": x.sum(axis=1),
+            "normalised_total": np.asarray(x.sum(axis=1)).ravel(),
             "n_detected": np.asarray((counts > 0).sum(axis=1)).ravel(),
         }
     )
@@ -280,14 +302,15 @@ def tables(adata, seed):
     per_cell["pc1"] = pca.fit_transform(x)[:, 0]
     per_cell = per_cell.sort_values("cell", ignore_index=True)
 
-    counts = dense(counts).astype(float)
+    mean_counts, var_counts = mean_var(counts)
+    mean_normalised, var_normalised = mean_var(x)
     per_feature = pd.DataFrame(
         {
             "feature": adata.var_names,
-            "mean_counts": counts.mean(axis=0),
-            "var_counts": counts.var(axis=0, ddof=1),
-            "mean_normalised": x.mean(axis=0),
-            "var_normalised": x.var(axis=0, ddof=1),
+            "mean_counts": mean_counts,
+            "var_counts": var_counts,
+            "mean_normalised": mean_normalised,
+            "var_normalised": var_normalised,
         }
     ).sort_values("feature", ignore_index=True)
     return per_cell, per_feature

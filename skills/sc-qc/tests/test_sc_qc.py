@@ -1,6 +1,6 @@
 """CLI tests for scripts/sc_qc.py: demo goldens, output contract, fail strings.
 
-Run from skills/sc-qc with pytest; see references/maintainer.md for the exact uv line.
+Run with pytest; see references/maintainer.md for the exact command.
 """
 
 import json

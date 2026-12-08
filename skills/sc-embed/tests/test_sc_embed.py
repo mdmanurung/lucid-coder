@@ -163,7 +163,8 @@ def test_output_contract(demo_out):
     assert "--seed 0" in (demo_out / "reproducibility" / "commands.sh").read_text()
     embedded = ad.read_h5ad(demo_out / "data" / "embedded.h5ad")
     assert {"X_pca", "X_pca_harmony", "X_umap"} <= set(embedded.obsm)
-    assert "counts" in embedded.layers and embedded.n_vars == 300
+    assert (embedded.layers["counts"] != ad.read_h5ad(DEMO).X).nnz == 0
+    assert embedded.n_vars == 300
 
 
 @pytest.mark.parametrize(

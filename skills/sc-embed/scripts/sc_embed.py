@@ -18,12 +18,14 @@ from matplotlib.ticker import MaxNLocator
 from scipy import sparse
 from threadpoolctl import threadpool_limits
 
+from palettes import TOL_RAINBOW_INDEX, categorical_palette
 from plots import plot_composition, plot_embedding
 from skillkit import (
     check_finite,
     check_unique,
     fail,
     make_outdir,
+    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -85,6 +87,9 @@ ERRORS = {
     "batch_na": "obs column {col!r} has missing values",
     "one_batch": "obs column {col!r} has one level; harmony needs at least 2",
     "bad_counts": "counts in X must be non-negative integers (raw counts)",
+    "no_counts": "X has no nonzero count ({cells} cells, {genes} genes)",
+    "too_many_levels": "{what} has {n} levels, more than the {max} colours a "
+    "figure can tell apart; tables and h5ad are written, the UMAPs are not",
 }
 
 # `none` stands for a batch column when --batch-key none. Fixed method settings
@@ -105,20 +110,8 @@ PACKAGES = [
     "plotnine",
     "scikit-learn",
 ]
-# Muted qualitative colours (Tol), assigned to labels in sorted order.
-# ponytail: colours repeat past 10 labels; extend the list if runs need more.
-COLOURS = [
-    "#4477AA",
-    "#EE6677",
-    "#228833",
-    "#CCBB44",
-    "#66CCEE",
-    "#AA3377",
-    "#BBBBBB",
-    "#332288",
-    "#999933",
-    "#882255",
-]
+# palettes.categorical_palette stays colour-blind safe up to this many labels.
+MAX_COLOURS = max(TOL_RAINBOW_INDEX)
 
 
 def parse_args(argv):
@@ -207,6 +200,8 @@ def read_input(p):
     check_finite(values, "X")
     if not (np.all(values >= 0) and np.all(values == np.round(values))):
         fail(ERRORS, "bad_counts")
+    if not values.any():
+        fail(ERRORS, "no_counts", cells=adata.n_obs, genes=adata.n_vars)
     # Checked here, before the outdir exists, so a refused run leaves nothing.
     if p["n_top_genes"] > adata.n_vars:
         rule = f"<= the {adata.n_vars} genes"
@@ -223,7 +218,7 @@ def read_input(p):
         return adata
     if key not in adata.obs.columns:
         fail(ERRORS, "missing_column", col=key)
-    if adata.obs[key].isna().any():
+    if missing_labels(adata.obs[key]).any():
         fail(ERRORS, "batch_na", col=key)
     adata.obs[key] = adata.obs[key].astype(str).astype("category")
     if p["integration"] == "harmony" and adata.obs[key].nunique() < 2:
@@ -304,8 +299,10 @@ def embed(adata, p):
     return use_rep
 
 
-def palette(levels):
-    return {lv: COLOURS[i % len(COLOURS)] for i, lv in enumerate(levels)}
+def palette(levels, what):
+    if len(levels) > MAX_COLOURS:
+        fail(ERRORS, "too_many_levels", what=what, n=len(levels), max=MAX_COLOURS)
+    return categorical_palette(levels)
 
 
 def draw_figures(figures, adata, p, by_cluster):
@@ -328,8 +325,8 @@ def draw_figures(figures, adata, p, by_cluster):
     umap["batch"] = adata.obs[batch].to_numpy()
     umap["cluster"] = adata.obs["leiden"].to_numpy()
     pals = {
-        "batch": palette(adata.obs[batch].cat.categories),
-        "cluster": palette(adata.obs["leiden"].cat.categories),
+        "batch": palette(adata.obs[batch].cat.categories, batch),
+        "cluster": palette(adata.obs["leiden"].cat.categories, "leiden"),
     }
     for col, pal in pals.items():
         name = f"umap_{col}"

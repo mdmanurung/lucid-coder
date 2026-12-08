@@ -182,8 +182,8 @@ def test_output_contract(method, pearson_out, dsb_out):
     assert len(paths) == {"pearson": 17, "dsb": 20}[method]
     for rel in paths:
         assert (outdir / rel).stat().st_size > 0, rel
-    if method != "dsb":
-        assert not (outdir / "figures" / "isotype_vs_background.pdf").exists()
+    isotype = outdir / "figures" / "isotype_vs_background.pdf"
+    assert isotype.exists() == (method == "dsb")
     check = subprocess.run(
         ["sha256sum", "-c", "reproducibility/checksums.sha256"],
         cwd=outdir,

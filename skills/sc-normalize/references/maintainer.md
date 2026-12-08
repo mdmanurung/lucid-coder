@@ -4,25 +4,23 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
 Row IDs from `docs/clawbio-determinism/parts/*.md`
-(`C_disease.md:12,42`, `E_methods.md:11,27,46`).
+(`C_disease.md:12,42`, `E_methods.md:11,27,46`), which give each row's source
+file and line.
 
-| Row | Step | Source |
-|---|---|---|
-| C-an-04 | SCTransform; Python side is an rpy2 wrapper of R sctransform | `repos/single_cell_aging/01_snRNA_seq_QC/sct_norm/sctransform.py:26-50`; `repos/ALTRA-manuscript/Analysis/TEA-Seq_analysis/RA_101_Initial_Object_Creation.ipynb:197-204` |
-| C-an-34 | dsb on ADT via muon `pt.pp.dsb(..., isotype_controls=, random_state=)`, `dsb` layer into X | `repos/ALTRA-manuscript/Analysis/scRNA/Tfh17_validation_TEAseq/02_Teaseq_dsb_normalization.ipynb` (cells 81, 93, 99); `repos/ALTRA-manuscript/Figures/Figure4/Figure_S8CDEFG.ipynb:246-257` |
-| E-an-03 | voom on pseudobulk (out of scope, pseudobulk-de) | `repos_new/dreamlet_analysis/PsychAD_r0/PsychAD_r0_analysis.Rmd:268-276` |
-| E-an-19 | GTestimate (out of scope, R only) | `repos_new/GTestimate-Paper/notebooks/downstream_analysis_results.Rmd:45-71` |
-| E-pl-04 | voom mean-variance trend plot | `repos_new/dreamlet_analysis/PsychAD_r0/PsychAD_r0_analysis.Rmd:279` |
+| Row | Step |
+|---|---|
+| C-an-04 | SCTransform; the Python side is an rpy2 wrapper of R sctransform |
+| C-an-34 | dsb on ADT via muon `pt.pp.dsb(..., isotype_controls=, random_state=)`, `dsb` layer into X |
+| E-an-03 | voom on pseudobulk (out of scope, pseudobulk-de) |
+| E-an-19 | GTestimate (out of scope, R only) |
+| E-pl-04 | voom mean-variance trend plot |
 
-Reference skills (docs/pipeline-skills.md table; `S` is
-`~/.claude/skills/synced/f6b88190-5f7e-45de-8798-8d1f5b4ccea4_25160026-14a0-4c5c-af37-b6bb232e66d4`):
-`S/single-cell-best-practices` (`SKILL.md:199-201`, shifted log via
-`normalize_total` + `log1p`, and `sc.experimental.pp.normalize_pearson_residuals`,
-the two RNA engines here); `single-cell-recipes` (`references/advanced_snippets.md`,
-CITE GMM/DSB); `S/scvi-tools` for the later scVI engine, not offered yet.
+Reference skills (`docs/pipeline-skills.md` table): `single-cell-best-practices`
+(shifted log via `normalize_total` + `log1p`, and
+`sc.experimental.pp.normalize_pearson_residuals`, the two RNA engines here);
+`single-cell-recipes` (`references/advanced_snippets.md`, CITE GMM/DSB);
+`scvi-tools` for the later scVI engine, not offered yet.
 
 ## ClawBio mechanisms used
 
@@ -49,12 +47,11 @@ user asks for it.
 
 ## Running and testing
 
-From `skills/sc-normalize`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with scanpy,muon,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/sc-normalize/tests
 ```
 
 Demo golden values (`examples/make_demo.py`, seed 0):
@@ -64,19 +61,36 @@ Demo golden values (`examples/make_demo.py`, seed 0):
 - `--demo --method dsb`: CD3, CD19 and CD14 are above 3.5 in exactly their
   planted group (g1, g2, g3); CD16 and the isotypes stay below 3.5 everywhere.
 
-Rebuild the demo with `python examples/make_demo.py` under the same
-`uv run --with` line; the goldens in the test then need a re-check.
+Rebuild the demo with `pixi run -e dev python skills/sc-normalize/examples/make_demo.py`;
+its asserts check each design promise, and the goldens in the test then need a
+re-check.
+
+Sparse inputs stay sparse in the diagnostics (issue 31): log1p values and the
+counts go to arpack PCA and per-gene mean and variance without a dense copy.
+log1p on `kang_2018.h5ad` (24,673 cells x 15,706 genes) peaks at about 1 GB.
+Pearson residuals and dsb are dense by nature.
 
 ## Citations
 
-- Lause, Berens, Kobak (2021). Analytic Pearson residuals for normalization of
-  single-cell RNA-seq UMI data. Genome Biology 22:258.
-- Choudhary, Satija (2022). Comparison and evaluation of statistical error models
-  for scRNA-seq. Genome Biology 23:27.
-- Hafemeister, Satija (2019). sctransform. Genome Biology 20:296.
-- Mulè, Martins, Tsang (2022). Normalizing and denoising protein expression data
-  from droplet-based single cell profiling. Nature Communications 13:2099.
-- Bredikhin, Kats, Stegle (2022). MUON. Genome Biology 23:42.
+One per method choice.
+
+- `--method log1p`, `normalize_total` + `log1p`: Wolf, Angerer, Theis (2018).
+  SCANPY. Genome Biology 19:15. doi:10.1186/s13059-017-1382-0
+- `--method pearson`: Lause, Berens, Kobak (2021). Analytic Pearson residuals
+  for normalization of single-cell RNA-seq UMI data. Genome Biology 22:258.
+  doi:10.1186/s13059-021-02451-7
+- SCTransform v2, the model pearson approximates (not run here): Choudhary,
+  Satija (2022). Comparison and evaluation of statistical error models for
+  scRNA-seq. Genome Biology 23:27. doi:10.1186/s13059-021-02584-9
+- SCTransform v1 (not run here): Hafemeister, Satija (2019). Normalization and
+  variance stabilization of single-cell RNA-seq data using regularized negative
+  binomial regression. Genome Biology 20:296. doi:10.1186/s13059-019-1874-1
+- `--method dsb`: Mulè, Martins, Tsang (2022). Normalizing and denoising protein
+  expression data from droplet-based single cell profiling. Nature
+  Communications 13:2099. doi:10.1038/s41467-022-29356-8
+- The dsb implementation, `mu.prot.pp.dsb`: Bredikhin, Kats, Stegle (2022).
+  MUON: multimodal omics analysis framework. Genome Biology 23:42.
+  doi:10.1186/s13059-021-02577-8
 
 ## Biology-core checks (2026-10-28)
 
