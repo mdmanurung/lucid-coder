@@ -1,6 +1,6 @@
 # D_reflex: analyses and plots (reflex_manuscript, reflex_manuscript_v2, immgenT-GP-analysis, cns-haematopoiesis)
 
-Paths are relative to `$B=/exports/para-lipg-hpc/mdmanurung/mycelium-extra/plans/_DONE/lucidcoder/docs/cc_learnings`. Line numbers are lines of the `.ipynb` JSON file (notebooks) or the script. `reflex_manuscript` (v1) and `_v2` hold near-identical notebooks; v2 is cited first, v1 as the twin. Abbreviations in Source: R2=`repos/reflex_manuscript_v2`, R1=`repos/reflex_manuscript`, I=`repos/immgenT-GP-analysis`, C=`repos_new/cns-haematopoiesis/analysis/scRNA_seq`, CF=`repos_new/cns-haematopoiesis/figures/Chapter_3`.
+Paths are relative to `$B=<corpus>/cc_learnings`. `<corpus>` stands for a private analysis corpus; it is not public. Line numbers are lines of the `.ipynb` JSON file (notebooks) or the script. `reflex_manuscript` (v1) and `_v2` hold near-identical notebooks; v2 is cited first, v1 as the twin. Abbreviations in Source: R2=`repos/reflex_manuscript_v2`, R1=`repos/reflex_manuscript`, I=`repos/immgenT-GP-analysis`, C=`repos_new/cns-haematopoiesis/analysis/scRNA_seq`, CF=`repos_new/cns-haematopoiesis/figures/Chapter_3`.
 
 ## Analyses
 

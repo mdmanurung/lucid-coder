@@ -44,11 +44,59 @@ Start a new session. The rules load at session start and into every subagent.
 
 | Command | Effect |
 |---|---|
-| `/lucid-coder on`, `off`, `status` | Turn the persona on or off |
-| `/lucid-coder lang r` (`python`, `both`, `auto`) | Choose the language rules |
-| `/lucid-coder profile standard` (`off`, `lightweight`, `rigorous`) | Choose the review profile for this repo |
-| `/lucid-coder:review` | Review code against the house style; optional `scientific`, `craft`, `architecture` and `documentation` modes |
-| `/lucid-coder:align` | Install the house configs into a repo |
+| `/lucid-coder status` | Show whether the persona is on |
+| `/lucid-coder off`, `/lucid-coder on` | Turn the persona off or on |
+| `/lucid-coder lang r` (`python`, `both`, `auto`) | Choose which language rules load |
+| `/lucid-coder profile standard` (`off`, `lightweight`, `rigorous`) | Choose the review profile for this repo; review stays manual |
+| `/lucid-coder nudge off` | Stop the one-line "save this as a rule?" offer |
+| `/lucid-coder:learn` | Save a correction as a rule |
+| `/lucid-coder:rules` | List, approve, retire or trust rules |
+| `/lucid-coder:review` | Review code against the house style, with optional scientific, craft, architecture and documentation modes; writes nothing |
+| `/lucid-coder:rewrite` | Experimental: refactor with outputs unchanged; runs only when you ask for it |
+| `/lucid-coder:align` | Install the house configs (air, ruff, lintr, palettes) into a repo, one diff at a time |
+
+`on`, `off`, `lang` and `profile` take effect at the next session start or
+`/clear`.
+
+## Run the pipeline skills
+
+Claude runs a skill's script for you. The scripts need the pinned pixi
+environment in `pixi.toml`, and node for `scripts/contract.js`. From a clone
+of this repository:
+
+```bash
+pixi install -e dev
+pixi run -e dev setup-r      # osx-arm64 only: builds dreamlet from source
+pixi run -e dev python skills/pseudobulk-de/scripts/pseudobulk_de.py --demo --outdir demo_out
+```
+
+R engines find `Rscript` from `RSCRIPT`, else `PATH`. A skill never installs
+a package.
+
+### Headless sessions
+
+In `claude -p`, a tool call that needs permission is denied, so a skill run
+stops after its questions. Allow the commands a skill run uses in the
+project's `.claude/settings.json`:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(pixi run:*)",
+      "Bash(python:*)",
+      "Bash(node:*)",
+      "Bash(Rscript:*)",
+      "Bash(sha256sum:*)"
+    ]
+  }
+}
+```
+
+Or pass the same rules on the command line:
+`claude -p --allowedTools "Bash(pixi run:*)" "Bash(node:*)" ...`. On a SLURM
+cluster, add `"Bash(srun:*)"`. These prefixes let Claude run any `python` or
+`node` command, so narrow them to your own paths if you need to.
 
 ## Review profiles
 
@@ -82,16 +130,37 @@ export LUCID_SUBAGENT_MATCHER='^(?!.*(?<![a-z])(review|audit))'
 This example still gives the persona to `preview-builder`, and also to a
 reviewer named `code-critic`; add such names to the pattern yourself.
 
+## Troubleshooting
+
+| You see | Do |
+|---|---|
+| `Warning: N active rules exceed the injection budget and will not reach the model.` | Retire or narrow rules: `/lucid-coder:rules`, then `list --status active` |
+| `lucid-coder.rules.json in this repo is not trusted; run /lucid-coder:rules trust after reviewing it.` | Read the file, then trust it with `/lucid-coder:rules`; any edit needs trust again |
+| `ERROR: outdir already exists: <dir>; pick a new one` | Give the skill a new `--outdir`; a run never overwrites one |
+| `ERROR: Rscript not found; set RSCRIPT or put Rscript on PATH` | Run inside the pixi env, or set `RSCRIPT` |
+| `ERROR: unexpected <type>: <message>; traceback in <log>` | An input the skill does not guard yet; open the log and file an issue with it |
+| The persona does not load | Run `/lucid-coder status`; after `on` or `lang`, start a new session or `/clear` |
+
+## Limits
+
+- The skill tests run synthetic demos and check the command-line contract.
+  They do not validate results on your data.
+- The plugin picks no analysis value for you. Each skill lists the package
+  defaults it keeps under "Fixed method settings".
+- Review reports and never edits. Rewrite runs only when asked by name, and
+  it never commits.
+
 ## Develop
 
 ```bash
 npm test                          # hooks, rules, templates, eval harness, consistency checks
+pixi run -e dev test              # npm test, then every pipeline skill suite
 quarto preview site               # docs site
 ```
 
 GitHub Actions runs `npm test` and `claude plugin validate --strict .` on every push
 (`.github/workflows/test.yml`). A second job, `skills`, runs every pipeline skill's
 pytest suite in the pixi `dev` env. Each pipeline skill's test command is in its
-`references/maintainer.md`. See
+`references/maintainer.md`. Maintainer rules are in `AGENTS.md`. See
 [Develop](https://mdmanurung.github.io/lucid-coder/develop.html) for the full
 guide.

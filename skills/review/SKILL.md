@@ -109,6 +109,23 @@ These are the user's decisions. A review never relaxes them on its own.
 - Scripts compute, notebooks show. A script that draws a figure, or a
   notebook that fits a model, is a finding.
 
+## Tests, gates and verify scripts
+
+Run this step only when the code under review holds a test file, an eval
+gate (`check.R`) or a `verify_` script. Skip it otherwise. Report each breach
+under topic key `checks.generated`, in the scientific-risk group:
+
+- an `assert` under an `if` that can be false, or a loop of asserts with no
+  non-empty assert before it;
+- a test that still passes if the function returns its input unchanged;
+- an expected value with no golden or independent recompute named as its
+  source;
+- a skip with no named cause, or a skip on a missing critical dependency;
+- a stale name or a hard-coded input file left after a rename.
+
+A file whose asserts are unconditional and sourced gives no finding. The
+persona writes no tests for analysis scripts, so never ask for one there.
+
 ## Report
 
 Group findings by topic key. Each finding has three parts: `file:line`, the

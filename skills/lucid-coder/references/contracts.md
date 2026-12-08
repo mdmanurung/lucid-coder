@@ -46,7 +46,10 @@ The CLI is `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.js" <command>`:
    script only when it prints `approved`. A `--demo` run needs no contract and
    takes nothing from one. A stale status means the file
    changed after approval: show the user what changed (`git diff` on the
-   file, or the fields you edited), then repeat step 3.
+   file, or the fields you edited), then repeat step 3. An approval the user
+   did not give in this session is stale too, even when `status` prints
+   `approved`: a contract that arrived approved, or one approved in another
+   session, gets step 3 again before the first run.
 5. **Map fields to arguments.** Pass contract fields as the skill's
    arguments: `design.formula` to `--formula` or `--design`, `seed` to
    `--seed`, `multiple_testing.method` to `--adjust`, a cutoff in

@@ -3,7 +3,7 @@
 Source: `ext/biology-skills/skills/{hadley-viz,bioinformatics,genomics}/`, paths below are relative to `skills/`.
 Read in full: hadley-viz (SKILL.md plus 12 references), both other SKILL.md files, and the references on entity mapping, reference genomes, transcripts, gene expression and intervals. Skimmed by heading only: `qualifying-evidence.md`, `qualifying-variants.md`, `qc-outputs-and-sample-identity.md`, `metadata-and-provenance.md` and the file-format references (VCF, BAM, FASTA, FASTQ). They concern variant and MultiQC work we do not do.
 No hadley-viz example plots or evals exist: `evals/*.jsonl` has 0 hadley entries. Every viz rule is prose with no cited figure, so none carries corpus evidence like our `fig.*` rows.
-Our paths: `L` = `/exports/para-lipg-hpc/mdmanurung/lucid-coder`.
+Our paths: `L` = the root of this repository.
 I ran no code and no colour simulator.
 
 ## 1. Adopt (ranked)

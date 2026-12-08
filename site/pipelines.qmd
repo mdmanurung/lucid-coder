@@ -101,14 +101,13 @@ Each skill hands off to the next through its output tables or h5ad.
 
 ## Running a skill yourself
 
-Claude normally runs the skill for you. To run one by hand, use the `uv run`
-line from the skill's `references/maintainer.md`:
+Claude normally runs the skill for you. To run one by hand, use the pinned
+pixi `dev` env from the repository root:
 
 ```bash
-cd skills/pseudobulk-de
-uv run --python 3.12 --with anndata,numpy,pandas,scipy,matplotlib,plotnine-extra,pydeseq2 \
-  python scripts/pseudobulk_de.py --demo --outdir /tmp/pbde-demo
-cd /tmp/pbde-demo && sha256sum -c reproducibility/checksums.sha256
+pixi install -e dev
+pixi run -e dev python skills/pseudobulk-de/scripts/pseudobulk_de.py --demo --outdir demo_out
+cd demo_out && sha256sum -c reproducibility/checksums.sha256
 ```
 
 Skills with an R engine (composition, variance-partition, mashr-sharing,

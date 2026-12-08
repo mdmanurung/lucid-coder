@@ -1,6 +1,6 @@
 # Corpus patterns: concise code and project shape
 
-Source: three Opus agents read the code itself, not the summaries, on 2026-10-27. They covered about 140 scripts and notebooks in 17 repos under `mycelium-extra/plans/_DONE/lucidcoder/docs/cc_learnings/repos/` and `repos_new/`. The user named immgenT-GP-analysis as the R exemplar, and sound-life-scrna-analysis and aifi-healthy-pbmc-reference as the Python exemplars. Paths below are relative to those two folders. Corpus code is evidence, not a template. The last section lists where the plugin overrides it.
+Source: three Opus agents read the code itself, not the summaries, on 2026-10-27. They covered about 140 scripts and notebooks in 17 repos under `<corpus>/cc_learnings/repos/` and `repos_new/`, a private analysis corpus that is not public. The user named immgenT-GP-analysis as the R exemplar, and sound-life-scrna-analysis and aifi-healthy-pbmc-reference as the Python exemplars. Paths below are relative to those two folders. Corpus code is evidence, not a template. The last section lists where the plugin overrides it.
 
 ## Why scripts got long
 

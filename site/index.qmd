@@ -64,4 +64,8 @@ gene-id column. To see a skill work without your data, ask for its demo:
 | `/lucid-coder:learn` | Save a correction as a rule |
 | `/lucid-coder:rules` | List, approve, retire or trust rules |
 | `/lucid-coder:review` | Review code against the house style, with optional scientific, craft, architecture and documentation modes; writes nothing |
+| `/lucid-coder:rewrite` | Experimental: refactor with outputs unchanged; runs only when you ask for it |
 | `/lucid-coder:align` | Install the house configs (air, ruff, lintr, palettes) into a repo, one diff at a time |
+
+`on`, `off`, `lang` and `profile` take effect at the next session start or
+`/clear`.

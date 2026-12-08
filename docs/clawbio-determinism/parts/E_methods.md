@@ -1,6 +1,6 @@
 # E_methods: dreamlet_analysis, variancePartition_analysis, GTestimate-Paper
 
-Paths are relative to `$B=/exports/para-lipg-hpc/mdmanurung/mycelium-extra/plans/_DONE/lucidcoder/docs/cc_learnings`. Every row was checked in the source file. Abbreviations: DA = `repos_new/dreamlet_analysis`, VP = `repos_new/variancePartition_analysis`, GT = `repos_new/GTestimate-Paper/notebooks`.
+Paths are relative to `$B=<corpus>/cc_learnings`. `<corpus>` stands for a private analysis corpus; it is not public. Every row was checked in the source file. Abbreviations: DA = `repos_new/dreamlet_analysis`, VP = `repos_new/variancePartition_analysis`, GT = `repos_new/GTestimate-Paper/notebooks`.
 
 ## Analyses
 

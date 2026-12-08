@@ -13,8 +13,8 @@ and can catch look-alike strings.
 
 ## How to rerun
 
-The corpus and extracts stay outside the repo. The scripts sit in
-`/tmp/claude-149488/-exports-para-lipg-hpc-mdmanurung-lucid-coder/80951150-83a9-4eed-9340-2d41f52de923/scratchpad/kai/work20/`:
+The corpus, extracts and scripts stay outside the repo, in a session
+scratch folder named here `<kai-work>/`. The scripts are not in the repo:
 
 - `dumpc.py` writes `cells.jsonl`, one code cell per line (run with `python3 -I`).
 - `qc.py cells.jsonl REGEX` counts notebooks, and notebooks per captured value.

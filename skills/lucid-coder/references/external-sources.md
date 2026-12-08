@@ -112,3 +112,7 @@ An LLM-built catalog of 79 GitHub repos and 28 pattern cards, all marked `templa
 ## Wilke, "Fundamentals of Data Visualization"; data-to-viz caveats; R and Python graph galleries
 
 <https://clauswilke.com/dataviz/>, <https://www.data-to-viz.com/caveats.html>, <https://r-graph-gallery.com/>, <https://python-graph-gallery.com/>. These are the figure authority (user rule, 2026-10-27). Core `## Figures` now has points over summaries, named error bars, bars from 0, units in axis titles, shared panel axes and legend order. The full list and a chart-choice table are in the `fig.wilke` row of `house-style.md`. The 8 pt base size is the house's choice, not Wilke's. Wilke only says axis labels are usually too small.
+
+## Poldrack, "Better Code, Better Science"
+
+<https://bettercode-book.org/>. Mapped on 2026-11-26 from the testing chapter (section 4.6), the workflows chapter (8.13.2) and the AI coding assistants chapter (5.5.1, 5.10.3). Adopted: the `checks.generated` row and the "Reviewing a test" list in `docs/pipeline-skills.md`, for the plugin's own tests and gates only. Ideas only: the companion repository has no licence, so no code or text is copied.

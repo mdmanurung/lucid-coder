@@ -5,6 +5,60 @@ Dated entries record what changed on `main` between versions.
 
 ## Unreleased
 
+### 2026-12-08: release-candidate fixes, review modes and rewrite
+
+Every skill:
+- A bad flag or value prints one `ERROR:` line and exits 2, with no usage block.
+- An unguarded failure prints one line, `ERROR: unexpected <type>: <message>; traceback in <log>`, and exits 2. Before, it printed a traceback and exited 1.
+- A gene symbol with a missing, blank, `nan` or `None` gene id stops the run; pass `--gene-id-col none` when the source has no ids.
+- Where a blank donor, sample or design label already refuses the run, the text `nan` or `<NA>` now refuses too.
+- Data strings in `report.md` and `chat_summary_lines` print as one line each; a newline in a label becomes a space.
+- `reproducibility/` gains `inputs.sha256` for every input file, and `environment.txt` gains the git commit, the plugin version, the `pixi.lock` sha256 and the cpu count.
+- In the shared plot helpers, long labels wrap, and a legend with more than 6 keys moves to the right in columns, so it no longer runs off the page.
+
+New refusals, each with a fixed `ERROR:` and exit 2:
+- composition: no cells; `--sample-col` and `--label-col` naming one column; a design column with one level.
+- milo-da: no cells; a design column with one level.
+- variance-partition: a column with one level.
+- sc-de lm: a `--formula` column with one value in the rows that enter the fit.
+- sc-qc: an input with 0 cells.
+- sc-normalize: fewer cells or genes than the PC1 diagnostic needs; dsb with fewer than 2 empty droplets.
+- sc-embed: `X` with no nonzero count; more batches or clusters than the palette has colours (tables and h5ad are written, the UMAPs are not).
+- sc-annotate: an empty query or reference; a layer of only zeros; an empty `--markers` table; `--majority-voting yes` with 50 query cells or fewer; a non-finite `X_umap`.
+- enrichment: a rank column with fewer than 2 distinct values in a contrast.
+- tf-activity: a network source with only zero weights; a constant `--stat-col`.
+- mashr-sharing: a `--de` table with no tested rows.
+- mofa: a view with no samples or no features; a missing group or donor label written as text; non-finite numeric metadata in `--assoc-cols`.
+- velocity: negative values in `X`; an all-zero `X`; a non-finite `X_umap`.
+- signature-scoring and trajectory: a non-finite `X_umap`.
+
+Other skill changes:
+- mashr-sharing reads pseudobulk-de tables directly: rows whose `status` is not `tested` are dropped and counted per cell type.
+- group-tests, longitudinal and sc-de lm read `NA` and `nan` text as missing, as R does; the row is dropped and counted.
+- sc-de `--mode mast` with a third contrast level no longer ends in a `KeyError`.
+- sc-markers, gene-programs and ccc count cells with no group label and report the number.
+- mofa reports samples and missing values per view.
+- sc-normalize keeps sparse input sparse, so large `log1p` runs need less memory.
+- sc-embed gives each batch and cluster level its own colour.
+- velocity notes absorbing fate groups in the fate caption.
+
+Plugin:
+- `/lucid-coder:review` gains `scientific`, `craft`, `architecture` and `documentation` modes. The default review is unchanged, and a review still edits nothing.
+- `/lucid-coder:rewrite` (experimental, off by default) refactors code only when you ask for it by name. It accepts a candidate only when outputs stay byte-identical and its checks pass, and it never commits.
+- `/lucid-coder profile off|lightweight|standard|rigorous` sets a review profile per repo. The default, `off`, leaves the injected text unchanged.
+- The README documents `LUCID_SUBAGENT_MATCHER`, which keeps the persona out of named reviewer subagents.
+- The pixi template (`templates/pixi.toml`) adds `r-mice` for longitudinal.
+- The hooks use `lucid-coder.yaml` only after `/lucid-coder:rules trust`, as for `lucid-coder.rules.json`; an untrusted or edited file makes the hook say so and ask which R and Python to use. A repo you cloned can no longer name the env Claude runs.
+- `rules.js trust --show` prints both files with their sha256; `trust --sha256 <hash>` trusts the file with that hash. Outside a git repository it trusts `lucid-coder.yaml` in the current directory.
+- In `lucid-coder.yaml`, `r` must name `R` or `Rscript` and `python` must name `python` or `python3`; another path makes the file malformed.
+- `rules.js list` prints the characters the active rules use against the 9000-character learned-rule budget, and warns when rules exceed it.
+- Hook timeouts rise from 5 s to 30 s (SessionStart, SubagentStart and UserPromptSubmit), because a loaded node can spend most of 5 s starting.
+
+Tests and CI:
+- The skill CLI tests run each script with `PYTHONWARNINGS=error::FutureWarning` (`skills/conftest.py`), so a deprecated call in skill code fails its test. Four upstream warnings are ignored by message and module: liana (`observed=False`, `uns_keys`), celltypist (`scanpy.__version__`) and scVelo (`obsm_keys`).
+- The CI skills job prints each skipped test (`-rs --no-fold-skipped`) and fails on any skip.
+- `tests/skip-baseline.txt` names the 77 node tests allowed to skip on the GitHub runner, in place of a count; CI fails and names any other skipped test.
+
 ### 2026-11-26: 1.0 release blockers
 - pseudobulk-de and every skill that calls `check_replication` stop under 2 donors, and pseudobulk-de stops under 2 donors in either compared contrast level.
 - sc-de `--mode mast` stops on a contrast that does not vary within donors (cells of the two compared levels) unless the formula has `(1|donor)` or `--cell-level-p accept` is passed; the choice is written to `result.json` and the report.

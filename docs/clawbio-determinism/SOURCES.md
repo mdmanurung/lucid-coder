@@ -4,8 +4,8 @@ Written 2026-10-27. This file names the repo and script behind each pattern in w
 
 ## Citation conventions
 
-- **Corpus paths** are relative to `$B=/exports/para-lipg-hpc/mdmanurung/mycelium-extra/plans/_DONE/lucidcoder/docs/cc_learnings`.
-- **ClawBio paths** are relative to `C=~/.claude/plugins/cache/clawbio/clawbio/0.3.0`.
+- **Corpus paths** are relative to `$B=<corpus>/cc_learnings`. `<corpus>` stands for a private analysis corpus; it is not public.
+- **ClawBio paths** are relative to `C=<clawbio-0.3.0>`, the root of the ClawBio plugin, version 0.3.0.
 - **Notebook line numbers** count raw `.ipynb` JSON lines.
 - **The "Row" column** points to the full entry in `CATALOGUE.md` and `parts/`. Those entries list up to 4 sources each.
 - **Lines marked ✓** were opened and checked by the parent session on 2026-10-27.

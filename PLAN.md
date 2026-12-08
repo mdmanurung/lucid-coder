@@ -1,5 +1,10 @@
 # lucid-coder: revised plan
 
+> **Historical plan of 2026-10-26, kept as written.** Most of it is built,
+> and some numbers and designs here are out of date. The shipped design is in
+> `rules/`, `skills/`, `hooks/` and `README.md`; status and decisions are in
+> `ROADMAP.md` and `CHANGELOG.md`. The tests hold the current caps.
+
 Written 2026-10-26. This plan replaces
 `mycelium-extra/plans-lucidcoder/lucid-coder/` (the "v0.1 bundle"). That bundle
 is unchanged. The drafted persona is in `skills/lucid-coder/SKILL.md`, and the

@@ -41,7 +41,7 @@ The folder is self-contained: acumen copies only this folder into the agent sand
   - Pin joblib/BLAS threads to 1 where a library would fan out.
   - `SOURCE_DATE_EPOCH=0` keeps PDF checksums stable; `skillkit.run` sets it.
 - **Offline demo.** No network at demo or test time. Bundle any reference the demo needs: a tiny model, gene sets or a network.
-- **R engines.** R engines run through `Rscript`, found from `$RSCRIPT` or else PATH. Missing Rscript or a missing R package fails with a fixed message. R 4.5.2 here: `/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript`, with `R_LIBS_USER=/exports/para-lipg-hpc/mdmanurung/R/4.5` and `LD_LIBRARY_PATH=/home/mdmanurung/.local/lib/conda-gcc-runtime`. Never install R packages: ask the parent session to.
+- **R engines.** R engines run through `Rscript`, found from `$RSCRIPT` or else PATH. Missing Rscript or a missing R package fails with a fixed message. The pixi `dev` env (`pixi.toml`) holds R 4.5 and the R packages the skills use; on osx-arm64, `pixi run -e dev setup-r` builds dreamlet. Never install R packages: ask the parent session to.
 
 ## SKILL.md sections, in order
 
@@ -58,7 +58,7 @@ The folder is self-contained: acumen copies only this folder into the agent sand
 
 1. **Corpus sources,** as `path:line` rows from `CATALOGUE.md` / `parts/*.md`.
 2. **ClawBio mechanisms used,** with their F-IDs.
-3. **Running and testing,** including the exact `uv run --with ...` line.
+3. **Running and testing,** including the exact `pixi run -e dev` test line.
 4. **Citations, fixed plot spec, reference skills** and any demo notes.
 
 They moved out of SKILL.md on 2026-10-27: the acumen bench showed that a slimmer SKILL.md cut
@@ -73,9 +73,47 @@ the cost per run by about 20%, with the same accuracy and speed
 - **Missing argument:** a missing required argument without `--demo` fails.
 - **Vendored files:** they equal `../../templates/` when that directory exists.
 
-Run tests with
-`UV_CACHE_DIR=<your cache dir> PYTHONDONTWRITEBYTECODE=1 uv run --python 3.12 --with <deps>,pytest python -m pytest -q -p no:cacheprovider tests`.
-Format with `ruff format --config ../../templates/ruff.toml`, lint with `ruff check`, and format R with `air format`.
+Run one skill's tests from the repository root in the pinned pixi `dev` env:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/<name>/tests
+```
+
+Format with `ruff format --config templates/ruff.toml skills/<name>`, lint with `ruff check --config templates/ruff.toml skills templates` (as CI does), and format R with `air format`.
+
+## Reviewing a test
+
+A test earns its place only if it can fail. Check each new or changed test
+against this list. `/lucid-coder:review` reports a breach under the topic key
+`checks.generated`.
+
+1. **It fails on a no-op.** The test fails if the function returns its input
+   unchanged.
+2. **No assertion hides under a condition.** No `assert` sits under an `if`
+   that can be false. Assert the collection is non-empty before a loop that
+   asserts on each item.
+3. **The expected value has a named source.** It comes from a golden value or
+   an independent recompute with a reference package, and a comment names
+   that source. A value read back from the code under test is no source.
+4. **Aggregation conserves.** A test of a sum, a pseudobulk or a proportion
+   asserts that totals are conserved and that each key keeps its own
+   metadata, with the key named in the message.
+5. **A branch test asserts which branch ran.** Check a field or message that
+   only that branch writes.
+6. **A skip has a named cause.** A missing critical dependency fails the test;
+   it does not skip.
+7. **A warning is traced to its cause** before any filter silences it.
+8. **No stale names.** After a rename, no test keeps the old name or a
+   hard-coded input file.
+9. **Break it on purpose.** After writing the test, make the wrong change in
+   the code, watch the test fail, then restore the code by hand.
+   Before a release, `pixi run -e dev node scripts/mutate-check.js` does this
+   for the listed mutations and restores every file it edits.
+
+When a skill needs a package, prefer a widely used one: its behaviour is
+better tested than a small one's. The persona still writes no tests for
+analysis scripts; this list is for the plugin's own suites.
 
 ## Required checks (adopted 2026-10-27)
 
@@ -157,9 +195,10 @@ The `skillkit` helpers carry the fixed behaviour.
 
 ## Reference skills to check against
 
-These installed skills document each tool's API. A pipeline skill's calls and gotchas
-must agree with them; cite the one used in `references/maintainer.md`. `S` is
-`~/.claude/skills/synced/f6b88190-5f7e-45de-8798-8d1f5b4ccea4_25160026-14a0-4c5c-af37-b6bb232e66d4`.
+These skills document each tool's API. A pipeline skill's calls and gotchas
+must agree with them; cite the one used in `references/maintainer.md`. `S/<name>`
+is a skill the author syncs from a claude.ai account; it is not public. A bare
+name is a skill installed locally.
 
 | Pipeline skill | Reference skill(s) |
 |---|---|

@@ -27,10 +27,10 @@ npm test   # node --test 'tests/*.test.js' 'eval/tests/*.test.js'
 versions differ, a skill's frontmatter name does not match its folder, or a
 `references/` path or `/lucid-coder:` command cited in the docs does not exist.
 The CI workflow (`.github/workflows/test.yml`) runs the suite and
-`claude plugin validate --strict .`, and fails when the count of skipped tests
-rises above `tests/skip-baseline.txt` (77). Tests skip when R, uv, ruff or air is missing.
+`claude plugin validate --strict .`, and fails when a test skips whose name is
+not in `tests/skip-baseline.txt`. Tests skip when R, uv, ruff or air is missing.
 A second CI job, `skills`, installs the pixi `dev` env and runs the pipeline
-skill suites with pytest.
+skill suites with pytest; any skipped skill test fails that job and is named.
 
 The eval scripts read the R prefix from `R_ROOT`, then `LUCID_R_ENV`, then the
 `Rscript` on PATH. Set `R_ROOT` before running them; a different R can change
@@ -45,13 +45,12 @@ pixi run -e dev test
 ```
 
 The suites are slow on a network file system (minutes each), so run them per
-skill in parallel when you can. To run one suite without pixi, use the exact
-`uv run` line in that skill's `references/maintainer.md`, for example:
+skill in parallel when you can. To run one suite, use the line in that
+skill's `references/maintainer.md`, for example:
 
 ```bash
-cd skills/group-tests
-uv run --python 3.12 --with numpy,pandas,scipy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/group-tests/tests
 ```
 
 ## Vendored helpers
@@ -87,7 +86,7 @@ The site is Quarto, in `site/`. The gallery images come from the template
 self-check:
 
 ```bash
-uv run --with plotnine-extra,pandas,numpy python site/make_figures.py
+pixi run python site/make_figures.py
 quarto preview site
 ```
 

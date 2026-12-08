@@ -1,6 +1,6 @@
 # Corpus examples for the lucid-coder habits
 
-Every fragment is verbatim from `mycelium-extra/plans/_DONE/lucidcoder/docs/cc_learnings/`; paths are relative to that folder. `cell N` is the raw index in `nb.cells`, markdown cells included. Blocks marked **Rewrite** are not corpus code. Read 2026-10-28.
+Every fragment is verbatim from `<corpus>/cc_learnings/`, a private analysis corpus that is not public; paths are relative to that folder. `cell N` is the raw index in `nb.cells`, markdown cells included. Blocks marked **Rewrite** are not corpus code. Read 2026-10-28.
 
 ## Habit 1: Open cold
 

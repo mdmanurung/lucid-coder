@@ -5,7 +5,7 @@ Every row lives in a part file under `parts/`. The part file carries the exact `
 
 ## How to read a citation
 
-Citations are relative to `$B=/exports/para-lipg-hpc/mdmanurung/mycelium-extra/plans/_DONE/lucidcoder/docs/cc_learnings`.
+Citations are relative to `$B=<corpus>/cc_learnings`. `<corpus>` stands for a private analysis corpus; it is not public.
 Notebook line numbers count raw `.ipynb` JSON lines, not cell lines.
 
 | Part | Repos | Abbreviations in its Source column |
