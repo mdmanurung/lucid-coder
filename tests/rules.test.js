@@ -152,3 +152,26 @@ test('approve warns when active rules exceed the learned-rules budget', () => {
   assert.strictEqual(last.status, 0);
   assert.match(last.stdout, /Warning: \d+ active rules exceed the injection budget/);
 });
+
+test('list shows the active characters against the budget and warns past it', () => {
+  const ctx = setup();
+  const long = 'Keep this rule. '.repeat(18).trim();
+  assert.strictEqual(propose(ctx, { topic: 'user.t0', statement: long }).status, 0);
+  cli(ctx, 'approve', 'r-0001');
+  const small = cli(ctx, 'list');
+  assert.strictEqual(small.status, 0);
+  assert.match(small.stdout, /^Active rules use \d+ of 9000 characters\.$/m);
+  assert.doesNotMatch(small.stdout, /Warning/);
+  // About 310 chars a line, so 40 active rules overflow the 9,000-char budget.
+  for (let i = 1; i < 40; i++) {
+    assert.strictEqual(propose(ctx, { topic: `user.t${i}`, statement: long }).status, 0);
+    cli(ctx, 'approve', `r-${String(i + 1).padStart(4, '0')}`);
+  }
+  const big = cli(ctx, 'list');
+  assert.strictEqual(big.status, 0);
+  const used = Number(big.stdout.match(/^Active rules use (\d+) of 9000 characters\.$/m)[1]);
+  assert.ok(used > 9000, `used ${used}`);
+  assert.match(big.stdout, /^Warning: \d+ active rules exceed the injection budget/m);
+  // --json stays parseable.
+  assert.strictEqual(JSON.parse(cli(ctx, 'list', '--json').stdout).length, 40);
+});

@@ -4,7 +4,8 @@
 const fs = require('fs');
 const path = require('path');
 const { parseArgs } = require('util');
-const { dataDir, repoInfo, sha256, ruleProblem, STATUSES, readActiveRules, renderLearned } = require('../hooks/lib');
+const { dataDir, repoInfo, langKey, sha256, ruleProblem, STATUSES, readActiveRules, renderLearned, learnedLines, LEARNED_BUDGET,
+  RULES_FILE, ENV_FILE } = require('../hooks/lib');
 const { harvest, markSeen } = require('../hooks/memory');
 
 const USAGE = `Usage: node scripts/rules.js <command>
@@ -18,8 +19,6 @@ const USAGE = `Usage: node scripts/rules.js <command>
   retire <id>
   trust --show | trust --sha256 <hash>
   harvest [--since-last] [--json] | harvest --mark-seen`;
-
-const REPO_FILE = 'lucid-coder.rules.json';
 
 function die(msg, code = 1) {
   console.error(msg);
@@ -103,6 +102,10 @@ const commands = {
     const rules = store.rules.filter(r => !opts.status || r.status === opts.status);
     if (opts.json) return console.log(JSON.stringify(rules, null, 2));
     console.log(rules.length ? rules.map(show).join('\n') : 'No rules.');
+    // The same count the learned-rules hook spends, every language included.
+    const used = learnedLines(readActiveRules()).reduce((n, line) => n + line.length + 1, 0);
+    console.log(`Active rules use ${used} of ${LEARNED_BUDGET} characters.`);
+    hiddenWarning();
   },
 
   propose(store, args, opts) {
@@ -171,23 +174,36 @@ const commands = {
     console.log('Retired ' + id);
   },
 
-  // --show prints the file and its hash from one read; --sha256 trusts only
-  // that content, so an edit between review and trust is refused.
+  // Covers the team rules file and lucid-coder.yaml (the env the hook names).
+  // --show prints each file present and its hash from one read; --sha256 trusts
+  // only the file with that content, so an edit between review and trust is refused.
+  // Outside a git repo only lucid-coder.yaml counts, keyed by the real path.
   trust(store, args, opts) {
-    const repo = currentRepo();
-    const file = path.join(repo.root, REPO_FILE);
-    if (!fs.existsSync(file)) die(`No ${REPO_FILE} at the root of this repo (${repo.root}).`);
-    const text = fs.readFileSync(file);
-    const hash = sha256(text);
-    if (opts.show) return console.log(`${text.toString('utf8').trimEnd()}\nsha256 ${hash}`);
-    if (opts.sha256 == null) die(`trust needs --sha256 <hash>; run trust --show first and review the file.`);
-    if (opts.sha256.toLowerCase() !== hash) {
-      die(`Not trusted: ${REPO_FILE} now has sha256 ${hash}, not the reviewed ${opts.sha256}. Review it again.`);
+    const repo = repoInfo(process.cwd());
+    const root = repo ? repo.root : process.cwd();
+    const files = (repo ? [RULES_FILE, ENV_FILE] : [ENV_FILE])
+      .filter(name => fs.existsSync(path.join(root, name)))
+      .map(name => {
+        const text = fs.readFileSync(path.join(root, name));
+        return { name, text, hash: sha256(text) };
+      });
+    if (!files.length) die(`No ${repo ? `${RULES_FILE} or ` : ''}${ENV_FILE} at ${root}.`);
+    if (opts.show) {
+      const head = f => (files.length > 1 ? `--- ${f.name}\n` : '');
+      return console.log(files.map(f => `${head(f)}${f.text.toString('utf8').trimEnd()}\nsha256 ${f.hash}`).join('\n'));
     }
-    store.trusted = store.trusted.filter(t => t.repo !== repo.id);
-    store.trusted.push({ repo: repo.id, sha256: hash, trusted: today() });
+    if (opts.sha256 == null) die(`trust needs --sha256 <hash>; run trust --show first and review the file.`);
+    const file = files.find(f => f.hash === opts.sha256.toLowerCase());
+    if (!file) {
+      const now = files.map(f => `${f.name} now has sha256 ${f.hash}`).join('; ');
+      die(`Not trusted: ${now}, not the reviewed ${opts.sha256}. Review it again.`);
+    }
+    // The rules file keeps the hook's repo id; the yaml uses the same key as readEnv.
+    const key = file.name === RULES_FILE ? repo.id : langKey(root);
+    store.trusted = store.trusted.filter(t => !(t.repo === key && (t.file || RULES_FILE) === file.name));
+    store.trusted.push({ repo: key, ...(file.name === RULES_FILE ? {} : { file: file.name }), sha256: file.hash, trusted: today() });
     save(store);
-    console.log(`Trusted ${REPO_FILE} for ${repo.id} (sha256 ${hash}). Any edit to it needs trust again.`);
+    console.log(`Trusted ${file.name} for ${key} (sha256 ${file.hash}). Any edit to it needs trust again.`);
   },
 };
 

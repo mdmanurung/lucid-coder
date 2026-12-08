@@ -71,7 +71,13 @@ Templates:
    Each path must sit under the env prefix; if one does not, the env is not
    active, so say so and ask. Leave a field out rather than guess it. Show
    the filled file and ask before writing it to the repository root. A
-   malformed file is ignored by the hook with a one-line warning.
+   malformed file is ignored by the hook with a one-line warning. The hook
+   uses the written file only after `/lucid-coder:rules trust`; until then
+   it reports the file as not trusted, and Claude asks which R and Python
+   to use. So
+   after writing, tell the user to run `/lucid-coder:rules trust` and review
+   the file, and to trust it again after any edit. The `r` path must end in
+   `R` or `Rscript`, the `python` path in `python` or `python3`.
 5. Count files that use the magrittr pipe:
 
    ```bash

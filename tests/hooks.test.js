@@ -49,6 +49,17 @@ formatters:
 run_dir_root: results
 `;
 
+// Trusts dir/lucid-coder.yaml outside a repo by writing the store entry that
+// rules.js trust would write, so a store the CLI refuses to save can still hold it.
+function trustEnvFile(home, dir) {
+  const store = path.join(home, 'data', 'rules.json');
+  let doc = {};
+  try { doc = JSON.parse(fs.readFileSync(store, 'utf8')); } catch (e) {}
+  const hash = sha256(fs.readFileSync(path.join(dir, 'lucid-coder.yaml')));
+  doc.trusted = [...(doc.trusted || []), { repo: fs.realpathSync(dir), file: 'lucid-coder.yaml', sha256: hash }];
+  fs.writeFileSync(store, JSON.stringify(doc));
+}
+
 function rule(i, kind = 'global') {
   return {
     id: `r-${i}`, topic: `user.t${i}`, scope: { kind }, status: 'active',
@@ -83,6 +94,7 @@ test('oversized store stays under the cap and says what it hid', () => {
   // Worst case for the core part: both tiers and the env block.
   fs.writeFileSync(path.join(home, '.lucid-coder-lang'), JSON.stringify({ [fs.realpathSync(home)]: 'both' }));
   fs.writeFileSync(path.join(home, 'lucid-coder.yaml'), ENV_YAML);
+  trustEnvFile(home, home);
   const core = run('activate.js', home).stdout;
   assert.ok(core.length < 10000, `length ${core.length}`);
   assert.match(core, /## Environment/);
@@ -101,6 +113,7 @@ test('profile off keeps the core text byte-identical to the legacy render', () =
   const home = setup();
   fs.writeFileSync(path.join(home, '.lucid-coder-lang'), JSON.stringify({ [fs.realpathSync(home)]: 'both' }));
   fs.writeFileSync(path.join(home, 'lucid-coder.yaml'), ENV_YAML);
+  trustEnvFile(home, home);
   const first = run('activate.js', home).stdout;
   const env = first.slice(first.indexOf('## Environment'));
   // renderCore as on main (8211fdf): header, core, tiers, env; nothing else.
@@ -120,6 +133,7 @@ test('each profile adds one block to the core part and stays under the cap', () 
   // Worst case for the core part: both tiers and the env block.
   fs.writeFileSync(path.join(home, '.lucid-coder-lang'), JSON.stringify({ [fs.realpathSync(home)]: 'both' }));
   fs.writeFileSync(path.join(home, 'lucid-coder.yaml'), ENV_YAML);
+  trustEnvFile(home, home);
   const base = run('activate.js', home).stdout;
   for (const profile of PROFILES) {
     setProfileFlag(home, home, profile);
@@ -304,8 +318,12 @@ test('the rendered core text is unchanged from main', () => {
 
 test('hook commands are portable and point at real files', () => {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'hooks', 'hooks.json'), 'utf8'));
-  const commands = Object.values(config.hooks).flat().flatMap(e => e.hooks).map(h => h.command);
+  const hooks = Object.values(config.hooks).flat().flatMap(e => e.hooks);
+  const commands = hooks.map(h => h.command);
   assert.strictEqual(commands.length, 5);
+  // A cold node start on a loaded login node took 24 s (issue 37); 5 s cancelled every session.
+  for (const h of hooks) assert.ok(h.timeout >= 30, `${h.command}: timeout ${h.timeout}`);
+  assert.match(config.hooks.SessionStart[0].matcher, /(^|\|)resume(\||$)/, 'resumed sessions get the core text');
   for (const command of commands) {
     assert.doesNotMatch(command, /&&|\|\||>|2>&1/);
     assert.match(command, /\.js"( learned)?$/);
@@ -417,6 +435,7 @@ test('lucid-coder.yaml at the repo root injects one env block; a bad one injects
   const repo = fakeRepo(home, 'atlas', 'git@github.com:lab/atlas.git');
   const file = path.join(repo, 'lucid-coder.yaml');
   fs.writeFileSync(file, ENV_YAML);
+  assert.strictEqual(trustAt(home, repo).status, 0);
   fs.mkdirSync(path.join(repo, 'scripts'));
   const out = runAt('hooks/activate.js', home, path.join(repo, 'scripts')).stdout;
   const block = out.match(/## Environment \(lucid-coder\.yaml\)\n.*/)[0];
@@ -453,12 +472,15 @@ test('untrusted lucid-coder.yaml: odd paths, in-repo binaries, overflow and non-
     assert.doesNotMatch(r.stdout, /## Environment/, bad);
   }
   fs.writeFileSync(file, yaml(`  r: ${repo}/.pixi/envs/default/bin/Rscript`));
+  assert.strictEqual(trustAt(home, repo).status, 0);
   assert.match(out().stdout, /## Environment/, 'pixi project envs are allowed');
   // What align writes for pixi: the run command, whatever the root length.
   fs.writeFileSync(file, `version: 1\nenv:\n  manager: pixi\n  name: default\n  prefix: ${repo}/.pixi/envs/default\n`);
+  assert.strictEqual(trustAt(home, repo).status, 0);
   assert.match(out().stdout, /Run R and Python through `pixi run -e default`/);
   // Overflow: fixed line, no instruction to read the file.
   fs.writeFileSync(file, yaml(`  prefix: ${PREFIX}/${'a'.repeat(120)}\n  r: ${PREFIX}/${'a'.repeat(120)}/bin/Rscript\n  python: ${PREFIX}/${'a'.repeat(120)}/bin/python`));
+  assert.strictEqual(trustAt(home, repo).status, 0);
   const big = out().stdout;
   assert.match(big, /lucid-coder\.yaml has values too long; ignoring it\./);
   assert.doesNotMatch(big, /Read .*lucid-coder\.yaml|## Environment/);
@@ -468,6 +490,37 @@ test('untrusted lucid-coder.yaml: odd paths, in-repo binaries, overflow and non-
   const z = out();
   assert.strictEqual(z.status, 0);
   assert.match(z.stdout, /lucid-coder\.yaml is malformed/);
+});
+
+// Issue 49: a cloned repo's lucid-coder.yaml could name the binary the agent runs.
+test('lucid-coder.yaml reaches context only once trusted, and names only R or Python', () => {
+  const home = setup();
+  const repo = fakeRepo(home, 'atlas', 'git@github.com:lab/atlas.git');
+  const file = path.join(repo, 'lucid-coder.yaml');
+  fs.writeFileSync(file, ENV_YAML);
+  const untrusted = runAt('hooks/activate.js', home, repo).stdout;
+  assert.match(untrusted, /lucid-coder\.yaml in this repo is not trusted/);
+  assert.doesNotMatch(untrusted, /## Environment|Run R as|R4_51/, 'no imperative, no file values');
+  const sub = JSON.parse(runAt('hooks/subagent.js', home, repo).stdout).hookSpecificOutput.additionalContext;
+  assert.doesNotMatch(sub, /## Environment|Run R as/);
+
+  assert.strictEqual(trustAt(home, repo).status, 0);
+  assert.match(sessionAt(home, repo), /Run R as .*\/bin\/Rscript/);
+  // An edit after trust drops it back to the notice.
+  fs.appendFileSync(file, '# edited\n');
+  assert.match(runAt('hooks/activate.js', home, repo).stdout, /not trusted/);
+
+  // Trusted or not, r and python must be R, Rscript, python or python3.
+  for (const bad of ['  python: /usr/bin/curl', '  r: /usr/bin/bash', '  python: /usr/bin/python3.11']) {
+    fs.writeFileSync(file, `version: 1\nenv:\n  manager: system\n${bad}\n`);
+    assert.strictEqual(trustAt(home, repo).status, 0);
+    const out = runAt('hooks/activate.js', home, repo).stdout;
+    assert.match(out, /lucid-coder\.yaml is malformed \(env\.(r|python) must be/, bad);
+    assert.doesNotMatch(out, /curl|bash|## Environment/, bad);
+  }
+  fs.writeFileSync(file, 'version: 1\nenv:\n  manager: system\n  r: /usr/bin/R\n  python: /usr/bin/python3\n');
+  assert.strictEqual(trustAt(home, repo).status, 0);
+  assert.match(runAt('hooks/activate.js', home, repo).stdout, /Run R as \/usr\/bin\/R and Python as \/usr\/bin\/python3/);
 });
 
 test('trusted team rules that fail validation are skipped with one notice', () => {
@@ -504,6 +557,38 @@ test('activate emits core from a directory with 30,000 entries', () => {
   fs.writeFileSync(path.join(big, 'zz.R'), '');
   const r = run('activate.js', home, { cwd: big });
   assert.strictEqual(r.status, 0);
+  assert.match(r.stdout, /^LUCID-CODER ACTIVE/);
+  assert.match(r.stdout, /## Habits/);
+});
+
+// Issue 37: a loaded node took over 5 s to start the hook. The stub waits 6 s
+// before the hook runs and 20 ms on every sync fs call after it; the core text
+// must still arrive inside the timeout hooks.json gives the hook.
+test('activate emits core on a slow start and slow file system, inside the hook timeout', () => {
+  const home = setup();
+  const tree = langTree(home, Array.from({ length: 200 }, (_, i) => `d${i % 20}/f${i}.txt`).concat('zz/x.R'));
+  const stub = path.join(home, 'slow-fs.js');
+  fs.writeFileSync(stub, `
+const fs = require('fs');
+const wait = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+wait(6000);
+for (const name of ['readFileSync', 'statSync', 'opendirSync', 'readdirSync', 'existsSync', 'realpathSync']) {
+  const real = fs[name];
+  fs[name] = function (...args) { wait(20); return real.apply(this, args); };
+}
+`);
+  const config = JSON.parse(fs.readFileSync(path.join(root, 'hooks', 'hooks.json'), 'utf8'));
+  const limit = config.hooks.SessionStart[0].hooks[0].timeout * 1000;
+  const start = Date.now();
+  const r = spawnSync(process.execPath, ['--require', stub, path.join(root, 'hooks', 'activate.js')], {
+    cwd: tree,
+    env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: home, CLAUDE_PLUGIN_DATA: path.join(home, 'data') },
+    encoding: 'utf8',
+    timeout: limit,
+  });
+  const elapsed = Date.now() - start;
+  assert.strictEqual(r.status, 0, `killed or failed after ${elapsed} ms (limit ${limit} ms)`);
+  assert.ok(elapsed < limit, `${elapsed} ms`);
   assert.match(r.stdout, /^LUCID-CODER ACTIVE/);
   assert.match(r.stdout, /## Habits/);
 });

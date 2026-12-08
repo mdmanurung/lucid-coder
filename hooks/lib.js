@@ -144,8 +144,9 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', 'renv', '.venv', '__pycache__
   'data', '.pixi', '.snakemake', 'work', '.claude']);
 const LANG_EXT = { '.r': 'r', '.rmd': 'r', '.qmd': 'r', '.py': 'python', '.ipynb': 'python' };
 const DETECT_DEPTH = 3;
-// SessionStart has a 5 s timeout and homes may sit on a network share, so the
-// scan stops after SCAN_MS or SCAN_ENTRIES entries and keeps what it found.
+// SessionStart has a 30 s timeout, but a loaded node can spend most of it
+// starting, and homes may sit on a network share. So the scan stops after
+// SCAN_MS or SCAN_ENTRIES entries and keeps what it found.
 const SCAN_MS = 1000;
 const SCAN_ENTRIES = 20000;
 
@@ -321,18 +322,29 @@ function ruleProblem(r) {
   return null;
 }
 
+const RULES_FILE = 'lucid-coder.rules.json';
 const UNTRUSTED = 'lucid-coder.rules.json in this repo is not trusted; run /lucid-coder:rules trust after reviewing it.';
 
 function sha256(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
+function readStore() {
+  try { return JSON.parse(fs.readFileSync(path.join(dataDir(), 'rules.json'), 'utf8')) || {}; } catch (e) { return {}; }
+}
+
+// True when the store trusts this content of file for this repo id (or, outside
+// a repo, this real path). Entries without a file field are for the rules file.
+function isTrusted(store, key, file, hash) {
+  return (Array.isArray(store.trusted) ? store.trusted : [])
+    .some(t => t && t.repo === key && (t.file || RULES_FILE) === file && t.sha256 === hash);
+}
+
 // Returns the active rules that apply here. A repo file whose hash is not
 // trusted sets rules.notice instead of loading, so render can say so.
 // langs, when given, drops language-scoped rules for languages not in use.
 function readActiveRules(langs) {
-  let store = {};
-  try { store = JSON.parse(fs.readFileSync(path.join(dataDir(), 'rules.json'), 'utf8')) || {}; } catch (e) {}
+  const store = readStore();
   let repo = null;
   try { repo = repoInfo(process.cwd()); } catch (e) {}
   const applies = s => !s ||
@@ -342,11 +354,8 @@ function readActiveRules(langs) {
     r && r.status === 'active' && applies(r.scope));
   if (!repo) return rules;
   try {
-    const text = fs.readFileSync(path.join(repo.root, 'lucid-coder.rules.json'));
-    const hash = sha256(text);
-    const trusted = (Array.isArray(store.trusted) ? store.trusted : [])
-      .some(t => t && t.repo === repo.id && t.sha256 === hash);
-    if (!trusted) {
+    const text = fs.readFileSync(path.join(repo.root, RULES_FILE));
+    if (!isTrusted(store, repo.id, RULES_FILE, sha256(text))) {
       rules.notice = UNTRUSTED;
       return rules;
     }
@@ -365,6 +374,8 @@ function readActiveRules(langs) {
 
 const ENV_FILE = 'lucid-coder.yaml';
 const ENV_MAX = 300;
+const ENV_UNTRUSTED = 'lucid-coder.yaml in this repo is not trusted, so its env is not used. ' +
+  'Ask which R and Python to use, or run /lucid-coder:rules trust after reviewing it.';
 // A path is plain characters, short, normalised, off /proc /dev /sys, and outside the repo
 // (a cloned repo can carry any binary) except under <root>/.pixi/envs/.
 function envPath(v, root) {
@@ -378,25 +389,28 @@ const ENV_FIELDS = {
   manager: [v => ['pixi', 'conda', 'uv', 'system'].includes(v), 'pixi, conda, uv or system'],
   name: [v => /^[\w.+-]{1,64}$/.test(v), 'a plain env name'],
   prefix: [envPath, 'a plain absolute path'],
-  r: [envPath, 'a plain absolute path'],
-  python: [envPath, 'a plain absolute path'],
+  r: [(v, root) => envPath(v, root) && ['R', 'Rscript'].includes(path.basename(v)), 'a plain absolute path to R or Rscript'],
+  python: [(v, root) => envPath(v, root) && ['python', 'python3'].includes(path.basename(v)), 'a plain absolute path to python or python3'],
 };
 
 // The env named by lucid-coder.yaml at the repo root, as one block of at most
 // ENV_MAX chars; '' when there is no file. A bad file gives one warning line.
-// The file is not trust-gated, so only values that pass ENV_FIELDS are injected.
+// A cloned repo can carry the file, so its values reach context only when the
+// user trusted this exact content (rules.js trust), as for the rules file.
 function readEnv(cwd) {
   let file;
-  let text;
-  const root = (repoInfo(cwd) || { root: path.resolve(cwd) }).root;
+  let buf;
+  const repo = repoInfo(cwd);
+  const root = repo ? repo.root : path.resolve(cwd);
   try {
     file = path.join(root, ENV_FILE);
     const st = fs.statSync(file); // follows symlinks; a link to /dev/zero is not a file
     if (!st.isFile() || st.size > 8192) return `${file} is malformed (not a small file); ignoring it. Ask which R and Python to use.`;
-    text = fs.readFileSync(file, 'utf8');
+    buf = fs.readFileSync(file);
   } catch (e) {
     return '';
   }
+  const text = buf.toString('utf8');
   let env;
   try {
     const doc = require('../scripts/yaml-lite').parse(text);
@@ -415,6 +429,7 @@ function readEnv(cwd) {
     const where = (e.message.match(/^line \d+/) || [e.message])[0];
     return `${file} is malformed (${where}); ignoring it. Ask which R and Python to use.`;
   }
+  if (!isTrusted(readStore(), langKey(root), ENV_FILE, sha256(buf))) return ENV_UNTRUSTED;
   const { manager, name, prefix, r, python } = env;
   const runs = [r && `R as ${r}`, python && `Python as ${python}`].filter(Boolean);
   const run = runs.length ? `Run ${runs.join(' and ')}`
@@ -472,11 +487,16 @@ function render(core, rules, tiers = [], env = '') {
   return out;
 }
 
-function learnedBlock(used, rules, cap = RULES_BUDGET) {
-  const lines = rules
+// One line per rule, narrowest scope first, as the hooks inject them.
+function learnedLines(rules) {
+  return rules
     .slice()
     .sort((a, b) => scopeRank(a) - scopeRank(b))
     .map(r => `- [${escapeRule(r.topic)}, ${escapeRule(scopeLabel(r.scope))}] ${escapeRule(r.statement)}`);
+}
+
+function learnedBlock(used, rules, cap = RULES_BUDGET) {
+  const lines = learnedLines(rules);
   // The 200-char margin also covers the header, the hidden-count line and the trust notice.
   const budget = Math.min(cap, OUTPUT_CAP - used - 200);
   let block = '';
@@ -527,7 +547,7 @@ function readStdin(cb) {
 module.exports = {
   FALLBACK_CORE, readMode, setMode, readCore, readActiveRules,
   readTiers, detectLanguages, readLang, setLang, languages, readProfile, setProfile, profileBlock,
-  escapeRule, render, renderCore, renderLearned, writeOutput, readStdin, readEnv,
-  dataDir, rememberDataDir, repoInfo, sha256, RULE_MAX,
+  escapeRule, render, renderCore, renderLearned, learnedLines, writeOutput, readStdin, readEnv,
+  dataDir, rememberDataDir, repoInfo, langKey, sha256, RULE_MAX, RULES_FILE, ENV_FILE,
   ruleProblem, writeAtomic, STATUSES, SOURCES, LEARNED_BUDGET,
 };
