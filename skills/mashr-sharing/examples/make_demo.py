@@ -22,6 +22,7 @@ SHARED_EFFECT, SPECIFIC_EFFECT = 1.2, 1.5
 rng = np.random.default_rng(SEED)
 genes = [f"G{i:04d}" for i in range(N_GENES)]
 gene_ids = [f"ENSG9{i:010d}.1" for i in range(N_GENES)]
+assert len(set(gene_ids)) == N_GENES
 shared = SHARED_EFFECT * rng.choice([-1, 1], N_SHARED)
 for k, cell_type in enumerate(CELL_TYPES):
     truth = np.zeros(N_GENES)
@@ -31,6 +32,13 @@ for k, cell_type in enumerate(CELL_TYPES):
         [-1, 1], N_SPECIFIC
     )
     se = rng.uniform(0.2, 0.35, N_GENES)
+    # Design promises: shared genes keep the shared sign; only the shared genes
+    # and this type's 20 specific genes have an effect; SE in [0.2, 0.35].
+    assert (np.sign(truth[:N_SHARED]) == np.sign(shared)).all()
+    assert set(np.flatnonzero(truth)) == set(range(N_SHARED)) | set(
+        range(start, start + N_SPECIFIC)
+    )
+    assert se.round(4).min() >= 0.2 and se.round(4).max() <= 0.35
     pd.DataFrame(
         {
             "gene_id": gene_ids,

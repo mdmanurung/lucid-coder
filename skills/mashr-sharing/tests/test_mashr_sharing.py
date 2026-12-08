@@ -137,6 +137,7 @@ def test_demo_golden_values(demo_out):
     # Every shared gene is recovered in all four types; every one-type call is
     # a planted specific gene in its own cell type; no null gene passes.
     assert set(n_sig[n_sig.str.len() == 4].index) == SHARED
+    assert (n_sig.str.len() == 1).sum() == 73
     for gene, types in n_sig[n_sig.str.len() == 1].items():
         assert gene in SPECIFIC[types[0]], gene
     assert set(n_sig.index) <= SHARED.union(*SPECIFIC.values())

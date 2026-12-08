@@ -86,6 +86,7 @@ ERRORS = {
     "too_few_tables": "need --de for at least 2 cell types, got {n}",
     "missing_file": "input file not found: {path}",
     "missing_column": "column {col!r} not found in the --de table for {name!r}",
+    "no_tested_rows": "the --de table for {name!r} has no tested rows",
     "no_gene_cols": "the --de table for {name!r} needs gene_id and gene_symbol "
     "columns; write gene_id as NA when the source has no ids",
     "partial_ids": "{n} rows of the --de table for {name!r} have no gene_id; "
@@ -169,7 +170,8 @@ def check_values(p):
 
 
 def read_de(name, path, p):
-    """One DE table -> frame indexed by gene_id (by gene_symbol if it has no ids)."""
+    """One DE table -> (frame indexed by gene_id, or gene_symbol if it has no ids;
+    the number of rows dropped as untested)."""
     if not path.is_file():
         fail(ERRORS, "missing_file", path=path)
     de = pd.read_csv(path, sep="\t", dtype={"gene_id": str, "gene_symbol": str})
@@ -179,6 +181,11 @@ def read_de(name, path, p):
     for col in cols:
         if col not in de.columns:
             fail(ERRORS, "missing_column", col=col, name=name)
+    # A row the DE skill did not test (status column) has NA statistics: drop it.
+    untested = de.get("status", pd.Series("tested", index=de.index)) != "tested"
+    de = de[~untested]
+    if de.empty:
+        fail(ERRORS, "no_tested_rows", name=name)
     n_na = int(de["gene_id"].isna().sum())
     if 0 < n_na < len(de):
         fail(ERRORS, "partial_ids", n=n_na, name=name)
@@ -203,15 +210,19 @@ def read_de(name, path, p):
             ERRORS, "bad_se", n=(de[p["se_col"]] <= 0).sum(), col=p["se_col"], name=name
         )
     de = de.rename(columns=dict(zip(cols, ["effect", "se"], strict=True)))
-    return de.set_index(de[key].rename("key"))[
+    frame = de.set_index(de[key].rename("key"))[
         ["gene_id", "gene_symbol", "effect", "se"]
     ]
+    return frame, int(untested.sum())
 
 
 def align(tables, p):
     """Steps 1-2: read every table, check ids, align genes; NA marks a gene a table
-    lacks. Returns bhat, shat, drops per table, the frames, the id map, n shared."""
-    frames = {name: read_de(name, path, p) for name, path in tables.items()}
+    lacks. Returns bhat, shat, drops per table, the frames, the id map, n shared and
+    the untested rows dropped per table."""
+    read = {name: read_de(name, path, p) for name, path in tables.items()}
+    frames = {name: frame for name, (frame, _) in read.items()}
+    untested = {name: n for name, (_, n) in read.items()}
     n_shared_ids = check_compatible({n: f.index for n, f in frames.items()}, "gene ids")
     genes = pd.concat(f[["gene_id", "gene_symbol"]] for f in frames.values())
     genes = genes[~genes.index.duplicated()]
@@ -223,7 +234,15 @@ def align(tables, p):
     order = sorted(bhat.index)
     # Drops per group: genes each table loses to --align intersect (0 for union).
     dropped = {n: int((~f.index.isin(bhat.index)).sum()) for n, f in frames.items()}
-    return bhat.loc[order], shat.loc[order], dropped, frames, genes, n_shared_ids
+    return (
+        bhat.loc[order],
+        shat.loc[order],
+        dropped,
+        frames,
+        genes,
+        n_shared_ids,
+        untested,
+    )
 
 
 def run_mash(bhat, shat, p):
@@ -366,7 +385,7 @@ def analyse(argv, full_argv):
     p = parse_args(argv)
     tables = check_values(p)
     seed_everything(p["seed"])
-    bhat, shat, dropped, frames, genes, n_shared_ids = align(tables, p)
+    bhat, shat, dropped, frames, genes, n_shared_ids, untested = align(tables, p)
     if p["fit_n"] is not None and p["fit_n"] > len(bhat):
         fail(ERRORS, "fit_n_too_big", fit_n=p["fit_n"], n=len(bhat))
     if Path(p["outdir"]).exists():
@@ -458,6 +477,12 @@ def analyse(argv, full_argv):
         f"{fit_text}; genes dropped by "
         "--align per cell type: "
         + ", ".join(f"{n} {v}" for n, v in dropped.items())
+        + (
+            "; untested rows (status column) dropped per cell type: "
+            + ", ".join(f"{n} {v}" for n, v in untested.items())
+            if any(untested.values())
+            else ""
+        )
         + ".",
         f"{n_any} genes pass {rule} in at least one cell type: {n_shared} in all {k}, "
         f"{n_specific} in exactly one.",
@@ -473,6 +498,7 @@ def analyse(argv, full_argv):
         "n_genes": len(bhat),
         "cell_types": names,
         "genes_dropped_by_align": dropped,
+        "rows_dropped_untested": untested,
         "n_shared_ids": n_shared_ids,
         "joined_on": "gene_id" if genes["gene_id"].notna().all() else "gene_symbol",
         "status_counts": status_counts,

@@ -55,6 +55,18 @@ adata = ad.AnnData(
         index=genes,
     ),
 )
+
+# Design promises, checked before writing.
+assert adata.shape == (2 * 6 * 2 * N_CELLS, N_GENES)
+assert (obs.value_counts() == N_CELLS).all() and len(obs.value_counts()) == 24
+assert (true_de == "up").sum() == 10 and (true_de == "down").sum() == 5
+t_cells = obs["cell_type"].to_numpy() == "T"
+stim = obs["condition"].to_numpy() == "stim"
+ratio = counts[t_cells & stim].mean(0) / counts[t_cells & ~stim].mean(0)
+# Planted 3-fold: at least 2-fold in the sample, gene by gene.
+assert (ratio[true_de == "up"] > 2).all() and (ratio[true_de == "down"] < 0.5).all()
+assert x.min() >= 0 and not np.all(x == np.round(x))
+assert adata.var["gene_ids"].is_unique
 adata.write_h5ad(HERE / "demo.h5ad", compression="gzip")
 
 # Olink NPX demo.
@@ -79,6 +91,10 @@ rows["value"] = (
     + 0.05 * (rows["age"] - 50) * number.between(9, 12)
 ).round(3)
 cols = ["sample", "feature", "value", "status", "age", "sex"]
+# Design promises: 20 + 20 samples, 50 proteins, one value per pair, no gaps.
+assert samples["status"].value_counts().to_dict() == {"healthy": 20, "disease": 20}
+assert len(rows) == 40 * 50 and not rows.duplicated(["feature", "sample"]).any()
+assert rows[cols].notna().all().all()
 rows[cols].sort_values(["feature", "sample"]).to_csv(
     HERE / "demo_npx.tsv", sep="\t", index=False
 )

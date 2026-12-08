@@ -20,19 +20,18 @@ of `templates/`; a test fails when they drift.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| ID | What | Source |
-|---|---|---|
-| C-an-15 | `run_mash(fit, coef='Age')`; `get_lfsr < 0.05` per gene and per cell type; `get_pm`, `get_psd`, `get_estimated_pi` | `repos/single_cell_aging/05_Differential_gene_expression_analysis/01_DGE_analysis_Age_psychDisease_mashR_v2.ipynb:3523-3543` |
-| E-an-09 | `run_mash(res.dl, coef='TB_statusCASE')`; counts of genes with lfsr < 0.05 | `repos_new/dreamlet_analysis/Nathan_NatImm_2021/Nathan_NatImm_2021.Rmd:553-580` |
-| C-an-40 | `cor.test(logFC_discovery, logFC_replication, method="spearman")` across cell types | `repos/single_cell_aging/05_Differential_gene_expression_analysis/06_Validation_Age_DE_across_cell_types_v2.ipynb:321-328` |
+| ID | What |
+|---|---|
+| C-an-15 | `run_mash(fit, coef='Age')`; `get_lfsr < 0.05` per gene and per cell type; `get_pm`, `get_psd`, `get_estimated_pi` |
+| E-an-09 | `run_mash(res.dl, coef='TB_statusCASE')`; counts of genes with lfsr < 0.05 |
+| C-an-40 | `cor.test(logFC_discovery, logFC_replication, method="spearman")` across cell types |
 
-The installed dreamlet skill documents `run_mash`, the E-an-09 path:
-`~/.claude/skills/dreamlet/SKILL.md` and
-`~/.claude/skills/dreamlet/references/mashr.md`. This skill matches
+dreamlet's `run_mash` (the E-an-09 path) is documented in the dreamlet
+reference manual and vignettes (diseaseneurogenomics.github.io/dreamlet). This
+skill matches
 its canonical covariances, `se = logFC / t` input and NA masking of unmeasured
 cells. It differs in two ways. `V` stays at identity, where `run_mash` runs
 `mash_estimate_corr_em`. `canonical+ed` adds ED covariances, which `run_mash`
@@ -86,21 +85,14 @@ The demo pins `--fit-subset all`, so these goldens did not change. The `random` 
 vignette workflow); their tests check the run, the record and the planted
 shared genes, not exact counts.
 
-The script finds Rscript from `RSCRIPT`, else `Rscript` on `PATH`. On this HPC:
+The script finds Rscript from `RSCRIPT`, else `Rscript` on `PATH`. From the
+repository root, in the pinned pixi `dev` env (`pixi.toml`; it holds the
+`bioc-de` feature with mashr and ashr). The demo takes about a minute; R tests
+skip without Rscript:
 
 ```bash
-export RSCRIPT=/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript
-export LD_LIBRARY_PATH=${LUCID_GCC_RUNTIME}
-export R_LIBS_USER=${LUCID_R_LIBS_USER}   # mashr 0.2.79, ashr 2.2.63
-```
-
-From `skills/mashr-sharing` (the demo takes about a minute; R tests skip
-without Rscript):
-
-```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with numpy,pandas,scipy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/mashr-sharing/tests
 ```
 
 Regenerate the demo with `python examples/make_demo.py`; the golden values in
@@ -108,14 +100,20 @@ the tests change with it.
 
 ## Reference skills
 
-Calls and gotchas agree with the `dreamlet` skill
-(`~/.claude/skills/dreamlet/references/mashr.md`: `run_mash`, `get_pm`,
-`get_lfsr`, `get_significant_results`).
+Calls and gotchas agree with dreamlet's `run_mash` and the mashr reference
+manual (`get_pm`, `get_lfsr`, `get_significant_results`).
 
 ## Citations
 
-- Urbut, Wang, Carbonetto, Stephens (2019). Flexible statistical methods for
+One per method choice.
+
+- mash, its canonical and ED covariances, lfsr and pairwise sharing: Urbut,
+  Wang, Carbonetto, Stephens (2019). Flexible statistical methods for
   estimating and testing effects in genomic studies with multiple conditions.
-  Nature Genetics 51:187-195.
-- Hoffman et al. (2023). dreamlet: efficient and scalable differential
-  expression analysis of single-cell data. bioRxiv.
+  Nature Genetics 51:187-195. doi:10.1038/s41588-018-0268-8
+- The DE-table input path (`se = logFC / t`, NA for unmeasured cells), as in
+  dreamlet's `run_mash`: Hoffman GE et al. (2026). Efficient differential
+  expression analysis of large-scale single-cell transcriptomics data using
+  Dreamlet. Nature Communications 17. doi:10.1038/s41467-026-75680-8
+- Raw Spearman per pair (C-an-40): Spearman's rank correlation, `scipy.stats.spearmanr`;
+  no paper is cited for it.

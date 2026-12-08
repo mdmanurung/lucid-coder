@@ -4,21 +4,19 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
-Row IDs from `docs/clawbio-determinism/parts/{B_pbmc,C_disease}.md`.
+Row IDs from `docs/clawbio-determinism/parts/{B_pbmc,C_disease}.md`, which give
+each row's source file and line.
 
-| Row | Procedure | Source |
-|---|---|---|
-| C-an-17 | MAST per donor with a CDR latent variable, seeded downsampling to 1000 cells per group | `repos/IFN_manuscript/Scripts/IFN_N1_Downsample_MAST.ipynb:147-165,263,299` |
-| C-an-18 | MAST on an ISG-restricted gene set, `min.pct = 0.01` | `repos/IFN_manuscript/Scripts/IFN_Scores_Run_MAST_NMF.ipynb:188-192,568-569` |
-| B-an-20 | Olink `lm(NPX ~ cohort + CMV + sex)` per protein | `repos/IHA-Figure/Figure1/01_Olink_Analysis/01_BRI_Olink_Y1D0.ipynb:129` |
-| C-an-21 | Olink `lm(NPX ~ status + age + sex + BMI)` per assay, then q-values | `repos/ALTRA-manuscript/Analysis/OLINK_analysis/02-R_aim1_ARI_vs_CON_modeling.ipynb:295` |
+| Row | Procedure |
+|---|---|
+| C-an-17 | MAST per donor with a CDR latent variable, seeded downsampling to 1000 cells per group |
+| C-an-18 | MAST on an ISG-restricted gene set, `min.pct = 0.01` |
+| B-an-20 | Olink `lm(NPX ~ cohort + CMV + sex)` per protein |
+| C-an-21 | Olink `lm(NPX ~ status + age + sex + BMI)` per assay, then q-values |
 
-Reference skill: the installed `muscat` skill (`~/.claude/skills/muscat/SKILL.md`, and
-`references/ds-analysis.md` on `mmDS`) covers the donor-aware alternatives:
-`pbDS` pseudobulk and `mmDS` cell-level mixed models with a sample random
-effect. It has no MAST path; its mixed-model track agrees with this skill's
+Reference: the Bioconductor package muscat (Crowell et al. 2020, below) covers
+the donor-aware alternatives: `pbDS` pseudobulk and `mmDS` cell-level mixed
+models with a sample random effect. It has no MAST path; its mixed-model track agrees with this skill's
 `(1|donor)` option and its pseudobulk track with `pseudobulk-de`.
 
 ## ClawBio mechanisms used
@@ -68,16 +66,12 @@ the 15 planted genes G000-G014 and G141, a cell-level false positive. Lm demo:
 40 samples, 50 proteins, 8 significant, exactly the planted P01-P08; with
 `--term age --lfc-min 0` exactly P09-P12. The mast demo takes about a minute.
 
-R comes from `$RSCRIPT`, else `Rscript` on PATH. On this HPC, from
-`skills/sc-de`:
+R comes from `$RSCRIPT`, else `Rscript` on PATH. From the repository root, in
+the pinned pixi `dev` env (`pixi.toml`; it holds the `bioc-de` feature with MAST):
 
 ```bash
-export RSCRIPT=/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript
-export R_LIBS_USER=${LUCID_R_LIBS_USER}
-export LD_LIBRARY_PATH=${LUCID_GCC_RUNTIME}
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with anndata,numpy,pandas,scipy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/sc-de/tests
 ```
 
 Tests that need R skip when no Rscript is found.
@@ -103,6 +97,16 @@ the input table, not genes), compatible inputs (one input file).
 
 ## Citations
 
-- Finak et al. (2015). MAST. Genome Biology 16:278.
-- Benjamini, Hochberg (1995). Controlling the false discovery rate. JRSS B 57:289-300.
-- Crowell et al. (2020). muscat. Nature Communications 11:6077.
+One per method choice.
+
+- Mast mode, the hurdle model with the cellular detection rate (`cngeneson`):
+  Finak et al. (2015). MAST. Genome Biology 16:278. doi:10.1186/s13059-015-0844-5
+- BH adjustment in both modes: Benjamini, Hochberg (1995). Controlling the false
+  discovery rate. JRSS B 57:289-300. doi:10.1111/j.2517-6161.1995.tb02031.x
+- Donors, not cells, as the replication unit (the donor-level refusal and the
+  pointer to pseudobulk-de): Crowell et al. (2020). muscat. Nature
+  Communications 11:6077. doi:10.1038/s41467-020-19894-4; Squair et al. (2021).
+  Confronting false discoveries in single-cell differential expression. Nature
+  Communications 12:5692. doi:10.1038/s41467-021-25960-2
+- Lm mode: R's `stats::lm` per feature, as in the corpus rows B-an-20 and
+  C-an-21; no paper is cited for it.

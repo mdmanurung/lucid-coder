@@ -58,8 +58,19 @@ for patient, condition in samples:
 
 obs = pd.concat(obs, ignore_index=True)
 obs.index = [f"cell{i:04d}" for i in range(len(obs))]
+x = np.vstack(blocks)
+
+# Design promises, checked before writing.
+t_per_sample = obs[obs["cell_type"] == "T"]["sample"].value_counts()
+assert len(t_per_sample) == 13 and t_per_sample["P7_ctrl"] == 5
+assert (t_per_sample.drop("P7_ctrl") == CELLS["T"]).all()
+assert "P7_stim" not in set(obs["sample"])
+assert (np.arange(N_GENES) < N_TRUE_DE).sum() == 30
+# Near-silent genes fall under --min-frac 0.1 in the T cells.
+t_x = x[(obs["cell_type"] == "T").to_numpy()]
+assert ((t_x[:, -N_SILENT:] > 0).mean(0) < 0.1).all()
 adata = ad.AnnData(
-    X=sparse.csr_matrix(np.vstack(blocks).astype(np.int32)),
+    X=sparse.csr_matrix(x.astype(np.int32)),
     obs=obs.astype("category"),
     # Ensembl-like ids for --gene-id-col; var_names are the symbols.
     var=pd.DataFrame(

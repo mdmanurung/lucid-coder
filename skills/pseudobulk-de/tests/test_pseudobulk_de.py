@@ -428,7 +428,9 @@ def test_dreamlet_demo(tmp_path):
     hits = set(de.loc[de["significant"], "gene_symbol"])
     assert len(hits & truth) == DREAMLET_TRUE_HITS
     assert (de["lfc_se"] - de["log2_fc"] / de["stat"]).abs().max() < 1e-9
-    for rel in contract_paths():
+    paths = contract_paths()
+    assert len(paths) == 23
+    for rel in paths:
         assert (out / rel).stat().st_size > 0, rel
     check = subprocess.run(
         ["sha256sum", "-c", "reproducibility/checksums.sha256"],

@@ -4,16 +4,15 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus):
+Procedures seen in the private analysis corpus; no public path is given.
 
-- Aggregation per sample and the 10% detection filter (`min_detection <- 0.1`):
-  `repos/aifi-healthy-pbmc-reference/07-Pseudobulk/35-R_pseudobulk_seurat.ipynb:57`.
-- Minimum cells and counts per pseudobulk sample (`min_cells=20, min_counts=1000`):
-  `repos_new/spatial_skin_atlas/figs/3_Fig3/mintflow_tdc_degs.ipynb:516-523`.
+- Aggregation per sample and the 10% detection filter (`min_detection <- 0.1`),
+  in the public AIFI healthy PBMC reference repository
+  (github.com/aifimmunology/aifi-healthy-pbmc-reference, `07-Pseudobulk/`).
+- Minimum cells and counts per pseudobulk sample (`min_cells=20, min_counts=1000`).
 - Additive DESeq2 design with covariates
-  (`~ cohort.cohortGuid + subject.biologicalSex + subject.cmv`):
-  `repos/aifi-healthy-pbmc-reference/08-Differential_expression/36-R_pseudobulk_deseq2.ipynb:200-213`.
+  (`~ cohort.cohortGuid + subject.biologicalSex + subject.cmv`), in the same
+  AIFI repository (`08-Differential_expression/`).
 
 ## ClawBio mechanisms used
 
@@ -39,28 +38,16 @@ user asks for it.
 
 ## Running and testing
 
-Tests, from `skills/pseudobulk-de` (the R tests skip without Rscript):
+Tests, from the repository root, in the pinned pixi `dev` env (`pixi.toml`;
+it holds the `bioc-de` feature with DESeq2 and dreamlet 1.8.0). The R tests
+skip without Rscript:
 
 ```bash
-UV_CACHE_DIR=/tmp/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  RSCRIPT=/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript \
-  R_LIBS_USER=${LUCID_R_LIBS_USER} \
-  LD_LIBRARY_PATH=${LUCID_GCC_RUNTIME} \
-  uv run --python 3.12 --with anndata,numpy,pandas,scipy,matplotlib,plotnine-extra,pydeseq2,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/pseudobulk-de/tests
 ```
 
-The script finds Rscript from `RSCRIPT`, else `Rscript` on `PATH`. On this HPC
-the minimal working environment is:
-
-```bash
-export RSCRIPT=/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript
-export LD_LIBRARY_PATH=${LUCID_GCC_RUNTIME}  # libstdc++ with GLIBCXX_3.4.29
-export R_LIBS_USER=${LUCID_R_LIBS_USER}           # holds DESeq2 1.50.2, dreamlet 1.8.0
-```
-
-`R_HOME` is not needed. `module load statistical/R/4.5.2/gcc.8.5.0` sets the
-first two; `~/.Renviron` sets `R_LIBS_USER` only when `HOME` is the user's.
+The script finds Rscript from `RSCRIPT`, else `Rscript` on `PATH`.
 
 
 ## Trigger
@@ -116,9 +103,10 @@ PDF, PNG and source CSV. No titles; captions sit in `report.md`.
 
 ## Reference skills
 
-`dreamlet` (`~/.claude/skills/dreamlet/SKILL.md`) documents the dreamlet calls
-and the `~ condition + (1|donor_id)` form used by `--engine dreamlet`; this
-skill's calls agree with it.
+The dreamlet vignette
+(<https://diseaseneurogenomics.github.io/dreamlet/articles/dreamlet.html>)
+documents the dreamlet calls and the `~ condition + (1|donor_id)` form used by
+`--engine dreamlet`; this skill's calls agree with it.
 
 ## Biology-core checks (2026-10-28)
 
@@ -143,9 +131,20 @@ Not applied: compatible inputs (one input file).
 
 ## Citations
 
-- Love, Huber, Anders (2014). DESeq2. Genome Biology 15:550.
-- Muzellec et al. (2023). PyDESeq2. Bioinformatics 39:btad547.
-- Hoffman GE et al. (2023). Efficient differential expression analysis of
-  large-scale single cell transcriptomics data using dreamlet. bioRxiv.
-  doi:10.1101/2023.03.17.533005. Vignette:
+One per method choice.
+
+- Pseudobulk per sample, not cell-level tests: Squair et al. (2021).
+  Confronting false discoveries in single-cell differential expression. Nature
+  Communications 12:5692. doi:10.1038/s41467-021-25960-2; Crowell et al.
+  (2020). muscat. Nature Communications 11:6077. doi:10.1038/s41467-020-19894-4
+- `--engine r`, the negative binomial GLM with Wald test and BH `padj`: Love,
+  Huber, Anders (2014). DESeq2. Genome Biology 15:550.
+  doi:10.1186/s13059-014-0550-8
+- `--engine python`: Muzellec et al. (2023). PyDESeq2. Bioinformatics
+  39:btad547. doi:10.1093/bioinformatics/btad547
+- `--engine dreamlet`, precision-weighted linear mixed models for repeated
+  measures: Hoffman GE et al. (2026). Efficient differential expression analysis
+  of large-scale single-cell transcriptomics data using Dreamlet. Nature
+  Communications 17. doi:10.1038/s41467-026-75680-8 (preprint
+  doi:10.1101/2023.03.17.533005). Vignette:
   <https://diseaseneurogenomics.github.io/dreamlet/articles/dreamlet.html>.

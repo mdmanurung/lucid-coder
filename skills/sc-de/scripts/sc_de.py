@@ -98,6 +98,10 @@ ERRORS = {
         "{source} must hold log-normalised expression (non-negative, not all "
         "integers); raw counts or scaled data cannot go into MAST"
     ),
+    "constant_term": (
+        "column {col!r} takes one value in the rows that enter the fit; a --formula "
+        "term needs at least 2"
+    ),
     "duplicate_rows": "{n} rows repeat a (feature, sample) combination; one value each",
     "no_genes": "no gene is detected in at least {min_frac} of the kept cells",
     "no_rscript": "Rscript not found; set RSCRIPT or put Rscript on PATH",
@@ -208,6 +212,8 @@ def check_rank(frame, fixed):
     """Design rank on the fitted rows; an all-numeric column enters as a number."""
     meta = pd.DataFrame(index=frame.index)
     for col in fixed:
+        if frame[col].nunique() < 2:
+            fail("constant_term", col=col)
         number = pd.to_numeric(frame[col], errors="coerce")
         meta[col] = number if number.notna().all() else frame[col].astype(str)
     skillkit.check_design_rank(meta, fixed)
@@ -321,12 +327,14 @@ def read_long(p, columns, term):
     path = Path(p["input"])
     if not path.is_file():
         fail("missing_file", path=path)
-    data = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False, na_values=[""])
+    # Missing as R's read.delim reads it (empty, NA), plus NaN and None as text.
+    data = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
     cols = list(dict.fromkeys(["sample", "feature", "value", *columns]))
     for col in cols:
         if col not in data.columns:
             fail("missing_column", col=col)
     data = data[cols]
+    data = data.mask(data.apply(skillkit.missing_labels) | (data == "NA"))
     # Rows lost to a missing value, counted per term level (all rows if numeric).
     lost = data[data.isna().any(axis=1)]
     by = lost[term[0]].fillna("missing") if len(term) == 3 else ["all"] * len(lost)
@@ -339,10 +347,9 @@ def read_long(p, columns, term):
         fail("not_numeric", col="value")
     # Rows with an empty value were dropped and counted above; Inf is refused.
     skillkit.check_finite(value, "column 'value'", allow_nan=True)
-    # A column is numeric when R reads it so: every entry a number, "NA" or "NaN".
+    # A column is numeric when R reads it so: every kept entry a number.
     for col in columns:
-        entries = data[col][~data[col].isin(["NA", "NaN", "nan"])]
-        number = pd.to_numeric(entries, errors="coerce")
+        number = pd.to_numeric(data[col], errors="coerce")
         if number.notna().all():
             skillkit.check_finite(number, f"column {col!r}", allow_nan=True)
     data["value"] = value
@@ -399,6 +406,9 @@ def draw_figures(figures, table, data, p, term, effect):
     top = tested.iloc[0]
     feature = top["feature"]
     rows = data(feature)
+    if len(term) == 3:
+        # Other levels of the term column are fitted but not drawn.
+        rows = rows[rows[term[0]].isin(term[1:])]
     unit_note = "one cell" if p["mode"] == "mast" else "one sample"
     value_label = (
         f"{feature} expression (log2 normalised)"

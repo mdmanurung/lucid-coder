@@ -554,3 +554,5 @@ def test_non_finite_lm_empty_value_is_missing(tmp_path):
     npx.to_csv(path, sep="\t", index=False)
     completed = run_with(tmp_path, LM, input=str(path))
     assert completed.returncode == 0, completed.stderr
+    result = json.loads((tmp_path / "out" / "result.json").read_text())
+    assert result["dropped_by_level"] == {npx.loc[0, "status"]: 1}
