@@ -55,4 +55,13 @@ sc.pp.pca(adata, n_comps=10, random_state=SEED)
 sc.pp.neighbors(adata, n_neighbors=15, random_state=SEED)
 sc.tl.umap(adata, random_state=SEED)
 adata.X = adata.X.astype(np.float32)
+# Design promises: size, time range, equal stages, three gene shapes, shuffled
+# obs, and the sc-embed fields the script reads.
+assert adata.shape == (N_CELLS, N_GENES)
+assert adata.obs["true_time"].between(0, 1).all()
+assert (adata.obs["stage"].value_counts() == N_CELLS // 4).all()
+assert sorted(np.bincount(shape)) == [13, 13, 14]
+assert not adata.obs["true_time"].is_monotonic_increasing
+assert "log1p" in adata.uns and "connectivities" in adata.obsp
+assert adata.obsm["X_umap"].shape == (N_CELLS, 2)
 adata.write_h5ad(Path(__file__).resolve().parent / "demo.h5ad", compression="gzip")

@@ -1,6 +1,6 @@
 """CLI tests for scripts/trajectory.py: demo goldens, output contract, fail strings.
 
-Run from skills/trajectory with pytest; see references/maintainer.md for the uv line.
+Run with pytest in the pixi env; see references/maintainer.md for the command.
 """
 
 import json
@@ -110,7 +110,7 @@ def test_demo_golden_values(demo_out):
     assert result["dropped_per_group"] == dict.fromkeys(
         ["progenitor", "early", "mid", "late"], 0
     )
-    assert 3 <= len(result["chat_summary_lines"]) <= 4
+    assert len(result["chat_summary_lines"]) == 4
     assert result["context"] == ARGS["--context"]
     assert result["chat_summary_lines"][0].startswith("Context: ")
     pseudotime = pd.read_csv(demo_out / "tables" / "pseudotime.tsv", sep="\t")
@@ -235,10 +235,7 @@ def pseudotime_of(out):
 
 @pytest.mark.parametrize("root", ["cell", "rule"])
 def test_obs_order_does_not_change_pseudotime(tmp_path, root):
-    if root == "cell":
-        extra = {}
-    else:
-        extra = rule_args()
+    extra = {} if root == "cell" else rule_args()
     original = tmp_path / "orig"
     shuffled = tmp_path / "shuf"
     original.mkdir()
@@ -251,9 +248,11 @@ def test_obs_order_does_not_change_pseudotime(tmp_path, root):
     assert a.index.equals(b.index)
     assert a["is_root"].idxmax() == b["is_root"].idxmax()
     assert np.allclose(a["dpt_pseudotime"], b["dpt_pseudotime"], atol=1e-6)
-    if root == "rule":
-        # The rule lands in the root group, whatever order the cells come in.
-        assert a.loc[a["is_root"], "stage"].tolist() == ["progenitor"]
+    # The root lands in the same group whatever the cell order: the named cell's
+    # own stage, or the --root-group of the rule.
+    stage = ad.read_h5ad(DEMO).obs.loc[ROOT_CELL, "stage"]
+    expected = {"cell": stage, "rule": "progenitor"}[root]
+    assert b.loc[b["is_root"], "stage"].tolist() == [expected]
 
 
 def test_outdir_exists(tmp_path):

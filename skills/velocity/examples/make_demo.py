@@ -57,4 +57,14 @@ adata.obsm["X_umap"] = embed.obsm["X_umap"].astype(np.float32)
 for key in ("spliced", "unspliced"):
     adata.layers[key] = adata.layers[key].astype(np.float32)
 adata.X = adata.layers["spliced"].copy()
+# Design promises: size, equal stages, integer layers with unspliced counts,
+# unique gene ids and a 2-D UMAP.
+assert adata.shape == (N_CELLS, N_GENES)
+assert (adata.obs["stage"].value_counts() == N_CELLS // 4).all()
+for key in ("spliced", "unspliced"):
+    layer = adata.layers[key]
+    assert (layer >= 0).all() and (layer == np.round(layer)).all()
+assert adata.layers["unspliced"].any()
+assert adata.var["gene_ids"].is_unique
+assert adata.obsm["X_umap"].shape == (N_CELLS, 2)
 adata.write_h5ad(Path(__file__).resolve().parent / "demo.h5ad", compression="gzip")

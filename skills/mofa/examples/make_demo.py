@@ -34,11 +34,18 @@ meta = pd.DataFrame(
 z = {k: rng.normal(0, 1, N) for k in PLANTED}
 z["A"] += GROUP_SHIFT * (meta["group"] == "disease").to_numpy()
 z["A"] -= z["A"].mean()
+disease = (meta["group"] == "disease").to_numpy()
+# Design promises: 30 per group, A higher in disease, age not planted.
+assert (meta["group"].value_counts() == 30).all()
+assert z["A"][disease].mean() - z["A"][~disease].mean() > 1
+assert meta["age"].between(30, 80).all() and "age" not in PLANTED
+assert set().union(*PLANTED.values()) == set(VIEWS)
 for view, n_feat in VIEWS.items():
     y = rng.normal(0, 1, (N, n_feat))
     for k, scales in PLANTED.items():
         if view in scales:
             w = rng.normal(0, scales[view], n_feat) * (rng.random(n_feat) < LOAD_FRAC)
+            assert 0.3 < (w != 0).mean() < 0.7  # about half the features load
             y += np.outer(z[k], w)
     names = [f"{view}_{j:03d}" for j in range(1, n_feat + 1)]
     pd.DataFrame(

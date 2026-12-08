@@ -38,6 +38,7 @@ from plots import plot_composition  # noqa: E402
 from skillkit import (  # noqa: E402
     check_finite,
     check_gene_ids,
+    check_labels,
     check_unique,
     fail,
     make_outdir,
@@ -104,6 +105,9 @@ ERRORS = {
     "threshold_unused": "--stability-threshold is used only with --terminal-states "
     "auto",
     "bad_counts": "layer {layer!r} must hold non-negative integer counts",
+    "negative_x": "X has {n} negative value(s); X must hold counts or log-normalised "
+    "values",
+    "zero_x": "X is all zero; X must hold counts or log-normalised values",
     "no_unspliced": "layer 'unspliced' is all zero; velocity needs unspliced counts",
     "no_rep": "obsm[{rep!r}] not found; name an existing representation, or "
     "X_pca to compute one",
@@ -244,6 +248,12 @@ def load(p, terminal):
     id_map = check_gene_ids(ids, adata.var_names.tolist())
     # X is normalised and ranked for HVGs, so it needs the same check as the layers.
     check_finite(adata.X, "X")
+    x = adata.X.data if sparse.issparse(adata.X) else np.asarray(adata.X)
+    n_negative = int((x < 0).sum())
+    if n_negative:
+        fail(ERRORS, "negative_x", n=n_negative)
+    if not x.any():
+        fail(ERRORS, "zero_x")
     for layer in ("spliced", "unspliced"):
         if layer not in adata.layers:
             fail(ERRORS, "missing_layer", layer=layer)
@@ -257,12 +267,16 @@ def load(p, terminal):
             fail(ERRORS, "no_unspliced")
     if "X_umap" not in adata.obsm:
         fail(ERRORS, "no_umap")
+    # The stream plot runs after the outdir is made; NaN there would leave it half.
+    check_finite(adata.obsm["X_umap"], "obsm 'X_umap'")
     if p["use_rep"] in adata.obsm:
         check_finite(adata.obsm[p["use_rep"]], f"obsm {p['use_rep']!r}")
     col = p["groupby"]
     if col not in adata.obs.columns:
         fail(ERRORS, "missing_column", col=col)
-    # Step 2: groups become categorical; an existing category order is kept.
+    # Step 2: every cell needs a group; groups become categorical and an existing
+    # category order is kept.
+    check_labels(adata.obs, [col])
     if not isinstance(adata.obs[col].dtype, pd.CategoricalDtype):
         adata.obs[col] = adata.obs[col].astype(str).astype("category")
     adata.obs[col] = adata.obs[col].cat.remove_unused_categories()
@@ -367,6 +381,29 @@ def fates(adata, terminal, p):
     adata.uns.pop("eigendecomposition_fwd", None)
     adata.obs["term_states_fwd"] = adata.obs["term_states_fwd"].astype(str)
     return probs
+
+
+def fate_notes(means, terminal):
+    """Caption text for fates that hold by construction, not by the data.
+
+    `means` is the mean fate probability per group (rows) and terminal state.
+    """
+    if means.shape[1] == 1:
+        return " With one terminal state every fate is 100% by construction."
+    notes = ""
+    if terminal:
+        notes += (
+            " Each terminal group reads 100% towards its own state because its cells"
+            " are set absorbing."
+        )
+    rounded = means.round(3)
+    for _, same in rounded.groupby(list(rounded.columns), sort=False):
+        if len(same) > 1:
+            notes += (
+                f" {', '.join(same.index)} have the same mean fate vector to 3 "
+                "decimals; the fates do not separate them."
+            )
+    return notes
 
 
 def frame_umap(ax):
@@ -525,12 +562,9 @@ def analyse(argv, full_argv):
     fate_table.to_csv(
         outdir / "tables" / "fate_probabilities.tsv", sep="\t", index=False
     )
+    means = probs.assign(**{col: groups}).groupby(col)[states].mean().reindex(levels)
     by_group = (
-        probs.assign(**{col: groups})
-        .groupby(col)[states]
-        .mean()
-        .reindex(levels)
-        .rename_axis(index=col, columns="terminal_state")
+        means.rename_axis(index=col, columns="terminal_state")
         .stack()
         .rename("fate probability")
         .reset_index()
@@ -581,6 +615,7 @@ def analyse(argv, full_argv):
         f"{p['n_neighbors']} neighbours, seed {p['seed']}; UMAP from the input "
         "X_umap, not recomputed"
     )
+    notes = fate_notes(means, terminal)
     how = (
         f"every cell of {', '.join(terminal)} absorbing"
         if terminal
@@ -597,7 +632,7 @@ def analyse(argv, full_argv):
         "fate_by_group": f"Mean CellRank predicted fate probability per {col} group "
         f"towards each of {len(states)} terminal states ({how}; "
         f"{p['kernel_model']} kernel); bars sum to 100%; "
-        "a model prediction, not observed lineage.",
+        "a model prediction, not observed lineage." + notes,
         "phase_portraits": f"Phase portraits of the {len(top)} genes with the "
         f"highest {score}: smoothed unspliced (Mu) against spliced (Ms) per cell, "
         f"moments over {p['n_neighbors']} neighbours, coloured by group; the dashed "
@@ -610,7 +645,8 @@ def analyse(argv, full_argv):
         "Median velocity pseudotime by group: "
         + ", ".join(f"{lv} {v:.3f}" for lv, v in medians.items())
         + ".",
-        f"Terminal states: {', '.join(states)} ({how}); fates are model predictions.",
+        f"Terminal states: {', '.join(states)} ({how}); fates are model predictions."
+        + notes,
     ]
     keys = [*REQUIRED, *OPTIONAL]
     write_report(outdir, f"Velocity: {p['mode']} model", p, keys, summary, captions)

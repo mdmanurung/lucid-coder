@@ -4,25 +4,17 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus)
-(`FB` = `repos_new/skin_fibroblast_atlas`); row IDs from
-`docs/clawbio-determinism/parts/A_skin.md:37,38,68`.
+Row IDs from `docs/clawbio-determinism/parts/A_skin.md:37,38,68`, which give
+each row's source file and line.
 
-- A-an-29, scVelo merge, moments, velocity, velocity pseudotime:
-  `FB/integration/prep_velocity_a.ipynb:922,1342,1429,1439`;
-  `FB/figures/fig5_sfig7_velocity.ipynb:175,242`.
-- A-an-30, CellRank `VelocityKernel(adata)`, `compute_transition_matrix()`:
-  `FB/figures/fig5_sfig7_velocity.ipynb:496-497,529`.
-- A-pl-19, velocity stream and pseudotime scatter on the UMAP:
-  `FB/figures/fig5_sfig7_velocity.ipynb:37,177-186,348,395-408`.
+- A-an-29, scVelo merge, moments, velocity, velocity pseudotime.
+- A-an-30, CellRank `VelocityKernel(adata)`, `compute_transition_matrix()`.
+- A-pl-19, velocity stream and pseudotime scatter on the UMAP.
 
-Checked against the installed reference skill `cellrank`
-(`~/.claude/skills/cellrank/SKILL.md`, `references/kernel-rna-velocity.md`,
-`references/estimator-initial-terminal.md`,
-`references/estimator-fate-probabilities.md`): `VelocityKernel` then `GPCCA`,
-`compute_macrostates`, `predict_terminal_states` or `set_terminal_states`, and
-`compute_fate_probabilities`, as in steps 7-8.
+Checked against the public CellRank documentation (RNA velocity kernel,
+initial and terminal states, fate probabilities): `VelocityKernel` then
+`GPCCA`, `compute_macrostates`, `predict_terminal_states` or
+`set_terminal_states`, and `compute_fate_probabilities`, as in steps 7-8.
 
 ## ClawBio mechanisms used
 
@@ -49,15 +41,15 @@ user asks for it.
 
 ## Running and testing
 
-From `skills/velocity`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`; it holds
+the `velocity` feature):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with 'scvelo,cellrank,numpy<2.4,pandas<3,plotnine-extra,pytest' \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/velocity/tests
 ```
 
-The pins are required. scvelo 0.3.4 stochastic velocity fails on numpy >= 2.4
+`pixi.toml` caps numpy and pandas for every env; the caps are required. scvelo 0.3.4 stochastic velocity fails on numpy >= 2.4
 (`leastsq_generalized` assigns a 1-element array to a scalar), and dynamical
 mode fails on pandas 3 (`make_unique_list` passes a list to `pd.unique`).
 Tested with scvelo 0.3.4, cellrank 2.3.3, scanpy 1.12.4, numpy 2.3, pandas 2.3.
@@ -114,9 +106,18 @@ of `templates/`; a test fails when they drift.
 
 ## Citations
 
-- Bergen et al. (2020). scVelo. Nature Biotechnology 38:1408-1414.
-- Weiler et al. (2024). CellRank 2. Nature Methods 21:1196-1205.
-- La Manno et al. (2018). RNA velocity of single cells. Nature 560:494-498.
+One per method choice.
+
+- Spliced and unspliced counts as the velocity signal, steady-state ratio on
+  the phase portraits: La Manno et al. (2018). RNA velocity of single cells.
+  Nature 560:494-498. doi:10.1038/s41586-018-0414-6
+- Stochastic and dynamical velocity, velocity graph and pseudotime (scVelo):
+  Bergen et al. (2020). Generalizing RNA velocity to transient cell states
+  through dynamical modeling. Nature Biotechnology 38:1408-1414.
+  doi:10.1038/s41587-020-0591-3
+- VelocityKernel, GPCCA terminal states and fate probabilities (CellRank 2):
+  Weiler et al. (2024). CellRank 2. Nature Methods 21:1196-1205.
+  doi:10.1038/s41592-024-02303-9
 
 ## Biology-core checks (2026-10-28)
 

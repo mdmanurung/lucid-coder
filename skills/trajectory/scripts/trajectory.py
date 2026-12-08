@@ -28,6 +28,7 @@ from palettes import categorical_palette  # noqa: E402
 from plots import FEW_POINTS, plot_box  # noqa: E402
 from skillkit import (  # noqa: E402
     check_finite,
+    check_labels,
     check_unique,
     fail,
     make_outdir,
@@ -163,15 +164,18 @@ def load(p, genes):
         fail(ERRORS, "no_neighbors")
     if "X_umap" not in adata.obsm:
         fail(ERRORS, "no_umap")
-    # NaN is refused: trends, PAGA and the diffusion map have no missing value.
+    # NaN is refused: trends, PAGA, the diffusion map and plots have no missing value.
     check_finite(adata.X, "X")
+    check_finite(adata.obsm["X_umap"], "obsm 'X_umap'")
     check_finite(adata.obsp["connectivities"], "obsp 'connectivities'")
     if p["n_dcs"] >= adata.n_obs:
         fail(ERRORS, "too_many_dcs", n_dcs=p["n_dcs"], n_cells=adata.n_obs)
     missing = [g for g in genes if g not in adata.var_names]
     if missing:
         fail(ERRORS, "missing_genes", genes=", ".join(missing))
-    # Step 2: PAGA needs a categorical; an existing category order is kept.
+    # Step 2: PAGA needs a categorical with a label on every cell; an existing
+    # category order is kept.
+    check_labels(adata.obs, [col])
     if not isinstance(adata.obs[col].dtype, pd.CategoricalDtype):
         adata.obs[col] = adata.obs[col].astype(str).astype("category")
     adata.obs[col] = adata.obs[col].cat.remove_unused_categories()

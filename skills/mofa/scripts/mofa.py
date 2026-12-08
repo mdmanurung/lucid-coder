@@ -69,6 +69,7 @@ DEMO = {
 ERRORS = {
     "bad_value": "{arg} must be {rule}, got {value}",
     "bad_view": "--view must be name=path, got {value!r}",
+    "empty_view": "view {view!r} has no samples or no features",
     "duplicate_view": "view {view!r} is given more than once",
     "bad_likelihoods": "--likelihoods must give one of {choices} for each view "
     "(name=likelihood,...); {problem}",
@@ -198,6 +199,8 @@ def read_views(views, liks):
             header = fh.readline().rstrip("\n").split("\t")[1:]
         skillkit.check_unique(header, f"feature names in view {name!r}")
         raw = raw.set_index(raw.columns[0])
+        if raw.empty:
+            fail("empty_view", view=name)
         skillkit.check_unique(raw.index, f"sample IDs in view {name!r}")
         table = raw.apply(pd.to_numeric, errors="coerce")
         n_bad = int((table.isna() & raw.notna()).sum().sum())
@@ -235,11 +238,13 @@ def read_metadata(p, tables):
     samples = sorted(set().union(*(t.index for t in tables.values())))
     # Metadata rows in no view are left out; count them per group for the report.
     left_out = meta.loc[~meta.index.isin(samples), p["group_col"]]
+    left_out = left_out.mask(skillkit.missing_labels(left_out), "(no group)")
     dropped = {str(k): int(v) for k, v in left_out.value_counts().sort_index().items()}
     meta = meta.loc[samples]
     groups = meta[p["group_col"]]
-    if groups.isna().any():
-        fail("missing_group", n=int(groups.isna().sum()), col=p["group_col"])
+    n_missing = int(skillkit.missing_labels(groups).sum())
+    if n_missing:
+        fail("missing_group", n=n_missing, col=p["group_col"])
     levels = sorted(groups.unique())
     if len(levels) < 2:
         fail("too_few_groups", col=p["group_col"], levels=levels)
@@ -249,13 +254,19 @@ def read_metadata(p, tables):
         fail("too_many_factors", factors=p["factors"], n=len(samples))
     if p["donor_col"]:
         donors = meta[p["donor_col"]]
-        if donors.isna().any():
-            fail("missing_donor", n=int(donors.isna().sum()), col=p["donor_col"])
+        n_missing = int(skillkit.missing_labels(donors).sum())
+        if n_missing:
+            fail("missing_donor", n=n_missing, col=p["donor_col"])
         # Tested columns must be donor-level when donors are averaged in step 7.
         if donors.duplicated().any():
             for col in p["assoc_cols"].split(","):
                 if (meta[col].groupby(donors).nunique(dropna=False) > 1).any():
                     fail("varies_within_donor", col=col, donor_col=p["donor_col"])
+    # A numeric covariate is ranked in step 7: Inf would rank as the largest value.
+    for col in p["assoc_cols"].split(","):
+        numeric = pd.to_numeric(meta[col], errors="coerce")
+        if numeric.notna().sum() == meta[col].notna().sum():
+            skillkit.check_finite(numeric, f"metadata column {col!r}", allow_nan=True)
     return meta, levels, dropped
 
 
@@ -517,6 +528,7 @@ def analyse(argv, argv_as_run):
     )
     meta, levels, dropped = read_metadata(p, tables)
     samples = list(meta.index)
+    n_nan = {v: int(t.isna().sum().sum()) for v, t in tables.items()}
 
     outdir = skillkit.make_outdir(p["outdir"])
     (outdir / "data").mkdir()
@@ -583,7 +595,14 @@ def analyse(argv, argv_as_run):
         f"MOFA on {len(samples)} samples and {len(tables)} views "
         f"({', '.join(f'{v} {t.shape[1]}' for v, t in tables.items())} features); "
         f"{p['factors']} factors trained, none dropped; metadata samples in no view "
-        f"(left out): {', '.join(f'{g} {n}' for g, n in dropped.items()) or 'none'}.",
+        f"(left out): {', '.join(f'{g} {n}' for g, n in dropped.items()) or 'none'}"
+        + (
+            "; missing values, modelled as missing: "
+            + ", ".join(f"{v} {n}" for v, n in n_nan.items() if n)
+            if any(n_nan.values())
+            else ""
+        )
+        + ".",
         f"{len(active)} factors explain >= {thr}% of a view: "
         + ("; ".join(f"{f} ({', '.join(v)})" for f, v in explains.items()) or "none")
         + ".",
@@ -613,6 +632,8 @@ def analyse(argv, argv_as_run):
         "device": "cpu",
         "threads": threads,
         "dropped_per_group": dropped,
+        "samples_per_view": {v: len(t) for v, t in tables.items()},
+        "n_missing_per_view": n_nan,
         "n_shared_ids": n_shared,
         "assoc_unit": unit,
         "assoc_n_tests": int(assoc["pvalue"].notna().sum()),

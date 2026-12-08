@@ -4,26 +4,24 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
-Row ID from `docs/clawbio-determinism/parts/C_disease.md:40`.
+Row ID from `docs/clawbio-determinism/parts/C_disease.md:40`, which gives each
+step's source file and line.
 
-| Row | Procedure | Source |
-|---|---|---|
-| C-an-32 | `create_mofa` on a long table of four views (rna, adt, olink, tf) | `repos/ALTRA-manuscript/Analysis/TEA-Seq_analysis/RA_105_MOFA_analysis_cd4naive.ipynb:1504` |
-| C-an-32 | `data_opts$scale_views <- TRUE` | `repos/ALTRA-manuscript/Analysis/TEA-Seq_analysis/RA_105_MOFA_analysis_cd4naive.ipynb:1568` |
-| C-an-32 | `model_opts$num_factors <- 6`, default likelihoods (gaussian) | `repos/ALTRA-manuscript/Analysis/TEA-Seq_analysis/RA_105_MOFA_analysis_cd4naive.ipynb:1671` |
-| C-an-32 | `run_mofa(..., use_basilisk = TRUE)`, default training options (no seed set) | `repos/ALTRA-manuscript/Analysis/TEA-Seq_analysis/RA_105_MOFA_analysis_cd4naive.ipynb:1814` |
-| C-an-32 | `get_factors`, joined to sample metadata | `repos/ALTRA-manuscript/Figures/Figure5/Figure_5BCDE_S11BC.ipynb:377` |
-| C-an-32 | `r2_per_factor` table and `plot_variance_explained(x = "view", y = "factor")` | `repos/ALTRA-manuscript/Figures/Figure5/Figure_5BCDE_S11BC.ipynb:491,542` |
-| C-an-32 | `glm(value ~ status + age)` per factor, BH (here: one covariate per test) | `repos/ALTRA-manuscript/Figures/Figure5/Figure_5BCDE_S11BC.ipynb:643,646` |
-| C-an-32 | `ggboxplot` of Factor1 by status with jitter | `repos/ALTRA-manuscript/Figures/Figure5/Figure_5BCDE_S11BC.ipynb:690` |
-| C-an-32 | `plot_weights(nfeatures = 10, scale = TRUE)` per view | `repos/ALTRA-manuscript/Figures/Figure5/Figure_5BCDE_S11BC.ipynb:800-821` |
+| Row | Procedure |
+|---|---|
+| C-an-32 | `create_mofa` on a long table of four views (rna, adt, olink, tf) |
+| C-an-32 | `data_opts$scale_views <- TRUE` |
+| C-an-32 | `model_opts$num_factors <- 6`, default likelihoods (gaussian) |
+| C-an-32 | `run_mofa(..., use_basilisk = TRUE)`, default training options (no seed set) |
+| C-an-32 | `get_factors`, joined to sample metadata |
+| C-an-32 | `r2_per_factor` table and `plot_variance_explained(x = "view", y = "factor")` |
+| C-an-32 | `glm(value ~ status + age)` per factor, BH (here: one covariate per test) |
+| C-an-32 | `ggboxplot` of Factor1 by status with jitter |
+| C-an-32 | `plot_weights(nfeatures = 10, scale = TRUE)` per view |
 
-Checked against the installed reference skill `mofaflex`
-(`~/.claude/skills/mofaflex/SKILL.md`), the torch successor of mofapy2. It
-seeds training through `TrainingOptions(seed=)`; this skill keeps mofapy2 and
-passes `--seed` to `set_train_options(seed=)` the same way.
+Checked against the public mofaflex documentation, the torch successor of
+mofapy2. It seeds training through `TrainingOptions(seed=)`; this skill keeps
+mofapy2 and passes `--seed` to `set_train_options(seed=)` the same way.
 
 ## ClawBio mechanisms used
 
@@ -59,12 +57,12 @@ view-prefixed (`rna_001`), not a gene-keyed result.
 
 ## Running and testing
 
-From `skills/mofa`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`; it holds
+the `mofa` feature):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with mofapy2,h5py,numpy,pandas,scipy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/mofa/tests
 ```
 
 Tested with mofapy2 0.7.5. Regenerate the demo with
@@ -132,8 +130,14 @@ when they drift.
 
 ## Citations
 
-- Argelaguet et al. (2018). Multi-Omics Factor Analysis. Mol Syst Biol
-  14:e8124.
-- Argelaguet et al. (2020). MOFA+. Genome Biology 21:111.
-- Benjamini, Hochberg (1995). Controlling the false discovery rate. JRSS B
-  57:289-300.
+One per method choice.
+
+- Factor model with per-view likelihoods and variance explained per view:
+  Argelaguet et al. (2018). Multi-Omics Factor Analysis. Mol Syst Biol
+  14:e8124. doi:10.15252/msb.20178124
+- mofapy2 variational inference (`entry_point`, the model this skill trains):
+  Argelaguet et al. (2020). MOFA+. Genome Biology 21:111.
+  doi:10.1186/s13059-020-02015-1
+- BH across the `--assoc-cols` family: Benjamini, Hochberg (1995). Controlling
+  the false discovery rate. JRSS B 57:289-300.
+  doi:10.1111/j.2517-6161.1995.tb02031.x

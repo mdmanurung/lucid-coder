@@ -1,8 +1,8 @@
 """CLI tests for scripts/velocity.py: demo goldens, output contract, fail strings.
 
-Run from skills/velocity with pytest;
-see references/maintainer.md for the uv line. The demo
-run takes about a minute; the dynamical smoke test runs on a 150-cell subset.
+Run with pytest in the pixi env; see references/maintainer.md for the command.
+The demo run takes about a minute; the dynamical smoke test runs on a 150-cell
+subset.
 """
 
 import json
@@ -169,7 +169,14 @@ def test_commands_sh_reproduces_run(demo_out, tmp_path):
     argv[argv.index("--outdir") + 1] = str(tmp_path / "again")
     completed = subprocess.run(argv, capture_output=True, text=True, check=False)
     assert completed.returncode == 0, completed.stderr
-    for table in sorted((demo_out / "tables").iterdir()):
+    tables = sorted((demo_out / "tables").iterdir())
+    assert [t.name for t in tables] == [
+        "fate_by_group.tsv",
+        "fate_probabilities.tsv",
+        "velocity_genes.tsv",
+        "velocity_pseudotime.tsv",
+    ]
+    for table in tables:
         assert (tmp_path / "again" / "tables" / table.name).read_bytes() == (
             table.read_bytes()
         ), table.name

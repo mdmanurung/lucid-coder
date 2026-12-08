@@ -64,26 +64,19 @@ of `templates/`; a test fails when they drift.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-- A-an-11, PAGA on annotation groups then PAGA-initialised UMAP:
-  `repos_new/spatial_skin_atlas/processing_scripts/3_subcluster_coarse.py:44-51`.
+- A-an-11, PAGA on annotation groups then PAGA-initialised UMAP.
 - A-an-31 and A-pl-18, PAGA with a hard-coded `THRESHOLD=0.1`,
-  `edge_width_scale=2, max_edge_width=2`:
-  `repos_new/skin_fibroblast_atlas/figures/fig5_sfig7_wounds.ipynb:1347,1430,1456`.
-- C-an-35 and C-pl-21, `sc.tl.paga(groups='leiden')`, `sc.pl.paga(plot=False)`:
-  `repos/multiple-myeloma/analyses-rna/03-subset-analyses/01-plasma_cells/01-py-paga_analysis.ipynb:134-145`.
-- B-an-26, seeded diffusion map (`set.seed(123)`, `destiny::DiffusionMap`):
-  `repos/IHA-Figure/Extended_Figure4/02_IMM_Age_Metric/01_Calculate_Scores.ipynb:60,473`.
-- B-pl-20, distribution of pseudotime per group (ridges there, a box plot here):
-  `repos/IHA-Figure/Extended_Figure9/04_FigD.ipynb:503`.
+  `edge_width_scale=2, max_edge_width=2`.
+- C-an-35 and C-pl-21, `sc.tl.paga(groups='leiden')`, `sc.pl.paga(plot=False)`.
+- B-an-26, seeded diffusion map (`set.seed(123)`, `destiny::DiffusionMap`).
+- B-pl-20, distribution of pseudotime per group (ridges there, a box plot here).
 - B-pl-23, trend along pseudotime (LOESS with `se = FALSE` there; binned means
-  with a stated 95% CI here): `repos/IHA-Figure/Extended_Figure9/07_FigG.ipynb:120`.
+  with a stated 95% CI here).
 
-Checked against the installed reference skill `cellrank`
-(`~/.claude/skills/cellrank/references/kernel-pseudotime.md:49-83`): the root
+Checked against the public CellRank documentation (pseudotime kernel): the root
 goes in `adata.uns["iroot"]` before `sc.tl.dpt`, as here. cellrank picks the
 root from a diffusion-component extremum; `--root-rule diffusion-extreme`
 does the same, with the side set by the root group's median so that the
@@ -128,18 +121,23 @@ user asks for it.
 
 ## Running and testing
 
-From `skills/trajectory`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with scanpy,igraph,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/trajectory/tests
 ```
 
-The PyPI name is `igraph`; `sc.tl.paga` imports it.
+`sc.tl.paga` imports igraph (`python-igraph` in `pixi.toml`).
 
 ## Citations
 
-- Wolf et al. (2019). PAGA. Genome Biology 20:59.
-- Haghverdi et al. (2016). Diffusion pseudotime. Nature Methods 13:845-848.
-- Wolf, Angerer, Theis (2018). Scanpy. Genome Biology 19:15.
+One per method choice.
+
+- PAGA graph on the groups (`sc.tl.paga`): Wolf et al. (2019). PAGA. Genome
+  Biology 20:59. doi:10.1186/s13059-019-1663-x
+- Diffusion map and DPT from a root cell (`sc.tl.diffmap`, `sc.tl.dpt`):
+  Haghverdi et al. (2016). Diffusion pseudotime robustly reconstructs lineage
+  branching. Nature Methods 13:845-848. doi:10.1038/nmeth.3971
+- Neighbour graph and the scanpy implementations: Wolf, Angerer, Theis (2018).
+  Scanpy. Genome Biology 19:15. doi:10.1186/s13059-017-1382-0
