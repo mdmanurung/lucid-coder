@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline strict output-tree comparator; not an execution or approval service."""
+
 from __future__ import annotations
 
 import argparse
@@ -33,8 +34,23 @@ def digest_file(path: Path) -> tuple[int, str]:
             size += len(chunk)
         after = os.fstat(stream.fileno())
     current = path.lstat()
-    identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_mode, s.st_nlink)
-    if identity(before) != identity(after) or identity(after) != identity(current) or size != before.st_size:
+
+    def identity(s):
+        return (
+            s.st_dev,
+            s.st_ino,
+            s.st_size,
+            s.st_mtime_ns,
+            s.st_ctime_ns,
+            s.st_mode,
+            s.st_nlink,
+        )
+
+    if (
+        identity(before) != identity(after)
+        or identity(after) != identity(current)
+        or size != before.st_size
+    ):
         raise ComparisonError(f"file changed during hashing: {path.name}")
     return size, digest.hexdigest()
 
@@ -45,28 +61,48 @@ def manifest(root: Path, *, allow_empty: bool = False) -> dict:
     if root.is_symlink() or not root.is_dir():
         raise ComparisonError("root must be an existing non-symlink directory")
     entries: list[dict] = []
-    for directory, directories, files in os.walk(root, followlinks=False, onerror=lambda e: (_ for _ in ()).throw(e)):
+    for directory, directories, files in os.walk(
+        root, followlinks=False, onerror=lambda e: (_ for _ in ()).throw(e)
+    ):
         directory = Path(directory)
         for name in sorted(directories + files):
             path = directory / name
             relative = path.relative_to(root).as_posix()
             mode = path.lstat().st_mode
             if stat.S_ISDIR(mode):
-                entries.append({"path": relative, "type": "directory", "mode": stat.S_IMODE(mode)})
+                entries.append(
+                    {"path": relative, "type": "directory", "mode": stat.S_IMODE(mode)}
+                )
             elif stat.S_ISREG(mode):
                 size, digest = digest_file(path)
-                entries.append({"path": relative, "type": "file", "mode": stat.S_IMODE(mode), "size": size, "sha256": digest})
+                entries.append(
+                    {
+                        "path": relative,
+                        "type": "file",
+                        "mode": stat.S_IMODE(mode),
+                        "size": size,
+                        "sha256": digest,
+                    }
+                )
             else:
                 raise ComparisonError(f"symlink or special entry rejected: {relative}")
     entries.sort(key=lambda e: e["path"])
     if not allow_empty and not any(e["type"] == "file" for e in entries):
         raise ComparisonError("no output files; coverage cannot be established")
-    return {"version": 2, "root_mode": stat.S_IMODE(root.lstat().st_mode), "entries": entries}
+    return {
+        "version": 2,
+        "root_mode": stat.S_IMODE(root.lstat().st_mode),
+        "entries": entries,
+    }
 
 
 def manifest_digest(value: dict) -> str:
     """Stable manifest hash; this does not canonicalize actual output bytes."""
-    return hashlib.sha256(json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return hashlib.sha256(
+        json.dumps(
+            value, ensure_ascii=True, sort_keys=True, separators=(",", ":")
+        ).encode()
+    ).hexdigest()
 
 
 def equal_bytes(left: Path, right: Path) -> bool:
@@ -87,7 +123,11 @@ def compare(left: Path, right: Path, *, allow_empty: bool = False) -> dict:
     left, right = left.resolve(strict=True), right.resolve(strict=True)
     if left == right or left in right.parents or right in left.parents:
         raise ComparisonError("comparison roots must be distinct and non-nested")
-    baseline, candidate = manifest(left, allow_empty=allow_empty), manifest(right, allow_empty=allow_empty)
+    baseline, candidate = (
+        manifest(left, allow_empty=allow_empty),
+        manifest(right, allow_empty=allow_empty),
+    )
+
     # Reject shared inodes even when the shared file has a different name.
     # This is not a hostile-race defense; roots must remain isolated by caller.
     def file_inodes(root: Path, tree: dict) -> set[tuple[int, int]]:
@@ -104,7 +144,10 @@ def compare(left: Path, right: Path, *, allow_empty: bool = False) -> dict:
     b = {entry["path"]: entry for entry in candidate["entries"]}
     missing = sorted(a.keys() - b.keys())
     added = sorted(b.keys() - a.keys())
-    changed, equal_files = (["."] if baseline["root_mode"] != candidate["root_mode"] else []), 0
+    changed, equal_files = (
+        (["."] if baseline["root_mode"] != candidate["root_mode"] else []),
+        0,
+    )
     for name in sorted(a.keys() & b.keys()):
         if a[name] != b[name]:
             changed.append(name)
@@ -116,7 +159,9 @@ def compare(left: Path, right: Path, *, allow_empty: bool = False) -> dict:
                 equal_files += 1
             else:
                 changed.append(name)
-    if baseline != manifest(left, allow_empty=allow_empty) or candidate != manifest(right, allow_empty=allow_empty):
+    if baseline != manifest(left, allow_empty=allow_empty) or candidate != manifest(
+        right, allow_empty=allow_empty
+    ):
         raise ComparisonError("tree changed during comparison")
     return {
         "version": 2,
@@ -142,7 +187,11 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("candidate", type=Path)
     args = parser.parse_args(argv)
     try:
-        result = manifest(args.root) if args.action == "capture" else compare(args.baseline, args.candidate)
+        result = (
+            manifest(args.root)
+            if args.action == "capture"
+            else compare(args.baseline, args.candidate)
+        )
     except (OSError, ComparisonError) as error:
         print(json.dumps({"status": "blocked", "reason": str(error)}))
         return 2

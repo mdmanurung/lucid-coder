@@ -1,10 +1,11 @@
-"""Ported from the v3 bundle tests/test_reference.py (TreeTests; PolicyTests stay with policy.py in WP5); run with pytest from the repo root."""
-from pathlib import Path
+"""Ported from the v3 bundle tests/test_reference.py (TreeTests; PolicyTests stay with policy.py in WP5); run with pytest from the repo root."""  # noqa: E501
+
 import gzip
 import os
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -26,7 +27,9 @@ class TreeTests(unittest.TestCase):
         out = compare(self.a, self.b)
         self.assertEqual(out["status"], "equal")
         self.assertEqual(out["identical_files"], 1)
-        self.assertEqual(out["baseline_manifest_sha256"], out["candidate_manifest_sha256"])
+        self.assertEqual(
+            out["baseline_manifest_sha256"], out["candidate_manifest_sha256"]
+        )
 
     def test_same_size_different_bytes(self):
         (self.b / "data.tsv").write_bytes(b"donor\tvalue\nA\t2\n")
@@ -84,15 +87,20 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(compare(self.a, self.b)["changed_paths"], ["data.gz"])
 
     def test_manifest_stable_order(self):
-        self.assertEqual(manifest_digest(manifest(self.a)), manifest_digest(manifest(self.b)))
+        self.assertEqual(
+            manifest_digest(manifest(self.a)), manifest_digest(manifest(self.b))
+        )
 
     def test_detect_mutation_after_first_snapshot(self):
         import equivalence
+
         real = equivalence.equal_bytes
+
         def mutate(a, b):
             result = real(a, b)
             b.write_bytes(b"changed")
             return result
+
         with patch.object(equivalence, "equal_bytes", side_effect=mutate):
             with self.assertRaises(ComparisonError):
                 compare(self.a, self.b)

@@ -19,9 +19,9 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "scripts" / "rewrite.py"
 sys.path.insert(0, str(SKILL_DIR / "scripts"))
-import rewrite
-from contracts import canonical_digest
-from fixture_runner import files
+import rewrite  # noqa: E402
+from contracts import canonical_digest  # noqa: E402
+from fixture_runner import files  # noqa: E402
 
 ORIGINAL = """from pathlib import Path
 rows = Path("inputs/counts.tsv").read_text().splitlines()
@@ -384,8 +384,9 @@ class Bypasses(RewriteCli):
             with self.subTest(name):
                 spec = self.edit_run(
                     f"run-{name}.json",
+                    # edit_run calls the lambda at once, inside this iteration.
                     lambda s: s["checks"].update(
-                        {"independent-truth": [sys.executable, path]}
+                        {"independent-truth": [sys.executable, path]}  # noqa: B023
                     ),
                 )
                 code, out = self.try_stage(run_file=spec)

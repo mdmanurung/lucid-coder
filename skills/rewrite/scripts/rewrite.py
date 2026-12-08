@@ -542,8 +542,14 @@ def main(argv=None):
     p = sub.add_parser("discard", help="delete the stage dir; checkout untouched")
     p.add_argument("--stage-dir", required=True)
     args = parser.parse_args(argv)
-    action = {"digest": digest, "assess": assess, "stage": stage, "verify": verify}
-    action.update(apply=apply, discard=discard)
+    action = {
+        "digest": digest,
+        "assess": assess,
+        "stage": stage,
+        "verify": verify,
+        "apply": apply,
+        "discard": discard,
+    }
     return action[args.action](args)
 
 

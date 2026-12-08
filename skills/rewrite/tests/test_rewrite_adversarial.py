@@ -8,11 +8,10 @@ Each case drives the real fixture runner on a trusted toy script.
 import copy
 import inspect
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from contracts import canonical_digest, request_errors
@@ -139,7 +138,7 @@ class AdversarialFixtures(unittest.TestCase):
         # candidates first and deletes each run root, so it finds nothing.
         body = (
             "from pathlib import Path\nimport shutil, sys\n"
-            'found = [*Path("..").glob("*/outputs"), *Path("../..").glob("*/run/outputs")]\n'
+            'found = [*Path("..").glob("*/outputs"), *Path("../..").glob("*/run/outputs")]\n'  # noqa: E501
             'found = [p for p in found if p.resolve() != Path("outputs").resolve()]\n'
             "if not found: sys.exit(1)\n"
             'shutil.copytree(found[0], "outputs")\n'
