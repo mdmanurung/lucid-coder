@@ -27,6 +27,7 @@ from skillkit import (
     check_gene_ids,
     check_labels,
     check_replication,
+    check_rules,
     check_unique,
     fail,
     make_outdir,
@@ -166,9 +167,7 @@ def check_values(p):
         rules.append(
             ("--min-cells", p["min_cells"], p["min_cells"] >= 1, "an integer >= 1")
         )
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     if not re.fullmatch(rf"~\s*{TERM}(\s*\+\s*{TERM})*\s*", p["formula"]):
         fail(ERRORS, "bad_formula", value=p["formula"])
     terms = re.findall(NAME, p["formula"])

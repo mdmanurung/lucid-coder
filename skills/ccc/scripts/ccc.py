@@ -26,10 +26,11 @@ from skillkit import (
     check_finite,
     check_gene_ids,
     check_labels,
+    check_rules,
     check_unique,
     fail,
+    group_categories,
     make_outdir,
-    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -154,9 +155,7 @@ def parse_args(argv):
         ("--n-top", p["n_top"], p["n_top"] >= 1, "an integer >= 1"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     return p
 
 
@@ -235,11 +234,8 @@ def load(p):
 
     # Categorical order is the group order of every table and figure.
     col = p["groupby"]
-    groups = adata.obs[col]
-    if not isinstance(groups.dtype, pd.CategoricalDtype):
-        # Missing labels stay missing, not a group "nan"; numbers sort as text.
-        labels = groups.astype(str).mask(missing_labels(groups))
-        groups = pd.Categorical(labels, categories=sorted(set(labels.dropna())))
+    # Missing labels stay missing, not a group "nan"; numbers sort as text.
+    groups = group_categories(adata.obs[col])
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     categories = list(adata.obs[col].cat.categories)
     if len(categories) < 2:

@@ -23,6 +23,7 @@ from scipy import stats
 from skillkit import (
     check_compatible,
     check_gene_ids,
+    check_rules,
     fail,
     make_outdir,
     parse_required,
@@ -149,9 +150,7 @@ def check_values(p):
             "an integer >= 2",
         ),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     if p["fit_subset"] == "random" and p["fit_n"] is None:
         fail(ERRORS, "fit_n_needed")
     if p["fit_subset"] != "random" and p["fit_n"] is not None:

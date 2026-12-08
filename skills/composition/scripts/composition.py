@@ -27,7 +27,9 @@ from skillkit import (
     check_design_rank,
     check_finite,
     check_labels,
+    check_levels,
     check_replication,
+    check_rules,
     check_unique,
     fail,
     make_outdir,
@@ -147,9 +149,7 @@ def check_values(p):
         ("--padj-max", p["padj_max"], 0 < p["padj_max"] <= 1, "in (0, 1]"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     if not re.fullmatch(rf"~\s*{TERM}(\s*\+\s*{TERM})*\s*", p["formula"]):
         fail(ERRORS, "bad_formula", value=p["formula"])
     # Every term, fixed or random, is a column; the "1" of (1|x) is not matched.
@@ -397,10 +397,7 @@ def analyse(argv, full_argv):
         meta.reset_index(), "sample", p["donor_col"], terms
     )
     # A text term with one level has no contrast; dream would stop in R.
-    for col in terms:
-        levels = meta[col].unique()
-        if not pd.api.types.is_numeric_dtype(meta[col]) and len(levels) < 2:
-            fail(ERRORS, "one_level", col=col, level=levels[0])
+    check_levels(ERRORS, meta, terms)
 
     # Step 3: drop labels with fewer than --min-count cells over all samples.
     totals = counts.sum()

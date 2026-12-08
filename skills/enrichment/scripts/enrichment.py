@@ -181,9 +181,7 @@ def check_values(p):
             ("--padj-max", p["padj_max"], 0 < p["padj_max"] <= 1, "in (0, 1]"),
             ("--lfc-min", p["lfc_min"], p["lfc_min"] >= 0, ">= 0"),
         ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail("bad_value", arg=arg, rule=rule, value=value)
+    skillkit.check_rules(ERRORS, rules)
     contrasts = {}
     for item in p["de"]:
         name, sep, path = item.partition("=")

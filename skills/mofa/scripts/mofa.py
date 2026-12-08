@@ -139,9 +139,7 @@ def check_values(p):
         ("--n-top-features", p["n_top_features"], p["n_top_features"] >= 1, ">= 1"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail("bad_value", arg=arg, rule=rule, value=value)
+    skillkit.check_rules(ERRORS, rules)
     cols = [c.strip() for c in p["assoc_cols"].split(",")]
     if not all(cols) or "sample" in cols or len(set(cols)) != len(cols):
         fail("bad_assoc_cols", value=p["assoc_cols"])

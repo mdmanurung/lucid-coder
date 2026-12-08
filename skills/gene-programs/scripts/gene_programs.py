@@ -27,10 +27,11 @@ from plots import FEW_POINTS, plot_box, plot_heatmap
 from skillkit import (
     check_finite,
     check_gene_ids,
+    check_rules,
     check_unique,
     fail,
+    group_categories,
     make_outdir,
-    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -184,9 +185,7 @@ def parse_args(argv):
         ("--n-top-genes", p["n_top_genes"], p["n_top_genes"] >= 1, "an integer >= 1"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     return p
 
 
@@ -223,10 +222,7 @@ def load(p):
 
     # Categorical order is the group order of every table and figure. A missing
     # label is no group, as NaN in a categorical column; it is counted.
-    groups = adata.obs[col]
-    if not isinstance(groups.dtype, pd.CategoricalDtype):
-        labelled = groups[~missing_labels(groups)].astype(str)
-        groups = pd.Categorical(groups.astype(str), categories=sorted(set(labelled)))
+    groups = group_categories(adata.obs[col])
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     n_groups = len(adata.obs[col].cat.categories)
     if n_groups < 2:

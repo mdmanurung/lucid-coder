@@ -26,7 +26,9 @@ from skillkit import (
     check_design_rank,
     check_finite,
     check_labels,
+    check_levels,
     check_replication,
+    check_rules,
     check_unique,
     fail,
     make_outdir,
@@ -158,9 +160,7 @@ def check_values(p):
         ),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
 
 
 def read_input(p):
@@ -201,10 +201,7 @@ def read_input(p):
     check_design_rank(per_sample_meta, covariates)
     n_donors, _ = check_replication(adata.obs, sample, p["donor_col"], covariates)
     # A text term with one level has no contrast; pertpy would fit every nhood first.
-    for col in covariates:
-        levels = per_sample_meta[col].unique()
-        if not pd.api.types.is_numeric_dtype(per_sample_meta[col]) and len(levels) < 2:
-            fail(ERRORS, "one_level", col=col, level=levels[0])
+    check_levels(ERRORS, per_sample_meta, covariates)
     if p["n_neighbors"] >= adata.n_obs:
         rule = f"< the {adata.n_obs} cells"
         fail(

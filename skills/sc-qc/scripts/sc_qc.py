@@ -22,6 +22,7 @@ from plots import grey_to_red
 from skillkit import (
     check_finite,
     check_labels,
+    check_rules,
     check_unique,
     fail,
     make_outdir,
@@ -186,9 +187,7 @@ def check_values(p):
     except ValueError:
         ok = False
     rules.append(("--doublet-threshold", threshold, ok, "'auto' or a number in (0, 1)"))
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
 
 
 def load(p):

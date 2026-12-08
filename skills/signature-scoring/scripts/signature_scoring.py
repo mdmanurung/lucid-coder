@@ -30,6 +30,7 @@ from plots import FEW_POINTS, grey_to_red, plot_box, wrap_label  # noqa: E402
 from skillkit import (  # noqa: E402
     check_finite,
     check_labels,
+    check_rules,
     check_unique,
     fail,
     flag,
@@ -138,9 +139,7 @@ def parse_args(argv):
         ("--n-random", p["n_random"], p["n_random"] >= 1, "an integer >= 1"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ] + [(flag(k), p[k], p[k] >= 1, "an integer >= 1") for k in used]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     return p
 
 

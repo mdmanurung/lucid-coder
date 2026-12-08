@@ -182,9 +182,7 @@ def check_values(p):
             ("--n-cells-per-donor", n, ok, "'all' or an integer >= 1"),
             ("--min-frac", p["min_frac"], 0 <= p["min_frac"] < 1, "in [0, 1)"),
         ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail("bad_value", arg=arg, rule=rule, value=value)
+    skillkit.check_rules(ERRORS, rules)
 
     # Names followed by "(" are functions (log, poly), not columns.
     names = re.findall(r"([A-Za-z_.][\w.]*)(\s*\()?", p["formula"])

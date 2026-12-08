@@ -22,6 +22,7 @@ from palettes import TOL_RAINBOW_INDEX, categorical_palette
 from plots import plot_composition, plot_embedding
 from skillkit import (
     check_finite,
+    check_rules,
     check_unique,
     fail,
     make_outdir,
@@ -181,9 +182,7 @@ def check_values(p):
         ("--resolution", p["resolution"], p["resolution"] > 0, "> 0"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     if p["integration"] == "harmony" and p["batch_key"] == NO_BATCH:
         fail(ERRORS, "harmony_needs_batch")
 

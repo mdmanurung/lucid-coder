@@ -97,9 +97,7 @@ def check_values(p):
         ("--n-plot", p["n_plot"], p["n_plot"] >= 1, "an integer >= 1"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail("bad_value", arg=arg, rule=rule, value=value)
+    skillkit.check_rules(ERRORS, rules)
     needs = {
         "wilcoxon": ["group_col", "levels"],
         "paired-wilcoxon": ["group_col", "levels", "pair_col"],

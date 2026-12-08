@@ -29,6 +29,14 @@ def fail(errors, key, **fields):
     raise SkillError(errors[key].format(**fields))
 
 
+def check_rules(errors, rules):
+    """Stop on the first (flag, value, ok, rule) whose `ok` is False, in list order,
+    with the skill's `bad_value` message."""
+    for arg, value, ok, rule in rules:
+        if not ok:
+            fail(errors, "bad_value", arg=arg, rule=rule, value=value)
+
+
 def flag(key):
     return f"--{key.replace('_', '-')}"
 
@@ -47,6 +55,20 @@ MISSING_TEXT = {"", "nan", "<na>"}
 def missing_labels(values):
     """True where a label is missing: NaN, None, pd.NA, blank, or their text form."""
     return values.isna() | values.astype(str).str.strip().str.lower().isin(MISSING_TEXT)
+
+
+def group_categories(groups):
+    """Group labels as a categorical; an existing categorical keeps its order.
+
+    Other labels become text in sorted order (numbers sort as text), and a missing
+    label (missing_labels) stays missing: that cell is in no group.
+    """
+    import pandas as pd
+
+    if isinstance(groups.dtype, pd.CategoricalDtype):
+        return groups
+    labels = groups.astype(str).mask(missing_labels(groups))
+    return pd.Categorical(labels, categories=sorted(set(labels.dropna())))
 
 
 def parse_required(parser, required, demo, argv, optional=(), demo_extra=("outdir",)):
@@ -269,6 +291,17 @@ def check_labels(frame, columns):
                 f"column {col!r} has {n_missing} missing label(s); fill or remove "
                 "those rows before running"
             )
+
+
+def check_levels(errors, frame, columns):
+    """Stop on the first text column with one level, with the skill's `one_level`
+    message: such a term has no contrast. Numeric columns are not checked."""
+    import pandas as pd
+
+    for col in columns:
+        levels = frame[col].unique()
+        if not pd.api.types.is_numeric_dtype(frame[col]) and len(levels) < 2:
+            fail(errors, "one_level", col=col, level=levels[0])
 
 
 def check_design_rank(meta, terms):
@@ -494,13 +527,19 @@ def run(name, analyse, argv=None):
 
 
 if __name__ == "__main__":
-    import tempfile
-
     errors = {"bad": "bad value {value}"}
     try:
         fail(errors, "bad", value=3)
     except SkillError as exc:
         assert str(exc) == "bad value 3"
+    errors = {"bad_value": "{arg} must be {rule}, got {value}"}
+    rules = [("--a", 1, True, "> 0"), ("--b", -1, False, "> 0"), ("--c", 0, False, "")]
+    try:
+        check_rules(errors, rules)
+    except SkillError as exc:
+        assert str(exc) == "--b must be > 0, got -1"
+    else:
+        raise SystemExit("check_rules accepted a broken rule")
     parser = argparse.ArgumentParser()
     parser.add_argument("--alpha", type=float)
     try:
@@ -600,6 +639,15 @@ if __name__ == "__main__":
         True,
         True,
     ]
+    groups = group_categories(pd.Series(["b", "nan", 10, None, "a"], dtype=object))
+    assert list(groups.categories) == ["10", "a", "b"]
+    assert list(groups.codes) == [2, -1, 0, -1, 1]
+    try:
+        check_levels({"one_level": "{col} has {level}"}, meta.iloc[:2], ["cond"])
+    except SkillError as exc:
+        assert str(exc) == "cond has a"
+    else:
+        raise SystemExit("check_levels accepted a one-level term")
     assert printable("a\nb\tc") == "a b c"
     assert check_compatible({"a": ["X", "Y"], "b": ["Y", "Z"]}, "gene ids") == 1
     assert check_compatible({"rna": ["s1", "s2"], "atac": ["s2"]}, "sample ids") == 1

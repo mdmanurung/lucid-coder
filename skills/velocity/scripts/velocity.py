@@ -39,6 +39,7 @@ from skillkit import (  # noqa: E402
     check_finite,
     check_gene_ids,
     check_labels,
+    check_rules,
     check_unique,
     fail,
     make_outdir,
@@ -190,9 +191,7 @@ def check_values(p):
         ("--n-neighbors", p["n_neighbors"], p["n_neighbors"] >= 2, "an integer >= 2"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     auto = p["terminal_states"] == "auto"
     if auto and p["n_states"] is None:
         fail(ERRORS, "auto_needs_n_states")

@@ -157,9 +157,7 @@ def check_values(p):
             f"a number for --time-type {p['time_type']}",
         ),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail("bad_value", arg=arg, rule=rule, value=value)
+    skillkit.check_rules(ERRORS, rules)
     spline = p["time_type"] == "spline"
     if spline and p["knots"] is None:
         fail("knots_needed")

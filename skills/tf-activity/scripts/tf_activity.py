@@ -29,8 +29,10 @@ from plots import plot_heatmap
 from skillkit import (
     check_finite,
     check_labels,
+    check_rules,
     check_unique,
     fail,
+    group_categories,
     make_outdir,
     parse_required,
     run,
@@ -159,9 +161,7 @@ def parse_args(argv):
     ]
     if mode == "cells":
         rules.append(("--limit", p["limit"], p["limit"] > 0, "> 0"))
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     return p
 
 
@@ -219,10 +219,7 @@ def load_cells(p):
         fail(ERRORS, "not_lognorm", why=why)
     # A cell with no group would become a group "nan" or fall out of the rest.
     check_labels(adata.obs, [col])
-    groups = adata.obs[col]
-    if not isinstance(groups.dtype, pd.CategoricalDtype):
-        labels = groups.astype(str)
-        groups = pd.Categorical(labels, categories=sorted(set(labels)))
+    groups = group_categories(adata.obs[col])
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     sizes = adata.obs[col].value_counts(sort=False)
     if len(sizes) < 2:

@@ -21,10 +21,11 @@ from plots import plot_dotplot, plot_heatmap
 from skillkit import (
     check_finite,
     check_gene_ids,
+    check_rules,
     check_unique,
     fail,
+    group_categories,
     make_outdir,
-    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -129,9 +130,7 @@ def parse_args(argv):
         ("--limit", p["limit"], p["limit"] > 0, "> 0"),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     return p
 
 
@@ -171,10 +170,7 @@ def load(p):
 
     # Categorical order is the group order of every table and figure. A missing
     # label is no group: that cell sits only in the rest sets, and is counted.
-    groups = adata.obs[col]
-    if not isinstance(groups.dtype, pd.CategoricalDtype):
-        labelled = groups[~missing_labels(groups)].astype(str)
-        groups = pd.Categorical(groups.astype(str), categories=sorted(set(labelled)))
+    groups = group_categories(adata.obs[col])
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     sizes = adata.obs[col].value_counts(sort=False)
     if len(sizes) < 2:

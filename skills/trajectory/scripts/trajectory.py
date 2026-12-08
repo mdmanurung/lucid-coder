@@ -29,6 +29,7 @@ from plots import FEW_POINTS, plot_box  # noqa: E402
 from skillkit import (  # noqa: E402
     check_finite,
     check_labels,
+    check_rules,
     check_unique,
     fail,
     make_outdir,
@@ -133,9 +134,7 @@ def check_values(p):
         ),
         ("--seed", p["seed"], p["seed"] >= 0, "an integer >= 0"),
     ]
-    for arg, value, ok, rule in rules:
-        if not ok:
-            fail(ERRORS, "bad_value", arg=arg, rule=rule, value=value)
+    check_rules(ERRORS, rules)
     # A path to a file holds one gene per line; otherwise a comma list.
     genes_path = Path(p["genes"])
     raw = (
