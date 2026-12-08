@@ -41,6 +41,13 @@ for contrast, shift in [("T", SHIFT), ("Mono", 0.0)]:
             "padj": padj,
         }
     )
+    # Design promises, checked on the table written.
+    planted = genes[: 2 * N_PLANTED]
+    assert de["gene_symbol"].is_unique and len(de) == N_GENES
+    assert de["padj"].isna().sum() == 20
+    assert not de.loc[de["padj"].isna(), "gene_symbol"].isin(planted).any()
+    up, down = stat[:N_PLANTED].mean(), stat[N_PLANTED : 2 * N_PLANTED].mean()
+    assert (up > 2 and down < -2) if shift else (abs(up) < 1 and abs(down) < 1)
     de.sort_values(["padj", "gene_symbol"], na_position="last").to_csv(
         OUT / f"demo_{contrast}.tsv", sep="\t", index=False, float_format="%.6g"
     )
@@ -53,6 +60,9 @@ sets = {
 }
 for i, size in enumerate([20, 25, 30, 35, 40, 50, 60], start=1):
     sets[f"SET_NULL{i}"] = rng.choice(null_genes, size, replace=False)
+# SET_TINY sits under the demo --min-size 10; every other set is tested.
+sizes = {name: len(g) for name, g in sets.items()}
+assert sizes.pop("SET_TINY") < 10 <= min(sizes.values())
 (OUT / "demo.gmt").write_text(
     "".join(f"{name}\tdemo\t" + "\t".join(sorted(g)) + "\n" for name, g in sets.items())
 )

@@ -425,6 +425,9 @@ def test_non_finite_refused(tmp_path, base, column, bad):
 
 
 def test_non_finite_nan_is_missing(tmp_path):
-    _, de = with_cell(tmp_path, "padj", "NaN")
+    path, de = with_cell(tmp_path, "padj", "NaN")
     completed = run_with(tmp_path, ORA, de=de)
     assert completed.returncode == 0, completed.stderr
+    result = json.loads((tmp_path / "out" / "result.json").read_text())
+    n_na = int(pd.read_csv(path, sep="\t")["padj"].isna().sum())
+    assert result["dropped_per_group"]["T"] == n_na

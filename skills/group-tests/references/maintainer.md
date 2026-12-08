@@ -63,26 +63,25 @@ test fails when they drift.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
-Row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs point at the entries in `docs/clawbio-determinism/parts/*.md`, which
+name each source script.
 
-| Row | Procedure | Source |
-|---|---|---|
-| B-an-16 | Wilcoxon on CLR frequencies per cell type, BH; median difference | `repos/IHA-Figure/Extended_Figure4/02_IMM_Age_Metric/01_Calculate_Scores.ipynb:143` |
-| B-an-17 | Paired Wilcoxon by subject; raw p on plots | `repos/IHA-Figure/Extended_Figure9/01_FigA.ipynb:153` |
-| B-an-19 | Fisher combination of BH p across cohorts (flagged smell; not done here) | `repos/IHA-Figure/Figure3/01_FigA.ipynb:121,134` |
-| B-an-25 | Spearman of score against age per dataset and cell type | `repos/IHA-Figure/Figure2/07_FigI.ipynb:220` |
-| C-an-20 | Paired / unpaired exact Wilcoxon, complete pairs only, FDR | `repos/multiple-myeloma/analyses-rna/04-pseudobulk/l3-pseudobulk/03-run-timepoint_freq_analysis.ipynb:58-87,110,125` |
-| C-an-46 | Pearson and Spearman `cor.test` | `repos/IFN_manuscript/Figures/Supplementary/IFN_Sup5.ipynb:625-626,763-764` |
-| C-an-47 | Wilcoxon of scores, paired pre/post | `repos/IFN_manuscript/Figures/Main/IFN_Fig4.ipynb:477,499,660,838` |
-| C-an-48 | `p.adjust(method='fdr')`, q-value columns | `repos/multiple-myeloma/analyses-rna/04-pseudobulk/l3-pseudobulk/13-plots-deseq2-volcano_fixed.ipynb:79-80` |
-| C-an-49 | Linear fit between two responses (here only as the drawn line) | `repos/IFN_manuscript/Figures/Main/IFN_Fig2.ipynb:1157-1160` |
-| A-an-36 | `scipy.stats.mannwhitneyu(..., alternative="two-sided")` per gene on donor values | `repos_new/spatial_skin_atlas/figs/eFig8_tzone/e6f_e6g_ccl17boxplots.ipynb:318-335` |
-| B-pl-12 | Box without outliers under jitter width 0.2 | `repos/IHA-Figure/Extended_Figure9/01_FigA.ipynb:150-153` |
-| C-pl-05 | `geom_boxplot(outlier.shape=NA) + geom_jitter(position_jitter(0.2))` | `repos/ALTRA-manuscript/Figures/Figure1/Figure_1CD_S2DEF.ipynb:174-175` |
-| C-pl-06 | Box with paired stats annotation (here padj in the caption) | `repos/IFN_manuscript/Figures/Main/IFN_Fig4.ipynb:660,838` |
-| C-pl-09 | Scatter with `geom_smooth(method='lm')` | `repos/IFN_manuscript/Figures/Main/IFN_Fig5.ipynb:1011-1016` |
+| Row | Procedure |
+|---|---|
+| B-an-16 | Wilcoxon on CLR frequencies per cell type, BH; median difference |
+| B-an-17 | Paired Wilcoxon by subject; raw p on plots |
+| B-an-19 | Fisher combination of BH p across cohorts (flagged smell; not done here) |
+| B-an-25 | Spearman of score against age per dataset and cell type |
+| C-an-20 | Paired / unpaired exact Wilcoxon, complete pairs only, FDR |
+| C-an-46 | Pearson and Spearman `cor.test` |
+| C-an-47 | Wilcoxon of scores, paired pre/post |
+| C-an-48 | `p.adjust(method='fdr')`, q-value columns |
+| C-an-49 | Linear fit between two responses (here only as the drawn line) |
+| A-an-36 | `scipy.stats.mannwhitneyu(..., alternative="two-sided")` per gene on donor values |
+| B-pl-12 | Box without outliers under jitter width 0.2 |
+| C-pl-05 | `geom_boxplot(outlier.shape=NA) + geom_jitter(position_jitter(0.2))` |
+| C-pl-06 | Box with paired stats annotation (here padj in the caption) |
+| C-pl-09 | Scatter with `geom_smooth(method='lm')` |
 
 ## ClawBio mechanisms used
 
@@ -118,12 +117,11 @@ because the skill reads one table.
 
 ## Running and testing
 
-From `skills/group-tests`:
+From the repository root, in the pixi `dev` environment (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=/tmp/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with numpy,pandas,scipy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/group-tests/tests
 ```
 
 Regenerate the demo with `python examples/make_demo.py`; the golden values in
@@ -131,9 +129,8 @@ the tests change with it.
 
 ## Reference skills
 
-Calls and gotchas agree with `S/glmm-practical-guide`,
-`S/emmeans-statistical-testing` and `S/marginaleffects-inference` (`S` =
-`~/.claude/skills/synced/f6b88190-5f7e-45de-8798-8d1f5b4ccea4_25160026-14a0-4c5c-af37-b6bb232e66d4`).
+Calls and gotchas agree with the reference skills `glmm-practical-guide`,
+`emmeans-statistical-testing` and `marginaleffects-inference`.
 A model with covariates, random effects or contrasts belongs there or in
 `longitudinal`, not here.
 
@@ -142,5 +139,7 @@ A model with covariates, random effects or contrasts belongs there or in
 - Hollander, Wolfe, Chicken (2013). Nonparametric Statistical Methods, 3rd ed.
   Wiley (Hodges-Lehmann estimators).
 - Benjamini, Hochberg (1995). Controlling the false discovery rate. JRSS B
-  57:289-300.
+  57:289-300. doi:10.1111/j.2517-6161.1995.tb02031.x (`--adjust bh`)
 - Virtanen et al. (2020). SciPy 1.0. Nature Methods 17:261-272.
+  doi:10.1038/s41592-019-0686-2 (the Wilcoxon, Mann-Whitney, Spearman and
+  Pearson tests)

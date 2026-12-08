@@ -43,6 +43,22 @@ rows["value"] = (
     + AGE_SLOPE * (rows["age"] - 55) * number.between(13, 18)
 ).round(4)
 rows["subject"] = rows["donor"] + "_" + rows["visit"]
+
+# Design promises, checked on the rows written.
+assert donors["cohort"].value_counts().to_dict() == {"healthy": 10, "disease": 10}
+assert len(rows) == N_DONORS * 2 * N_FEATURES
+assert not rows.duplicated(["feature", "subject"]).any()
+wide = rows.pivot_table(index=["feature", "donor"], columns="visit", values="value")
+shift = (wide["post"] - wide["pre"]).groupby("feature").mean()
+assert shift.head(6).between(0.6, 1.4).all()  # planted VISIT_SHIFT
+assert shift.iloc[6:].abs().lt(0.4).all()  # no visit effect elsewhere
+pre = rows[rows["visit"] == "pre"]
+cohort = pre.groupby(["feature", "cohort"])["value"].mean().unstack()
+assert (cohort["disease"] - cohort["healthy"])["F07":"F12"].gt(1.0).all()
+slope = pre.groupby("feature")[["age", "value"]].apply(
+    lambda d: np.polyfit(d["age"], d["value"], 1)[0]
+)
+assert slope["F13":"F18"].between(0.05, 0.15).all()  # planted AGE_SLOPE
 columns = ["feature", "subject", "donor", "visit", "cohort", "age", "value"]
 rows[columns].sort_values(["feature", "subject"]).to_csv(
     Path(__file__).resolve().parent / "demo.tsv", sep="\t", index=False

@@ -295,3 +295,5 @@ def test_non_finite_empty_value_is_missing(tmp_path):
     path = with_cell(tmp_path, DEMO, "value", "")
     completed = run_with(tmp_path, input=path)
     assert completed.returncode == 0, completed.stderr
+    result = json.loads((tmp_path / "out" / "result.json").read_text())
+    assert result["n_rows_dropped"] == 1

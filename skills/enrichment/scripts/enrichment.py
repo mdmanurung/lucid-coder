@@ -91,6 +91,8 @@ ERRORS = {
     "columns, got {path}",
     "no_overlap": "no gene of --gene-sets is in contrast {contrast!r}; "
     "check the gene ID type (symbol or Ensembl)",
+    "constant_rank": "column {col!r} in contrast {contrast!r} has {n} distinct "
+    "value(s) after NA rows are dropped; fgsea needs at least 2 to rank genes",
     "no_sets": "no gene set has {min_size} to {max_size} genes in contrast "
     "{contrast!r}",
     "no_foreground": "no contrast has a {direction} gene with "
@@ -489,6 +491,11 @@ def analyse(argv, argv_as_run):
     stats_by = {}
     if p["method"] == "fgsea":
         for name, de in tables.items():
+            # A constant rank column (all 0, all 1) orders no gene, yet fgsea still
+            # reports sets as significant (issue 59).
+            n_distinct = de[p["rank_col"]].nunique()
+            if n_distinct < 2:
+                fail("constant_rank", col=p["rank_col"], contrast=name, n=n_distinct)
             stats_by[name] = {
                 "n_genes": len(de),
                 "n_sets_tested": sets_in(sets, de["gene"], p, name)["set"].nunique(),

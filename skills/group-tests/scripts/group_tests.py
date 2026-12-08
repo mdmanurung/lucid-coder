@@ -60,6 +60,9 @@ ERRORS = {
     "no_tests": "no feature could be tested; check the levels, pairs or covariate",
 }
 
+# Text a numeric column holds for a missing value, beside the empty cell and "NA".
+NAN_TEXT = ["NaN", "nan"]
+
 # Fixed plot spec, not analysis thresholds: corpus jitter width (position_jitter(0.2)),
 # reference blue and level-b red from palettes.pal_condition.
 JITTER_WIDTH = 0.2
@@ -120,8 +123,12 @@ def read_values(p, levels):
     path = Path(p["input"])
     if not path.is_file():
         fail("missing_file", path=path)
+    # Missing as R reads it: empty or "NA" anywhere, "NaN" in a numeric column; a
+    # label "nan" or "<NA>" is missing too (skillkit.missing_labels).
     # Labels stay strings ("01" is not 1); value and covariate are parsed below.
-    data = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False, na_values=[""])
+    data = pd.read_csv(
+        path, sep="\t", dtype=str, keep_default_na=False, na_values=["", "NA"]
+    )
     x_col = p["covariate"] or p["group_col"]
     cols = [
         c
@@ -131,11 +138,14 @@ def read_values(p, levels):
     for col in cols:
         if col not in data.columns:
             fail("missing_column", col=col)
-    for col in [c for c in ["value", p["covariate"]] if c]:
+    numeric = [c for c in ["value", p["covariate"]] if c]
+    for col in [c for c in cols if c not in numeric]:
+        data[col] = data[col].mask(skillkit.missing_labels(data[col]))
+    for col in numeric:
         parsed = pd.to_numeric(data[col], errors="coerce")
-        if (parsed.isna() & data[col].notna()).any():
+        if (parsed.isna() & data[col].notna() & ~data[col].isin(NAN_TEXT)).any():
             fail("not_numeric", col=col)
-        # An empty cell is missing: its row is dropped and counted. Inf is refused.
+        # A missing value drops its row, counted below. Inf is refused.
         skillkit.check_finite(parsed, f"column {col!r}", allow_nan=True)
         data[col] = parsed
 

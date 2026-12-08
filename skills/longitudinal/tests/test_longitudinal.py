@@ -480,6 +480,7 @@ def test_inf_covariate_beside_text_token_refused(tmp_path):
     assert is_error(completed, "column 'age' has 1 infinite (Inf or -Inf) value(s)")
 
 
+@needs_r
 def test_text_covariate_with_level_inf_is_not_infinite(tmp_path):
     def edit(d):
         d["age"] = np.where(d["subject"] == d["subject"].iloc[0], "inf", "ctrl")
@@ -487,4 +488,6 @@ def test_text_covariate_with_level_inf_is_not_infinite(tmp_path):
 
     path = demo_variant(tmp_path, edit)
     completed = run_with(tmp_path, input=path)
-    assert "infinite (Inf or -Inf)" not in completed.stderr
+    assert completed.returncode == 0, completed.stderr
+    result = json.loads((tmp_path / "out" / "result.json").read_text())
+    assert result["reference_levels"] == {"time": "1", "age": "ctrl"}

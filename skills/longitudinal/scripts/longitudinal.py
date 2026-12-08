@@ -99,6 +99,8 @@ ERRORS = {
     "of --term time needs --missing complete-case",
 }
 
+# Text a numeric column holds for a missing value, beside the empty cell and "NA".
+NAN_TEXT = ["NaN", "nan"]
 NAME = r"[A-Za-z_][\w.]*"
 FIXED = rf"{NAME}(?:\s*[:*]\s*{NAME})*"
 FORMULA = re.compile(rf"\s*value\s*~\s*{FIXED}(?:\s*\+\s*{FIXED})*\s*")
@@ -194,28 +196,36 @@ def read_values(p, names):
     path = Path(p["input"])
     if not path.is_file():
         fail("missing_file", path=path)
+    # Missing as lmer.R's readr reads it: empty or "NA" anywhere, "NaN" in a numeric
+    # column; a label "nan" or "<NA>" is missing too (skillkit.missing_labels).
     # Labels stay strings ("01" is not 1); value (and numeric time) parsed below.
-    data = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False, na_values=[""])
+    data = pd.read_csv(
+        path, sep="\t", dtype=str, keep_default_na=False, na_values=["", "NA"]
+    )
     cols = list(dict.fromkeys(["feature", "subject", "time", "value", *names]))
     for col in cols:
         if col not in data.columns:
             fail("missing_column", col=col)
-    for col in ["value"] if p["time_type"] == "factor" else ["value", "time"]:
+    numeric = ["value"] if p["time_type"] == "factor" else ["value", "time"]
+    for col in [c for c in ("feature", "subject", "time") if c not in numeric]:
+        data[col] = data[col].mask(skillkit.missing_labels(data[col]))
+    for col in numeric:
         parsed = pd.to_numeric(data[col], errors="coerce")
-        if (parsed.isna() & data[col].notna()).any():
+        if (parsed.isna() & data[col].notna() & ~data[col].isin(NAN_TEXT)).any():
             fail("not_numeric", col=col)
-        # An empty cell is missing: its row is dropped and counted. Inf is refused.
+        # A missing value drops its row, counted below. Inf is refused.
         skillkit.check_finite(parsed, f"column {col!r}", allow_nan=True)
         data[col] = parsed
     n_rows = len(data)
     covariates = [c for c in cols if c not in ("feature", "subject", "time", "value")]
     for col in covariates:
-        # Numeric as R reads it: every entry a number, "NA" or "NaN". A text
-        # covariate may have a level called "inf". NaN is missing; Inf is refused.
-        entries = data[col][~data[col].isin(["NA", "NaN", "nan"])].dropna()
-        number = pd.to_numeric(entries, errors="coerce")
+        # Numeric as R reads it: every entry a number or "NaN". A text covariate may
+        # have a level called "inf" or "NaN". NaN is missing; Inf is refused.
+        text = data[col].mask(data[col].isin(NAN_TEXT))
+        number = pd.to_numeric(text.dropna(), errors="coerce")
         if number.notna().all():
             skillkit.check_finite(number, f"column {col!r}", allow_nan=True)
+            data[col] = text
     has_na = data[covariates].isna()
     if has_na.any().any() and p["missing"] is None:
         detail = ", ".join(f"{c}: {n} rows" for c, n in has_na.sum().items() if n)

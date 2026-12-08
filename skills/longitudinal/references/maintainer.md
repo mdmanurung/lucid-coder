@@ -36,23 +36,21 @@ combination stops.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus).
-Row IDs from `docs/clawbio-determinism/parts/C_disease.md` (lines
-24, 30, 73, 86); `CATALOGUE.md:62` groups C-pl-10 and C-pl-23 as line plots.
+Row IDs point at the entries in `docs/clawbio-determinism/parts/C_disease.md`
+(lines 24, 30, 73, 86), which name each source script; `CATALOGUE.md:62` groups
+C-pl-10 and C-pl-23 as line plots.
 
-| Row | Procedure | Source |
-|---|---|---|
-| C-an-16 | `lmerTest::lmer(formula, data)` per gene on vst values, tidy per gene; q-values with `qvalue` (here BH or Bonferroni) | `repos/ALTRA-manuscript/Analysis/scRNA/ALTRA_scRNA_R_helper_functions.r:374-455` |
-| C-an-22 | CLR frequencies, then `lmerTest::lmer(clr ~ days_to_conversion + age + bmi + (1\|subject))` per cell type | `repos/ALTRA-manuscript/Analysis/scRNA/ALTRA_scRNA_R_helper_functions.r:124-180`; `repos/ALTRA-manuscript/Analysis/Flow_Cytometry/RA_06-flow_statistical_modeling_cluster_based_Longitudinal_converters.Rmd:18,72,110` |
-| C-pl-10 | Subject trajectories over visits, `geom_line(aes(group = subject))` + points | `repos/multiple-myeloma/manuscript-figures/figure-4/fig_4g.ipynb:80-102`; `repos/ALTRA-manuscript/Analysis/scRNA/ALTRA_scRNA_R_helper_functions.r:710-751` |
-| C-pl-23 | CLR frequency over time, line plus smooth (here the mean with a 95% CI) | `repos/ALTRA-manuscript/Figures/Figure1/Figure_S1B.ipynb:210` |
+| Row | Procedure |
+|---|---|
+| C-an-16 | `lmerTest::lmer(formula, data)` per gene on vst values, tidy per gene; q-values with `qvalue` (here BH or Bonferroni) |
+| C-an-22 | CLR frequencies, then `lmerTest::lmer(clr ~ days_to_conversion + age + bmi + (1\|subject))` per cell type |
+| C-pl-10 | Subject trajectories over visits, `geom_line(aes(group = subject))` + points |
+| C-pl-23 | CLR frequency over time, line plus smooth (here the mean with a 95% CI) |
 
 The corpus fits did not record singular fits or convergence; this skill adds
 both. `parts/C_disease.md` has no IFN longitudinal mixed-model row.
 
-The lmer handling follows two installed reference skills (under
-`~/.claude/skills/synced/.../<name>/SKILL.md`):
+The lmer handling follows two reference skills:
 `glmm-practical-guide` ("Convergence Troubleshooting", "Singular Fit": a
 singular fit can be fine and is checked with `isSingular()`; keep a random
 intercept only; Satterthwaite df with lmerTest for LMM fixed effects; at least
@@ -95,34 +93,36 @@ scores, NPX); compatible inputs, because the skill reads one table.
 
 ## Running and testing
 
-From `skills/longitudinal`:
+From the repository root, in the pixi `dev` environment (`pixi.toml`; R with
+lme4, lmerTest and mice, and pytest):
 
 ```bash
-RSCRIPT=/share/software/statistical/R/R-4.5.2/gcc-8.5.0/R-4.5.2/bin/Rscript \
-R_LIBS_USER=${LUCID_R_LIBS_USER} \
-LD_LIBRARY_PATH=${LUCID_GCC_RUNTIME} \
-UV_CACHE_DIR=/tmp/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with numpy,pandas,scipy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/longitudinal/tests
 ```
 
 Without Rscript the R-dependent tests skip. Regenerate the demo with
 `python examples/make_demo.py`; the golden values in the tests change with it.
-Format with `ruff format --config ../../templates/ruff.toml` and
-`air format scripts/lmer.R`.
+Format with `ruff format --config templates/ruff.toml` and
+`air format skills/longitudinal/scripts/lmer.R`.
 
 ## Reference skills
 
-Calls and gotchas agree with `S/glmm-practical-guide` (random intercepts, few
-subjects, singular fits), `S/emmeans-statistical-testing` and
-`S/marginaleffects-inference` (contrasts on a fitted model) (`S` =
-`~/.claude/skills/synced/f6b88190-5f7e-45de-8798-8d1f5b4ccea4_25160026-14a0-4c5c-af37-b6bb232e66d4`).
+Calls and gotchas agree with the reference skills `glmm-practical-guide`
+(random intercepts, few subjects, singular fits), `emmeans-statistical-testing`
+and `marginaleffects-inference` (contrasts on a fitted model).
 
 ## Citations
 
 - Bates, Mächler, Bolker, Walker (2015). Fitting linear mixed-effects models
-  using lme4. J Stat Softw 67(1).
+  using lme4. J Stat Softw 67(1). doi:10.18637/jss.v067.i01 (the `lmer` fit)
 - Kuznetsova, Brockhoff, Christensen (2017). lmerTest package: tests in linear
-  mixed effects models. J Stat Softw 82(13).
+  mixed effects models. J Stat Softw 82(13). doi:10.18637/jss.v082.i13
+  (Satterthwaite t and F tests)
+- van Buuren, Groothuis-Oudshoorn (2011). mice: multivariate imputation by
+  chained equations in R. J Stat Softw 45(3). doi:10.18637/jss.v045.i03
+  (`--missing impute`)
+- Rubin (1987). Multiple Imputation for Nonresponse in Surveys. Wiley (pooling
+  rules, `mice::pool.scalar`).
 - Benjamini, Hochberg (1995). Controlling the false discovery rate. JRSS B
-  57:289-300.
+  57:289-300. doi:10.1111/j.2517-6161.1995.tb02031.x (`--adjust bh`)

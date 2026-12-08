@@ -47,6 +47,19 @@ rows["value"] = (
     + SLOPE * (rows["time"] - 1) * (number <= 6)
 ).round(4)
 rows = rows[~((rows["subject"] == GAP_SUBJECT) & (rows["time"] == 2))]
+
+# Design promises, checked on the rows written.
+visits = rows.groupby(["feature", "subject"])["time"].apply(tuple)
+assert visits.index.get_level_values("subject").nunique() == N_SUBJECTS
+assert visits.index.get_level_values("feature").nunique() == N_FEATURES
+assert (visits.drop(GAP_SUBJECT, level="subject") == (1, 2, 3)).all()
+assert (visits.xs(GAP_SUBJECT, level="subject") == (1, 3)).all()
+wide = rows.pivot_table(index=["feature", "subject"], columns="time", values="value")
+change = (wide[3] - wide[1]).groupby("feature").mean()
+assert change.head(6).between(1.0, 2.0).all()  # planted 2 * SLOPE = 1.5
+assert change.iloc[6:].abs().lt(0.5).all()  # null features
+f30 = rows[(rows["feature"] == "F30") & (rows["subject"] != GAP_SUBJECT)]
+assert f30.groupby("subject")["value"].mean().abs().lt(1e-3).all()  # centred noise
 columns = ["feature", "subject", "time", "age", "sex", "value"]
 rows[columns].sort_values(["feature", "subject", "time"]).to_csv(
     Path(__file__).resolve().parent / "demo.tsv", sep="\t", index=False
