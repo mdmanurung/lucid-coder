@@ -140,6 +140,7 @@ def test_usage_sums_to_one_and_h5ad(demo_out):
     assert np.allclose(usage.groupby("cell")["usage"].sum(), 1)
     adata = ad.read_h5ad(demo_out / "data" / "programs.h5ad")
     assert list(adata.obsm["usage"].columns) == ["GP1", "GP2", "GP3"]
+    assert np.allclose(adata.obsm["usage"].sum(axis=1), 1)
 
 
 def test_tables_sorted(demo_out):

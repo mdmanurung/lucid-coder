@@ -30,6 +30,7 @@ from skillkit import (
     check_unique,
     fail,
     make_outdir,
+    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -220,12 +221,12 @@ def load(p):
             ERRORS, "not_counts", source=source, why="non-integer values (normalised?)"
         )
 
-    # Categorical order is the group order of every table and figure.
+    # Categorical order is the group order of every table and figure. A missing
+    # label is no group, as NaN in a categorical column; it is counted.
     groups = adata.obs[col]
     if not isinstance(groups.dtype, pd.CategoricalDtype):
-        groups = pd.Categorical(
-            groups.astype(str), categories=sorted(set(groups.astype(str)))
-        )
+        labelled = groups[~missing_labels(groups)].astype(str)
+        groups = pd.Categorical(groups.astype(str), categories=sorted(set(labelled)))
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     n_groups = len(adata.obs[col].cat.categories)
     if n_groups < 2:
@@ -476,6 +477,7 @@ def analyse(argv, full_argv):
     adata, counts, gene_ids = load(p)
     col = p["groupby"]
     groups = list(adata.obs[col].cat.categories)
+    n_unlabelled = int(adata.obs[col].isna().sum())
 
     with threadpool_limits(1):
         hvg, x = select_hvg(adata, counts, p)
@@ -488,7 +490,7 @@ def analyse(argv, full_argv):
         cluster_name = {int(c): programs[i] for i, c in enumerate(rank)}
         scores = gene_scores(counts, usage)
 
-    # Active: usage over the program's max across cells (immgenT Figure2.R).
+    # Active: usage over the program's max across cells (corpus row D-an-24).
     normalised = usage / usage.max(axis=0, keepdims=True)
     usage_long = pd.DataFrame(
         {
@@ -609,6 +611,11 @@ def analyse(argv, full_argv):
         )
         + ".",
     ]
+    if n_unlabelled:
+        summary.append(
+            f"{n_unlabelled} cells have no {col} label: they are in no group but "
+            "count as negatives in every one-vs-rest AUC."
+        )
     write_report(
         outdir,
         f"Gene programs by consensus NMF (k = {p['k']})",
@@ -621,6 +628,7 @@ def analyse(argv, full_argv):
         outdir,
         {
             "n_cells": adata.n_obs,
+            "n_unlabelled": n_unlabelled,
             "n_genes": adata.n_vars,
             "n_hvg": len(hvg),
             "n_genes_scored": int(loadings["gene"].nunique()),

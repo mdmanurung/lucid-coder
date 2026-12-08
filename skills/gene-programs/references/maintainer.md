@@ -4,27 +4,25 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| ID | What | Source |
-|---|---|---|
-| C-an-29 | NMF gene programs, usage tables, starCAT and Spectra | `repos/ALTRA-manuscript/Analysis/scRNA/NMF_Analysis/RA_03_NMF_Analysis_Non_Naive_CD4_Tcells.ipynb:84,158-159`; `repos/multiple-myeloma/analyses-rna/03-subset-analyses/02-t_cells/03-pbmc-mm-starcat-tfh.ipynb:121,343` |
-| B-an-28 | NMF projection of CD4 T programs, top-20 genes per factor | `repos/IHA-Figure/Figure5/01_NMF_CD4_T_cell_Projection/01_NMF_Score.ipynb:130,250` |
-| D-an-20 | GP discovery (flashier EBMF), L cells × GP, F genes × GP | `repos/immgenT-GP-analysis/analysis/Methods_FlashierFit.Rmd:60-110` |
-| D-an-22 | NMF/topic-model fit with a fixed seed, structure plots | `repos/immgenT-GP-analysis/analysis/old/t_cell_nmf_k20.Rmd:24,144-187` |
-| D-an-23 | One-vs-rest AUC of GP loading per group | `repos/immgenT-GP-analysis/code/R/roc_auc.R:1-60`; `repos/immgenT-GP-analysis/code/pipeline/02_compute_auc.R:1-46` |
-| D-an-24 | Active cell: loading / per-GP max > 0.1 | `repos/immgenT-GP-analysis/script/Figure2.R:61-62`; `repos/immgenT-GP-analysis/script/Figure1.R:115,125` |
-| D-an-21, D-an-25 | Fixed-loading projection; activation shift (out of scope here) | `repos/immgenT-GP-analysis/code/pipeline/04_protein_projection.R:38-43`; `repos/immgenT-GP-analysis/script/Figure5.R:69-125` |
-| D-pl-28 | GP × group mean loading heatmap | `repos/immgenT-GP-analysis/script/Figure1.R:296-310` |
-| D-pl-29 | Structure plot of GP usage per cell by group | `repos/immgenT-GP-analysis/script/Figure3.R:132-170` |
-| D-pl-30 | AUC swarm per GP by lineage | `repos/immgenT-GP-analysis/script/Figure3.R:82-130` |
-| D-pl-34 | Row-centred mean-activity heatmap | `repos/immgenT-GP-analysis/code/R/centered_mean_heatmap.R:77-145` |
+| ID | What |
+|---|---|
+| C-an-29 | NMF gene programs, usage tables, starCAT and Spectra |
+| B-an-28 | NMF projection of CD4 T programs, top-20 genes per factor |
+| D-an-20 | GP discovery (flashier EBMF), L cells × GP, F genes × GP |
+| D-an-22 | NMF/topic-model fit with a fixed seed, structure plots |
+| D-an-23 | One-vs-rest AUC of GP loading per group |
+| D-an-24 | Active cell: loading / per-GP max > 0.1 |
+| D-an-21, D-an-25 | Fixed-loading projection; activation shift (out of scope here) |
+| D-pl-28 | GP × group mean loading heatmap |
+| D-pl-29 | Structure plot of GP usage per cell by group |
+| D-pl-30 | AUC swarm per GP by lineage |
+| D-pl-34 | Row-centred mean-activity heatmap |
 
-Checked against the installed reference skills `cnmf`
-(`~/.claude/skills/cnmf/SKILL.md`) and `hdwgcna`
-(`~/.claude/skills/hdwgcna/SKILL.md`). The engine follows cnmf's steps:
+Checked against the reference skills `cnmf` and `hdwgcna` (`docs/pipeline-skills.md`
+table) and the cNMF paper (Kotliar et al. 2019, below). The engine follows cNMF's steps:
 `n_iter` replicates (here `--n-replicates`; cnmf advises 100-200 for real
 data), Frobenius loss (cnmf's default `beta_loss`), the local-density filter
 (`density_threshold`) and the z-scored `gene_spectra_score`. hdWGCNA builds
@@ -71,19 +69,41 @@ demo values all 60 replicate components pass the filter, 20 per program, and the
 top 10 genes of `GP1`, `GP2`, `GP3` are exactly P2, P1, P3; each program's best
 group has AUC 1.
 
-From `skills/gene-programs`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with anndata,scanpy,scikit-learn,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/gene-programs/tests
 ```
 
 ## Citations
 
-- Kotliar et al. (2019). Identifying gene expression programs of cell-type
-  identity and cellular activity with single-cell RNA-Seq. eLife 8:e43803.
-- Wolf, Angerer, Theis (2018). SCANPY. Genome Biology 19:15.
+One per method choice. scikit-learn (`NMF`, `KMeans`) is Pedregosa et al.
+(2011), JMLR 12:2825-2830, which has no DOI.
+
+- Consensus NMF (replicates, density filter, consensus spectra,
+  `gene_spectra_score`): Kotliar et al. (2019). Identifying gene expression
+  programs of cell-type identity and cellular activity with single-cell RNA-Seq.
+  eLife 8:e43803. doi:10.7554/eLife.43803
+- NMF with Frobenius loss: Lee, Seung (1999). Learning the parts of objects by
+  non-negative matrix factorization. Nature 401:788-791. doi:10.1038/44565
+- `solver="cd"`: Cichocki, Phan (2009). Fast local algorithms for large scale
+  nonnegative matrix and tensor factorizations. IEICE Trans Fundam E92-A:708-721.
+  doi:10.1587/transfun.E92.A.708
+- `--hvg-flavor seurat`: Satija et al. (2015). Spatial reconstruction of
+  single-cell gene expression data. Nat Biotechnol 33:495-502.
+  doi:10.1038/nbt.3192
+- `--hvg-flavor cell_ranger`: Zheng et al. (2017). Massively parallel digital
+  transcriptional profiling of single cells. Nat Commun 8:14049.
+  doi:10.1038/ncomms14049
+- `normalize_total`, `log1p`, `highly_variable_genes`: Wolf, Angerer, Theis
+  (2018). SCANPY. Genome Biology 19:15. doi:10.1186/s13059-017-1382-0
+- One-vs-rest AUC: Hanley, McNeil (1982). The meaning and use of the area under
+  a receiver operating characteristic (ROC) curve. Radiology 143:29-36.
+  doi:10.1148/radiology.143.1.7063747
+- Stability silhouette: Rousseeuw (1987). Silhouettes: a graphical aid to the
+  interpretation and validation of cluster analysis. J Comput Appl Math
+  20:53-65. doi:10.1016/0377-0427(87)90125-7
 
 ## Biology-core checks (2026-10-28)
 

@@ -97,6 +97,10 @@ ERRORS = {
     "bad_value": "{arg} must be {rule}, got {value}",
     "missing_file": "input file not found: {path}",
     "missing_column": "obs column not found in the {which}: {col}",
+    "empty": "the {which} has {n_obs} cells and {n_vars} genes; it needs both",
+    "no_counts": "{where} of the {which} holds only zeros",
+    "few_cells_voting": "--majority-voting yes needs more than "
+    "{n_min} query cells (CellTypist skips voting at {n_min} or fewer), got {n}",
     "no_umap": "the query has no obsm['X_umap']; compute the embedding first",
     "bad_counts": "X of the {which} must hold raw counts (non-negative integers); "
     "if the raw counts sit in a layer, pass {flag} <layer>",
@@ -108,6 +112,7 @@ ERRORS = {
     "no_shared_genes": "the query shares no genes with the {which}",
     "too_few_genes": "--n-pcs {n_pcs} needs more than {n_pcs} shared genes, got {n}",
     "bad_markers": "--markers must be a TSV with columns label and gene",
+    "no_markers": "--markers has no rows",
     "marker_label_absent": "marker labels not among the reference labels: {labels}",
     "marker_gene_absent": "marker genes not in the query: {genes}",
 }
@@ -119,6 +124,8 @@ PACKAGES += ["celltypist", "scikit-learn", "pynndescent"]
 DOT_MAX_SIZE = 4  # mm, dot diameter at frac = 1
 JITTER_WIDTH = 0.3  # box widths each side
 HEATMAP_LIMIT = 1  # fractions run 0 to 1
+# celltypist 1.7.1 annotate() skips majority voting at this many cells or fewer.
+CELLTYPIST_VOTING_MIN = 50
 
 
 # fontTools prints "GSUB pruned" while subsetting PDF fonts.
@@ -196,11 +203,15 @@ def read_counts(path, which, cols, layer=None):
     sc-embed) is only restored on output, never used.
     """
     adata = ad.read_h5ad(path)
+    if adata.n_obs == 0 or adata.n_vars == 0:
+        kit.fail(ERRORS, "empty", which=which, n_obs=adata.n_obs, n_vars=adata.n_vars)
     kit.check_unique(adata.var_names, f"gene names in the {which}")
     kit.check_unique(adata.obs_names, f"cell ids in the {which}")
     for col in cols:
         if col not in adata.obs.columns:
             kit.fail(ERRORS, "missing_column", which=which, col=col)
+    # Every cell votes or is voted on: a missing label is refused.
+    kit.check_labels(adata.obs, cols)
     x_stored = adata.X
     if layer is not None:
         if layer not in adata.layers:
@@ -215,6 +226,9 @@ def read_counts(path, which, cols, layer=None):
         if not is_raw_counts(adata.X):
             flag = "--counts-layer" if which == "query" else "--reference-counts-layer"
             kit.fail(ERRORS, "bad_counts", which=which, flag=flag)
+    if adata.X.sum() == 0:
+        where = "X" if layer is None else f"layer {layer!r}"
+        kit.fail(ERRORS, "no_counts", where=where, which=which)
     return adata, x_stored
 
 
@@ -232,10 +246,12 @@ def log_normalise(adata):
 def read_markers(path, labels, genes):
     try:
         markers = pd.read_csv(path, sep="\t", dtype=str)
-    except pd.errors.ParserError:
+    except (pd.errors.ParserError, pd.errors.EmptyDataError):
         kit.fail(ERRORS, "bad_markers")
     if list(markers.columns) != ["label", "gene"] or markers.isna().any().any():
         kit.fail(ERRORS, "bad_markers")
+    if markers.empty:
+        kit.fail(ERRORS, "no_markers")
     absent = sorted(set(markers["label"]) - set(labels))
     if absent:
         kit.fail(ERRORS, "marker_label_absent", labels=", ".join(absent))
@@ -383,6 +399,9 @@ def analyse(argv, argv_full):
     )
     if "X_umap" not in query.obsm:
         kit.fail(ERRORS, "no_umap")
+    kit.check_finite(query.obsm["X_umap"], "obsm['X_umap'] of the query")
+    if p["majority_voting"] == "yes" and query.n_obs <= CELLTYPIST_VOTING_MIN:
+        kit.fail(ERRORS, "few_cells_voting", n_min=CELLTYPIST_VOTING_MIN, n=query.n_obs)
     kit.seed_everything(p["seed"])
 
     from threadpoolctl import threadpool_limits

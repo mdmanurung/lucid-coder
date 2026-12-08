@@ -85,6 +85,22 @@ query = ad.AnnData(
     obsm={"X_umap": umap},
 )
 
+# Design promises, checked before writing.
+assert reference.shape == (N_REF * len(types), len(genes))
+assert query.shape == (N_QUERY * len(types), len(genes))
+assert (reference.obs["cell_type"].value_counts() == N_REF).all()
+assert (query.obs["true_label"].value_counts() == N_QUERY).all()
+assert query.obs["cluster"].nunique() == 2 * len(types)
+assert query.obsm["X_umap"].shape == (query.n_obs, 2)
+assert 0 < swap.mean() < 2 * SWAP_FRAC
+# The query has about half the reference depth.
+depth = np.asarray(x_q.sum(1)).mean() / np.asarray(x_ref.sum(1)).mean()
+assert 0.4 < depth < 0.6
+# Each type's two markers are highest in that type, in both files.
+for x, y in [(x_ref, y_ref), (x_q, y_q)]:
+    means = pd.DataFrame(x[:, : len(markers)].toarray(), columns=markers).groupby(y)
+    assert all(means.mean()[MARKERS[t]].idxmax().eq(t).all() for t in types)
+
 reference.write_h5ad(here / "demo_reference.h5ad", compression="gzip")
 query.write_h5ad(here / "demo_query.h5ad", compression="gzip")
 pd.DataFrame(

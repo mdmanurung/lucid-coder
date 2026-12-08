@@ -4,36 +4,26 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 
 ## Corpus sources
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus)
-(row IDs from `docs/clawbio-determinism/CATALOGUE.md` and `parts/*.md`):
+Row IDs from `docs/clawbio-determinism/CATALOGUE.md` and `parts/*.md`, which give
+each row's source file and line:
 
 - B-an-03, C-an-07, D-an-01: CellTypist after `normalize_total(target_sum=1e4)`
-  + `log1p`, `majority_voting=True` (AIFI) or off (reflex):
-  `repos/aifi-healthy-pbmc-reference/02-Reference_Labeling/02-Python_Label_Predictions_Celltypist.ipynb:259-262`;
-  `repos/multiple-myeloma/analyses-rna/01-preprocessing/02-doublets_and_label_transfer/02-predict_labels.py:42,83`;
-  `repos/reflex_manuscript_v2/Fig1c_d_e_f_g_Benchmarking/01-Python_CellTypist_Scrublet.ipynb:563-580`.
+  + `log1p`, `majority_voting=True` (AIFI) or off (reflex).
 - B-an-04, D-an-41: training a CellTypist model on a log1p-1e4 reference by a
-  label column, then annotating with a majority-voting toggle:
-  `repos_new/cns-haematopoiesis/analysis/scRNA_seq/03_annotation/cell_typist_model_training.py:36-47`;
-  `repos_new/cns-haematopoiesis/analysis/scRNA_seq/03_annotation/celltypist_bone_atlas.py:13-33`;
-  `repos/aifi-healthy-pbmc-reference/06-Modeling/30-Python_celltypist_L1_model.ipynb:358-364`.
+  label column, then annotating with a majority-voting toggle.
 - D-an-42: kNN label propagation with the winning-neighbour fraction as the
-  score: `repos_new/cns-haematopoiesis/analysis/scRNA_seq/03_annotation/label_propagation_faiss.py:51-57`.
-- B-an-08, D-an-43: marker dotplots to check labels:
-  `repos/aifi-healthy-pbmc-reference/03-Subclustering/07-Python_B_cells.ipynb:70-76`;
-  `repos_new/cns-haematopoiesis/analysis/scRNA_seq/03_annotation/annotation.py:45,126`.
+  score.
+- B-an-08, D-an-43: marker dotplots to check labels.
 - A-an-07, A-an-34, B-an-05, C-an-08 (scArches, scANVI/scPoli, Seurat
   `MapQuery`) and B-an-10 (L1/L2/L3 cleanup) are out of scope: see "Do NOT fire
   when".
 
-Reference skills (docs/pipeline-skills.md table; `S` is
-`~/.claude/skills/synced/f6b88190-5f7e-45de-8798-8d1f5b4ccea4_25160026-14a0-4c5c-af37-b6bb232e66d4`):
-`S/celltype-annotation-workflow` (marker-based critique of draft labels: the
-`--markers` dot plot is that check); `S/celltypist-immune-markers` (CellTypist
-Immune_All_Low/High labels and their markers, for building `--markers` against
-a CellTypist model); `S/azimuth-pbmc-markers` (Azimuth PBMC L1-L3 markers, for
-`--markers` against a PBMC reference).
+Reference skills (`docs/pipeline-skills.md` table): `celltype-annotation-workflow`
+(marker-based critique of draft labels: the `--markers` dot plot is that check);
+`celltypist-immune-markers` (CellTypist Immune_All_Low/High labels and their
+markers, for building `--markers` against a CellTypist model);
+`azimuth-pbmc-markers` (Azimuth PBMC L1-L3 markers, for `--markers` against a
+PBMC reference).
 
 ## ClawBio mechanisms used
 
@@ -62,13 +52,12 @@ user asks for it.
 
 CellTypist 1.7.1 passes `multi_class` to scikit-learn's `LogisticRegression`,
 which scikit-learn 1.8 removed; pin `scikit-learn<1.8`. pynndescent 0.7.0 breaks
-`sc.tl.ingest` (`TypeError` in `make_forest`); pin `pynndescent<0.7`. From
-`skills/sc-annotate`:
+`sc.tl.ingest` (`TypeError` in `make_forest`); pin `pynndescent<0.7`. Both pins
+are in `pixi.toml`. From the repository root, in the pixi `dev` env:
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with celltypist,scanpy,"scikit-learn<1.8","pynndescent<0.7",plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/sc-annotate/tests
 ```
 
 Threads are pinned to 1 (`threadpoolctl`) during the transfer, so reruns give
@@ -138,8 +127,15 @@ of `templates/`; a test fails when they drift.
 
 ## Citations
 
-- Domínguez Conde et al. (2022). CellTypist. Science 376:eabl5197.
-- Wolf, Angerer, Theis (2018). SCANPY. Genome Biology 19:15.
+One per method choice.
+
+- `--engine celltypist` (logistic-regression model, majority voting):
+  Domínguez Conde et al. (2022). Cross-tissue immune cell analysis reveals
+  tissue-specific features in humans. Science 376:eabl5197.
+  doi:10.1126/science.abl5197
+- `--engine ingest`, and `normalize_total` + `log1p` before both engines: Wolf,
+  Angerer, Theis (2018). SCANPY. Genome Biology 19:15.
+  doi:10.1186/s13059-017-1382-0
 
 ## Biology-core checks (2026-10-28)
 

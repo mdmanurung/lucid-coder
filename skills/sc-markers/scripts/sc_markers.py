@@ -24,6 +24,7 @@ from skillkit import (
     check_unique,
     fail,
     make_outdir,
+    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -168,10 +169,12 @@ def load(p):
         why = f"max = {values.max():.1f} > {LOGNORM_MAX} (CPM or linear data?)"
         fail(ERRORS, "not_lognorm", source=source, why=why)
 
-    # Categorical order is the group order of every table and figure.
+    # Categorical order is the group order of every table and figure. A missing
+    # label is no group: that cell sits only in the rest sets, and is counted.
     groups = adata.obs[col]
     if not isinstance(groups.dtype, pd.CategoricalDtype):
-        groups = pd.Categorical(groups.astype(str), categories=sorted(set(groups)))
+        labelled = groups[~missing_labels(groups)].astype(str)
+        groups = pd.Categorical(groups.astype(str), categories=sorted(set(labelled)))
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     sizes = adata.obs[col].value_counts(sort=False)
     if len(sizes) < 2:
@@ -297,6 +300,7 @@ def analyse(argv, full_argv):
     draw_figures(figures, profiles, p)
 
     col, n_groups = p["groupby"], adata.obs[p["groupby"]].nunique()
+    n_unlabelled = int(adata.obs[col].isna().sum())
     n_pass = markers[markers["passes"]].groupby("group", observed=False).size()
     captions = {
         "marker_dotplot": f"Dot plot of the {len(genes)} top markers (up to "
@@ -317,12 +321,18 @@ def analyse(argv, full_argv):
         f"{int(n_pass.sum())} group-gene pairs pass {rule}; "
         f"groups with none: {', '.join(empty) or 'none'}.",
     ]
+    if n_unlabelled:
+        summary.append(
+            f"{n_unlabelled} cells have no {col} label: they are in no group and "
+            "sit in every group's rest set."
+        )
     write_report(outdir, f"Marker genes by {col}", p, KEYS, summary, captions)
     write_result(
         outdir,
         {
             "n_cells": adata.n_obs,
             "n_groups": n_groups,
+            "n_unlabelled": n_unlabelled,
             "n_genes_tested": adata.n_vars,
             "status_counts": {
                 k: int(v) for k, v in markers["status"].value_counts().items()

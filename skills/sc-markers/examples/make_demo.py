@@ -56,4 +56,19 @@ adata = ad.AnnData(
 adata.layers["counts"] = counts
 sc.pp.normalize_total(adata, target_sum=1e4)
 sc.pp.log1p(adata)
+
+# Design promises, checked before writing.
+dense = counts.toarray()
+in_cluster = adata.obs["cluster"].to_numpy()[:, None] == np.array(CLUSTERS)
+assert adata.shape == (len(CLUSTERS) * N_CELLS, N_GENES)
+assert (marker_of != "").sum() == len(CLUSTERS) * N_MARKERS
+for k, cluster in enumerate(CLUSTERS):
+    planted = marker_of == cluster
+    own, rest = dense[in_cluster[:, k]], dense[~in_cluster[:, k]]
+    # Planted 8-fold up: at least 4-fold in the sample, gene by gene.
+    assert (own[:, planted].mean(0) > 4 * rest[:, planted].mean(0)).all(), cluster
+# No null gene has a near-zero mean in any cluster's rest set.
+assert dense[:, marker_of == ""].mean(0).min() > 0.5
+assert adata.var["gene_ids"].is_unique
+assert np.allclose(np.expm1(adata.X.toarray()).sum(1), 1e4, rtol=1e-3)
 adata.write_h5ad(Path(__file__).resolve().parent / "demo.h5ad", compression="gzip")

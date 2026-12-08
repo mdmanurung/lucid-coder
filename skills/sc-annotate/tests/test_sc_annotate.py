@@ -122,7 +122,8 @@ def test_demo_golden_values(demo_out):
     assert by_cluster.groupby("cluster")["frac_of_cluster"].sum().round(9).eq(1).all()
     annotated = ad.read_h5ad(demo_out / "data" / "annotated.h5ad")
     assert (annotated.X.data == ad.read_h5ad(QUERY).X.data).all()  # raw counts kept
-    assert "transferred_label" in annotated.obs
+    saved = annotated.obs["transferred_label"].astype(str).value_counts().to_dict()
+    assert saved == LABEL_COUNTS
 
 
 def test_ingest_demo(tmp_path):
@@ -377,6 +378,8 @@ def test_every_error_has_a_test():
         "missing_file", "missing_column", "no_umap", "bad_counts", "few_labels",
         "bad_model", "no_shared_genes", "too_few_genes", "bad_markers",
         "marker_label_absent", "marker_gene_absent", "bad_layer_counts", "no_layer",
+        # Tested in test_sc_annotate_inputs.py.
+        "empty", "no_counts", "few_cells_voting", "no_markers",
     }  # fmt: skip
     assert set(ERRORS) == tested
 

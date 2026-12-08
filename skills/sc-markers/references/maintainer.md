@@ -5,22 +5,21 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 ## Corpus sources
 
 Reference skills checked against (`docs/pipeline-skills.md`): `scanpy-plotting`
-and `S/single-cell-best-practices` (`references/differential_analysis.md`).
+and `single-cell-best-practices` (`references/differential_analysis.md`).
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| ID | What | Source |
-|---|---|---|
-| A-an-12 | `rank_genes_groups(..., method='t-test')` per annotation | `repos_new/skin_fibroblast_atlas/figures/extended_fig5_scrna_disease.ipynb:758` |
-| B-an-09 | `rank_genes_groups(adata_subset, res_name, method='wilcoxon')` | `repos/aifi-healthy-pbmc-reference/03-Subclustering/07-Python_B_cells.ipynb:1421` |
-| C-an-19 | `rank_genes_groups` then `rank_genes_groups_dotplot` per Leiden resolution | `repos/ALTRA-manuscript/Figures/Figure3/Figure_3AB_S6BC.ipynb:696,739` |
-| D-an-14 | `FindAllMarkers(..., group.by='CTaa')` (Seurat, Wilcoxon default) | `repos/reflex_manuscript_v2/Supp_Fig10_VST_5prime/02-R_Supp.ipynb:1916` |
-| D-an-40 | Wilcoxon, `corr_method='benjamini-hochberg'`, `reference='rest'`, `use_raw=False` | `repos_new/cns-haematopoiesis/analysis/scRNA_seq/02_Integration/10_batch_correction_scvi_haem_best_integration.py:82` |
-| A-pl-02 | dotplot, `dendrogram=False`, `categories_order`, colour "Mean expression (log1p norm)" | `repos_new/spatial_skin_atlas/figs/sFig1_to_11_dotplots_by_lineage/s1a_b.ipynb:430-441` |
-| B-pl-03 | dotplot of markers by cluster | `repos/aifi-healthy-pbmc-reference/03-Subclustering/07-Python_B_cells.ipynb:261-265` |
-| D-pl-19 | dotplot, `dendrogram=False`, `categories_order`, Reds | `repos_new/cns-haematopoiesis/figures/Chapter_3/Bone_Atlas_Figs.ipynb:880-915` |
+| ID | What |
+|---|---|
+| A-an-12 | `rank_genes_groups(..., method='t-test')` per annotation |
+| B-an-09 | `rank_genes_groups(adata_subset, res_name, method='wilcoxon')` |
+| C-an-19 | `rank_genes_groups` then `rank_genes_groups_dotplot` per Leiden resolution |
+| D-an-14 | `FindAllMarkers(..., group.by='CTaa')` (Seurat, Wilcoxon default) |
+| D-an-40 | Wilcoxon, `corr_method='benjamini-hochberg'`, `reference='rest'`, `use_raw=False` |
+| A-pl-02 | dotplot, `dendrogram=False`, `categories_order`, colour "Mean expression (log1p norm)" |
+| B-pl-03 | dotplot of markers by cluster |
+| D-pl-19 | dotplot, `dendrogram=False`, `categories_order`, Reds |
 
 ## ClawBio mechanisms used
 
@@ -54,12 +53,11 @@ holds Ensembl-like ids `ENSG90000000000.1` onward. With the demo
 values both methods recover exactly the 15 planted markers, 5 per cluster, as
 the only passing genes; `top_markers` per cluster is its planted set.
 
-From `skills/sc-markers`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with anndata,scanpy,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/sc-markers/tests
 ```
 
 ## Fixed plot spec
@@ -102,4 +100,15 @@ Not applied: compatible inputs (one input file).
 
 ## Citations
 
-- Wolf, Angerer, Theis (2018). SCANPY. Genome Biology 19:15.
+One per method choice.
+
+- Marker test, `sc.tl.rank_genes_groups`: Wolf, Angerer, Theis (2018). SCANPY.
+  Genome Biology 19:15. doi:10.1186/s13059-017-1382-0
+- `--method wilcoxon`: Wilcoxon (1945). Individual comparisons by ranking
+  methods. Biometrics Bulletin 1:80. doi:10.2307/3001968
+- `--method t-test` (Welch): Welch (1947). The generalization of 'Student's'
+  problem when several different population variances are involved. Biometrika
+  34:28-35. doi:10.1093/biomet/34.1-2.28
+- `corr_method="benjamini-hochberg"`: Benjamini, Hochberg (1995). Controlling
+  the false discovery rate. J R Stat Soc B 57:289-300.
+  doi:10.1111/j.2517-6161.1995.tb02031.x

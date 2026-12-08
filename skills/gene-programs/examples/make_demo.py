@@ -60,4 +60,17 @@ adata = ad.AnnData(
         index=genes,
     ),
 )
+
+# Design promises, checked before writing.
+dense = counts.toarray()
+assert adata.shape == (len(GROUPS) * N_CELLS, N_GENES)
+assert (program_of != "").sum() == len(GROUPS) * N_PLANTED
+assert adata.var["gene_ids"].is_unique
+for k, group in enumerate(GROUPS):
+    planted = dense[:, program_of == f"P{k + 1}"].sum(1)
+    by_group = pd.Series(planted).groupby(np.repeat(GROUPS, N_CELLS)).mean()
+    # Each group mostly uses its own program: its planted genes peak there.
+    assert (
+        by_group.idxmax() == group and by_group[group] > 2 * by_group.drop(group).max()
+    )
 adata.write_h5ad(Path(__file__).resolve().parent / "demo.h5ad", compression="gzip")
