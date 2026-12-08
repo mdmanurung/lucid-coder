@@ -183,6 +183,28 @@ The last column is **demo-only, not defaults**. `--demo` alone pins the mast
 values; `--demo --mode lm` pins the lm values. Beside `--demo` only `--mode` and
 `--outdir` may be given.
 
+```bash
+python scripts/sc_de.py --mode mast \
+  --adata results/2026-10-27_annotate/data/annotated.h5ad --gene-id-col gene_ids \
+  --cell-type-col cell_type --cell-type "CD4 T" --donor-col donor \
+  --formula "~ condition" --contrast-term condition,stim,ctrl \
+  --n-cells-per-donor 50 --min-frac 0.1 --cdr yes --log-base e \
+  --padj-max 0.05 --lfc-min 0.5 --seed 0 --reference "GRCh38, GENCODE 44" \
+  --context "human PBMC CD4 T cells, IFN-beta vs control, Kang 2018" \
+  --outdir results/2026-10-27_mast
+
+python scripts/sc_de.py --mode lm \
+  --input data/npx_long.tsv --formula "~ status + age + sex" \
+  --term status,disease,healthy --padj-max 0.05 --lfc-min 0.5 --seed 0 \
+  --reference "Olink Target 96 Inflammation" \
+  --context "human plasma, disease vs healthy, Olink NPX" \
+  --outdir results/2026-10-27_npx_lm
+
+# Demo (only when the user asks for one)
+python scripts/sc_de.py --demo --outdir demo_out
+python scripts/sc_de.py --demo --mode lm --outdir demo_lm
+```
+
 ## Workflow (fixed order)
 
 1. **Validate** arguments: `--mode` decides which arguments it needs; an extra

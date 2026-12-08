@@ -252,6 +252,7 @@ also out of scope.
 ```bash
 python scripts/milo_da.py \
   --adata results/2026-10-27_embed/data/embedded.h5ad \
+  --context "human PBMC, disease vs healthy, 12 donors" --solver pydeseq2 \
   --sample-col sample --donor-col donor --design "~donor + condition" \
   --model-contrasts conditiondisease-conditionhealthy \
   --prop 0.1 --use-rep X_pca_harmony --n-neighbors 30 \

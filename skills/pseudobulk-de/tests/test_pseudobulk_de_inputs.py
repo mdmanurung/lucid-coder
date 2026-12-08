@@ -9,6 +9,7 @@ import sys
 import anndata as ad
 import numpy as np
 import pandas as pd
+from scipy import sparse
 from test_pseudobulk_de import (  # noqa: F401 - fixture
     DEMO,
     SCRIPT,
@@ -115,3 +116,34 @@ def test_run_leaves_the_skill_tree_clean(tmp_path):
     assert completed.returncode == 0, completed.stderr
     after = sorted(p for p in SKILL_DIR.rglob("*") if "__pycache__" not in p.parts)
     assert after == before
+
+
+def test_gene_at_min_frac_is_kept(tmp_path):
+    """A gene detected in exactly --min-frac of the kept cells is tested."""
+    adata = ad.read_h5ad(DEMO)
+    obs = adata.obs.astype(str)
+    in_type = obs["cell_type"] == "T"
+    n_cells = obs.loc[in_type, "sample"].value_counts()
+    in_kept = in_type & obs["sample"].isin(n_cells.index[n_cells >= P["min_cells"]])
+    # Cut kept cells evenly across samples to a power of 2; each detected
+    # fraction k / n is then exact in floating point.
+    n = 2 ** int(np.log2(in_kept.sum()))
+    kept_obs = obs[in_kept]
+    rank = kept_obs.groupby("sample").cumcount().sort_values(kind="stable")
+    cut = rank.index[n:]
+    assert (kept_obs.drop(cut)["sample"].value_counts() >= P["min_cells"]).all()
+    adata = adata[~adata.obs_names.isin(cut)].copy()
+    kept_cells = np.flatnonzero(in_kept[adata.obs_names].to_numpy())
+    assert len(kept_cells) == n
+    # The first two genes are detected in n / 8 and n / 8 - 1 kept cells only.
+    x = adata.X.toarray()
+    x[:, :2] = 0
+    x[kept_cells[: n // 8], 0] = 1
+    x[kept_cells[: n // 8 - 1], 1] = 1
+    adata.X = sparse.csr_matrix(x)
+    adata.write_h5ad(tmp_path / "edge.h5ad")
+    p = {**P, "adata": str(tmp_path / "edge.h5ad"), "min_frac": 0.125}
+    terms, (factor, num, den) = pseudobulk_de.check_values(p)
+    counts, *_ = pseudobulk_de.build_pseudobulk(p, terms, factor, [num, den])
+    first, second = adata.var_names[:2]
+    assert first in counts.index and second not in counts.index

@@ -68,3 +68,15 @@ def test_no_significant_label_still_draws_forest(tmp_path):
     forest = pd.read_csv(out / "figures" / "effect_forest.csv")
     assert len(forest) == 6 and not forest["significant"].any()
     assert (out / "figures" / "effect_forest.png").stat().st_size > 0
+
+
+def test_label_at_min_count_is_kept(tmp_path):
+    """A label with exactly --min-count cells over all samples is tested."""
+    n_pdc = int((ad.read_h5ad(DEMO).obs["cell_type"] == "pDC").sum())
+    completed = run_with(tmp_path, min_count=str(n_pdc))
+    assert completed.returncode == 0, completed.stderr
+    out = tmp_path / "out" / "tables"
+    counts = pd.read_csv(out / "counts.tsv", sep="\t", index_col=0)
+    assert "pDC" in counts.columns and counts["pDC"].sum() == n_pdc
+    da = pd.read_csv(out / "da_results.tsv", sep="\t").set_index("label")
+    assert da.loc["pDC", "status"] == "tested"

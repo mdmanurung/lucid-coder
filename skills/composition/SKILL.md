@@ -149,6 +149,25 @@ Each row is a grill question. Ask the user; never fill one in.
 The last column is **demo-only, not defaults**. `--demo` alone pins all of them;
 only `--outdir` may be given beside it.
 
+```bash
+python scripts/composition.py \
+  --adata results/2026-10-27_annotate/data/annotated.h5ad \
+  --sample-col sample --label-col cell_type --donor-col donor \
+  --context "human PBMC, IFN-beta vs control, Kang 2018" \
+  --formula "~ condition + (1|donor)" --coef conditionstim --group-col condition \
+  --tau 1 --min-count 50 --padj-max 0.05 --seed 0 \
+  --outdir results/2026-10-27_composition
+
+# From count tables
+python scripts/composition.py --counts tables/counts.tsv --meta tables/sample_meta.tsv \
+  --donor-col donor --context "human PBMC, IFN-beta vs control, Kang 2018" \
+  --formula "~ condition + (1|donor)" --coef conditionstim --group-col condition \
+  --tau 1 --min-count 50 --padj-max 0.05 --seed 0 --outdir results/composition_tsv
+
+# Demo (only when the user asks for one)
+python scripts/composition.py --demo --outdir demo_out
+```
+
 ## Steps (fixed order)
 
 1. **Validate** arguments and the input mode; bad input gives `ERROR: <message>`, exit 2.

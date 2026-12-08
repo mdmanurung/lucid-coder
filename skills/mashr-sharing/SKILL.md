@@ -163,7 +163,8 @@ python scripts/mashr_sharing.py \
   --de B=b/tables/de_results.tsv --de CD4T=cd4/tables/de_results.tsv \
   --de Mono=mono/tables/de_results.tsv \
   --effect-col log2_fc --se-col lfc_se --align intersect \
-  --covariances canonical+ed --fit-subset all --strong-lfsr 0.05 --lfsr-max 0.05 \
+  --covariances canonical+ed --null-corr em --fit-subset all \
+  --strong-lfsr 0.05 --lfsr-max 0.05 \
   --sharing-factor 0.5 --reference "GRCh38, GENCODE 44" --seed 0 \
   --outdir results/2026-10-27_mash
 

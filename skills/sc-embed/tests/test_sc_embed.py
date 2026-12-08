@@ -123,7 +123,9 @@ def test_demo_golden_values(demo_out):
     how = "10 PCs of X_pca_harmony, 15 neighbours, min_dist 0.3, seed 0"
     assert report.count(how) == 2  # both UMAP captions say how
     # Harmony recovers the 3 planted groups; each cluster mixes both batches.
-    assert purity(demo_out, "true_group") == 1.0
+    obs = ad.read_h5ad(demo_out / "data" / "embedded.h5ad").obs
+    groups_per_cluster = pd.crosstab(obs["leiden"], obs["true_group"]).gt(0).sum(axis=1)
+    assert groups_per_cluster.eq(1).all(), groups_per_cluster.to_dict()
     mix = pd.read_csv(demo_out / "tables" / "batch_by_cluster.tsv", sep="\t")
     assert mix["frac_of_cluster"].eq(0.5).all()
 

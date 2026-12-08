@@ -176,6 +176,24 @@ The last column is **demo-only, not defaults**. `--demo` alone pins all of them.
 With `--demo`, only `--method` and `--outdir` may also be given; `--demo --method
 dsb` switches to the ADT demo files.
 
+```bash
+python scripts/sc_normalize.py --method log1p \
+  --adata results/2026-10-27_qc/data/qc_filtered.h5ad --layer-out log1p \
+  --target-sum 10000 --gene-id-col gene_ids --seed 0 \
+  --reference "GRCh38, GENCODE 44" --context "human PBMC, IFN-beta vs control, Kang 2018" \
+  --outdir results/2026-10-27_normalize
+
+python scripts/sc_normalize.py --method dsb \
+  --adata data/adt_cells.h5ad --empty-droplets data/adt_empty.h5ad \
+  --isotype-controls IgG1,IgG2a,IgG2b --dsb-pseudocount 10 --layer-out dsb \
+  --seed 0 --reference "TotalSeq-C human universal cocktail v1.0" \
+  --context "human PBMC CITE-seq, healthy donors" --outdir results/2026-10-27_dsb
+
+# Demo (only when the user asks for one)
+python scripts/sc_normalize.py --demo --outdir demo_out
+python scripts/sc_normalize.py --demo --method dsb --outdir demo_dsb
+```
+
 ## Workflow (fixed order)
 
 1. **Validate** arguments and inputs; bad input gives `ERROR: <message>`, exit 2.
