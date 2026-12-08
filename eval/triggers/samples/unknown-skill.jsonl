@@ -1,0 +1,5 @@
+{"type":"synthetic_marker","synthetic":true,"note":"Hand-written sample: only lucid-coder is loaded and the model calls a mycelium-extra skill."}
+{"type":"system","subtype":"init","session_id":"syn-0005","skills":["lucid-coder:review"]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_31","name":"Skill","input":{"skill":"mycelium-extra:decision-status"}}]},"parent_tool_use_id":null,"session_id":"syn-0005"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_syn_31","content":"<tool_use_error>Unknown skill: mycelium-extra:decision-status</tool_use_error>","is_error":true}]},"parent_tool_use_id":null,"session_id":"syn-0005"}
+{"type":"result","subtype":"success","result":"The skill is not available.","session_id":"syn-0005"}

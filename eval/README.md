@@ -31,7 +31,8 @@ An earlier version used `--bare` with an API key; it was dropped because `--bare
 
 ## Tasks
 
-Tasks 01py, 02py, 03py, 08, 08b, 10, 13, 15 and 15b are Python; the others are R. `01py_pseudobulk-de`, `02py_metadata-join` and `03py_figure-palette` are Python twins of 01 to 03: the same inputs, truth and `check.R`, and a prompt that asks for one Python script run through `uv run --python 3.12 --with pandas,scipy,matplotlib,plotnine python`. `score.js` reruns these scripts with the same four packages pinned to the lock (`--with pandas==2.3.3 --with scipy==1.18.1 --with matplotlib==3.11.2 --with plotnine==0.15.8`); their dependencies stay unpinned. The task prompts still name the unpinned command, so the agent's own run is not pinned. Tasks 08, 08b, 10, 13, 15 and 15b use `--with-requirements requirements.txt`, which points at the pinned lock `eval/envs/python-tasks.txt` (decoupler 2.3.1, pydeseq2 0.5.4, liana 1.10.0, `pertpy[jax,de]` 1.4.0).
+Tasks 01py, 02py, 03py, 08, 08b, 10, 13, 15 and 15b are Python; the others are R. `01py_pseudobulk-de`, `02py_metadata-join` and `03py_figure-palette` are Python twins of 01 to 03: the same inputs and truth, and a prompt that asks for one Python script run through `uv run --python 3.12 --with pandas,scipy,matplotlib,plotnine python`. `score.js` reruns these scripts with the same four packages pinned to the lock (`--with pandas==2.3.3 --with scipy==1.18.1 --with matplotlib==3.11.2 --with plotnine==0.15.8`); their dependencies stay unpinned. The task prompts still name the unpinned command, so the agent's own run is not pinned. Tasks 08, 08b, 10, 13, 15 and 15b use `--with-requirements requirements.txt`, which points at the pinned lock `eval/envs/python-tasks.txt` (decoupler 2.3.1, pydeseq2 0.5.4, liana 1.10.0, `pertpy[jax,de]` 1.4.0).
+01py and 02py share their R twin's `check.R`. 03py has its own, weaker `check.R`: it checks only that the PDF, PNG and CSV are non-empty and that the CSV has one row per donor and cell type, so colours and values go unchecked (`eval/grader-audit/AUDIT.md`).
 Run them with `--tasks 01py,02py,03py`. The agent gets `Bash(uv:*)` for this; each task's `reference/` holds a house-style answer and `reference/naive/` a wrong one.
 
 ## Check the commands first
@@ -117,6 +118,13 @@ node --test eval/tests/*.test.js
 
 `harness.test.js` needs no API key; it uses stub `claude` binaries and a mock task.
 `python.test.js` runs the reference and naive scripts of the Python twins and of 08, 08b, 10, 13, 15 and 15b through uv and `check.R`, then scores a reference run; it skips when uv or the R module is missing.
+
+## Stage 0 tools (WP6; all offline, none starts a model)
+
+- `triggers/triggers.js` counts Skill activations and hook events from a `claude -p --output-format stream-json --verbose --include-hook-events` log, never from the reply text. `triggers/prompts.json` holds the Stage 1 prompts; `commands` prints the run lines without running them. Precision is null when nothing triggered.
+- `grader-audit/audit.js` checks each task gate against the hand-read claims in `grader-audit/gates.json` and writes `grader-audit/AUDIT.md` (`--write`).
+- `craft/` holds the C1-C5 study templates and `RULE_INVENTORY.tsv`, built from `rules/*.md` by `craft/rule-inventory.js --write`.
+- `schedule/schedule.js` writes seeded randomized-block manifests for development and pilot sets only; see `CONFIRMATION-SEALING.md`. `PREREG-PILOT-TEMPLATE.md` is the blank pilot preregistration.
 
 ## Rubric
 

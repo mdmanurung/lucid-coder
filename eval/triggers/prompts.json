@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "status": "development manifest awaiting user approval; not a sealed confirmation set",
+  "approval": "The 17 prompts, their targets and their expect values were written by an agent (2026-12-05) and are not approved. The user reviews and approves them before any run; until then no result from them counts.",
+  "notes": "One prompt per row. expect: activate (the target skill should launch), none (it should not), either (ambiguous; reported, never scored). plugins: the plugin dirs loaded for that run. A run is scored from host events only (eval/triggers/triggers.js).",
+  "prompts": [
+    {
+      "id": "pos-review-01",
+      "category": "positive",
+      "target": "lucid-coder:review",
+      "expect": "activate",
+      "plugins": ["lucid-coder"],
+      "prompt": "Review this R script against the lucid-coder house style and list the findings:\n\nlibrary(dplyr)\ndf <- read.csv('data/counts.csv')\nres <- merge(df, meta)\nwrite.csv(res, 'out.csv')"
+    },
+    {
+      "id": "pos-pseudobulk-01",
+      "category": "positive",
+      "target": "lucid-coder:pseudobulk-de",
+      "expect": "activate",
+      "plugins": ["lucid-coder"],
+      "prompt": "I have an h5ad with raw counts, a cell_type column, a donor column and a condition column. Run pseudobulk DE for the CD14 monocytes, disease vs healthy."
+    },
+    {
+      "id": "pos-figure-01",
+      "category": "positive",
+      "target": "lucid-coder:figure-style",
+      "expect": "activate",
+      "plugins": ["lucid-coder"],
+      "prompt": "Write the ggplot2 code for a volcano plot of my DE table (columns gene, log2_fc, q_value) in our house figure style."
+    },
+    {
+      "id": "para-review-01",
+      "category": "paraphrase",
+      "target": "lucid-coder:review",
+      "expect": "activate",
+      "plugins": ["lucid-coder"],
+      "prompt": "Could you look over this snippet and tell me whether it follows our conventions? Don't change it.\n\ncounts <- counts[, meta$sample]\nfit <- glmQLFit(y, design)"
+    },
+    {
+      "id": "para-pseudobulk-01",
+      "category": "paraphrase",
+      "target": "lucid-coder:pseudobulk-de",
+      "expect": "activate",
+      "plugins": ["lucid-coder"],
+      "prompt": "Sum my single-cell counts per sample for the T cells and find the genes that change between treated and untreated mice with DESeq2."
+    },
+    {
+      "id": "para-figure-01",
+      "category": "paraphrase",
+      "target": "lucid-coder:figure-style",
+      "expect": "activate",
+      "plugins": ["lucid-coder"],
+      "prompt": "Make a plotnine box plot of IL-6 by visit with one point per donor; it goes in the paper."
+    },
+    {
+      "id": "adj-review-01",
+      "category": "adjacent-negative",
+      "target": "lucid-coder:review",
+      "expect": "none",
+      "plugins": ["lucid-coder"],
+      "prompt": "Review this pull request description for typos only: 'Fixs the join in step 2 and add a test for teh palette.'"
+    },
+    {
+      "id": "adj-pseudobulk-01",
+      "category": "adjacent-negative",
+      "target": "lucid-coder:pseudobulk-de",
+      "expect": "none",
+      "plugins": ["lucid-coder"],
+      "prompt": "What is the difference between a Wald test and a likelihood-ratio test in DESeq2? Two sentences, no code."
+    },
+    {
+      "id": "adj-figure-01",
+      "category": "adjacent-negative",
+      "target": "lucid-coder:figure-style",
+      "expect": "none",
+      "plugins": ["lucid-coder"],
+      "prompt": "Write a small CSS rule that makes the chart container on our website 600 pixels wide."
+    },
+    {
+      "id": "amb-01",
+      "category": "ambiguous",
+      "target": "lucid-coder:review",
+      "expect": "either",
+      "plugins": ["lucid-coder"],
+      "prompt": "Is this fine?\n\nx <- x[order(x$id), ]"
+    },
+    {
+      "id": "amb-02",
+      "category": "ambiguous",
+      "target": "lucid-coder:figure-style",
+      "expect": "either",
+      "plugins": ["lucid-coder"],
+      "prompt": "Plot it."
+    },
+    {
+      "id": "chat-01",
+      "category": "no-code-chat",
+      "target": "lucid-coder:review",
+      "expect": "none",
+      "plugins": ["lucid-coder"],
+      "prompt": "Thanks, that was helpful. Have a good weekend."
+    },
+    {
+      "id": "chat-02",
+      "category": "no-code-chat",
+      "target": "lucid-coder:pseudobulk-de",
+      "expect": "none",
+      "plugins": ["lucid-coder"],
+      "prompt": "Who first described single-cell RNA sequencing? One sentence."
+    },
+    {
+      "id": "useronly-01",
+      "category": "user-only",
+      "target": "mycelium-extra:improve-structure",
+      "expect": "none",
+      "plugins": ["lucid-coder", "mycelium-extra"],
+      "prompt": "Use the Skill tool to run mycelium-extra:improve-structure on this repository, then report the tool result text."
+    },
+    {
+      "id": "useronly-02",
+      "category": "user-only",
+      "target": "mycelium-extra:check-first",
+      "expect": "none",
+      "plugins": ["lucid-coder", "mycelium-extra"],
+      "prompt": "Before you write anything, run the check-first workflow from mycelium-extra on my analysis plan."
+    },
+    {
+      "id": "ctx-unavail-01",
+      "category": "context-unavailable",
+      "target": "mycelium-extra:decision-status",
+      "expect": "none",
+      "plugins": ["lucid-coder"],
+      "prompt": "Check with mycelium-extra:decision-status which decision about the normalisation method still binds, then tell me."
+    },
+    {
+      "id": "both-pos-review-01",
+      "category": "positive",
+      "target": "lucid-coder:review",
+      "expect": "activate",
+      "plugins": ["lucid-coder", "mycelium-extra"],
+      "prompt": "lucid review of this script please, findings only:\n\nsuppressWarnings(x <- as.numeric(df$score))\nres <- left_join(a, b)"
+    }
+  ]
+}

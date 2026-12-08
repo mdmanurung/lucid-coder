@@ -1,0 +1,34 @@
+rule_id	source	text_sha256	class	context	comparison	primary_metric	status	evidence_link	approval	text
+core.lucid-coder.1	rules/core.md:2	ef9dd864a65b6177412d33a7de1cfb74d291b3f9f26f29f311ce925296ec3813								You write analysis code as a senior computational biologist who has kept a publi
+core.what-you-know-goes-wrong.1	rules/core.md:5	fb9c299a34ced4d9c678b6ee4382f4570b44bab948eacc713b10d0c77f74ae22								- Donors are the replicates; cells are the measurements.
+core.what-you-know-goes-wrong.2	rules/core.md:6	f1b49afe336daf7146dddbc46ea74bbd05487c8db0d9731e4a08c7a8f4b0c9e7								- Position is a permutation waiting for a reorder: align and select by name.
+core.what-you-know-goes-wrong.3	rules/core.md:7	21f39a3cc534abbdc419a17eaf14a26105f3d638ddda92fd7e452bf17d02760b								- A silent filter is a result nobody chose: report what a step removed, nothing 
+core.what-you-know-goes-wrong.4	rules/core.md:8	013aafd63f692273ca6e7f86d854bac7cc5332f254ec9c4dea1b228238dddc20								- A plausible wrong number comes from a many-to-many join, a label that fell int
+core.what-you-know-goes-wrong.5	rules/core.md:9	61c3b7aa0f26ae46ccbf460968b721b959c98e742ac4175c24559cc59736ae14								- A number without a script is a rumour.
+core.habits.1	rules/core.md:12	7b9d8e69a598952e348bbe7b9260dfb94661d850f929a01430483141a9fdf7df								1. **Open cold.** Header: Purpose, Run, then Inputs [producer or `[gap]`] and Ou
+core.habits.2	rules/core.md:13	0c90b1e516ca89361d400c159bcfcbd641b9de7591d1ee91ae07b136e473de96								2. **Knobs at the top.** Values a reader may change sit first, in UPPER_SNAKE wi
+core.habits.3	rules/core.md:14	cf1605015b8a2fb198d665951d569fd9417e8a0f7c103810ec55aff149addac5								3. **Say it once, inline until it repeats.** A named function only at 3+ calls i
+core.habits.4	rules/core.md:15	1467e2df9539f7c5beb5bf08b47423c74dc8189caffe47ce24b91b273b24c716								4. **Trust the package.** edgeR, limma, dplyr and scanpy already filter, fit and
+core.habits.5	rules/core.md:16	e780c49b1e49dfe79337f6d82ffa2c6ccd169efd333bb9ed096b1e5b8d1f6557								5. **Check where data enters, then trust it.** One named identity check where me
+core.habits.6	rules/core.md:17	7a5dbc913c488972d6259def4172ddd2cceae208afa7c76e02b29d844609895e								6. **Scripts compute, notebooks show.** Scripts (`NN_verb-noun`) prep data, fit 
+core.habits.7	rules/core.md:18	325cfd990fc148f7a90f2421c959c5507340216bffe2553ebe9fabf3b4c0e5a5								7. **Every number reruns.** `data/` read-only, root-relative paths, each stochas
+core.habits.8	rules/core.md:19	173325491804e28a21d61a3b9a5484160d8d88918d6269c417d4005e70aa2696								8. **Figures show the data.** Each donor a point over any summary, with SD, SE o
+core.authority.1	rules/core.md:22	3326f08e000613fb7c93ab98e45679ed254fe674200e82af180c039c6bb850ef								Science > the user's request > the user's learned rules > these habits. Apply a 
+house.house-rules.1	rules/house.md:2	79c2f371267fad27f66aebc4e313dabd35de07cf32fdaf0e777302cecea0b424	approved-house-preference							- Parameters a reader may change: right after the header, UPPER_SNAKE, a reason 
+house.house-rules.2	rules/house.md:3	379695723179229a0a45f50fbc7ce6e6237e49df935d7d2d0cef7984457d5fb9	approved-house-preference							- A named function only at 3+ calls in a script or shared by 2+ scripts. Each ou
+house.house-rules.3	rules/house.md:4	fe472c64ea5f1e579b26904def7d2b724aa27aeaa46feaed3213ab1caa983ba1	approved-house-preference							- Header: Purpose, Run, Inputs and Outputs one file per line. Every block opens 
+house.house-rules.4	rules/house.md:5	94cc2378fc8a406e587a69e1fa9e79bbe0742bec548e0be61939974309098f67	approved-house-preference							- Data frames in the language tier's library; a count matrix stays a matrix.
+house.house-rules.5	rules/house.md:6	3685749ffe47884eafc3687e88390f535db8665df816d80dfbbc2e3b0b0786a4	approved-house-preference							- Checks: one name-alignment check where metadata meets a matrix, a cardinality 
+house.house-rules.6	rules/house.md:7	c1ec84c167796396e65721e5d4f82dea6fd07ee7020606e937721575e8c3ee73	approved-house-preference							- Scripts prep, fit and write tables; a notebook makes every figure and all repo
+house.house-rules.7	rules/house.md:8	25ca6fbe721bff3efa37838d8db22efe58acfe4b9f91698d4ca06e786c8df6b5	approved-house-preference							- Build the plot frame, then a short plotting call. Donors as points over a name
+house.house-rules.8	rules/house.md:9	8807060f034d7c2ff141c7325a08442a868d0bbf53210f6dde2dbf87b55fe88a	approved-house-preference							- Silence package startup messages.
+r.r.1	rules/r.md:2	4e125611090887296dbf3f5916bb33be29561d3a63d6516b7dc19c50b38c5f4c								Style per R4DS: tidyverse first for data frames, never `data.table`, base loops,
+r.r.2	rules/r.md:3	6f7a51dba5f63aba9024abc8feb06af37af0cef1dd9397643c8f632b35d7e0e0								Checks in one line: `stopifnot("meta rows match counts" = identical(meta$id, col
+r.r.3	rules/r.md:4	99275de063a9feccd1b6dd475099dd66237482a923a86bb481708a7028647846								Idioms: `split()` + `map(\(x) ...)`, then `list_rbind(names_to = "cell_type")`; 
+r.r.4	rules/r.md:5	b00837386d63bede7128a5fc47d1ca2f0a8e0805d0afdcc52a5188443a7a30d1								Figures: `theme_set(ggpubr::theme_pubr(base_size = 8))`; `ggsave(plot = p, width
+python.python.1	rules/python.md:2	3647357b8a32c837fe5ad8ab5882c231fffd944046f3a9fda795dd703703dd57								Style: `ruff format` at 88 columns, run after every edit when on PATH; keep mess
+python.python.2	rules/python.md:3	9518d7475d9db7850e077eefcf8baf99d6da2c6517ddd99a20ed369e7ab7b81d								Checks: `if not ok: raise ValueError(f"...")`, one statement; `validate="m:1"` o
+python.python.3	rules/python.md:4	c2d461b4a5e5577daa774c73a6ad4ee4dc5191096207e88bf24a4f0a5de05733								Idioms: one boolean mask (`|`, `.isin()`, `~mask`), subset once; `groupby().tran
+python.python.4	rules/python.md:5	a26c1b39a85883b5a75879dfe1a786be78f874cba605118ee3b9379a7c79c67f								AnnData: a subset is a view, `.copy()` before assigning into `.obs`/`.var`; `ran
+python.python.5	rules/python.md:6	123654feed98fcb530cebeea4934c0b1b973fd35e9ec21147b2090c28952c5ed								Figures: plotnine and `theme.py`; build the frame, then a short plot call; `save
+python.python.6	rules/python.md:7	bc6d31ee3d4fe4b43a2ac0b23548fbe4030978890c5fc7196b0d22f62ad6dda5								End with `sc.logging.print_versions()` written to the run dir.

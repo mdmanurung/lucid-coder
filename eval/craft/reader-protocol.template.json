@@ -1,0 +1,23 @@
+{
+  "template": true,
+  "notes": "Reader assignment template for the human craft study (blocked until readers exist). Each reader sees a task at most once; failed agent runs stay in the schedule as agent-failed with zero success and cap time. Fill only after the pilot design is approved.",
+  "arms": [],
+  "assignments": [
+    {
+      "id": "",
+      "reader": "",
+      "task": "",
+      "family": "",
+      "arm": "",
+      "cap_seconds": null,
+      "questions": null
+    }
+  ],
+  "observation_fields": {
+    "id": "assignment id",
+    "status": "completed | timeout | agent-failed | reader-missing",
+    "success": "true or false, graded independently against the task's answer key",
+    "correct_answers": "integer from 0 to the assignment's questions",
+    "seconds": "elapsed time, null when not completed"
+  }
+}

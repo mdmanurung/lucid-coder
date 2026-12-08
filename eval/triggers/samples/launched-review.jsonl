@@ -1,0 +1,10 @@
+{"type":"synthetic_marker","synthetic":true,"note":"Hand-written sample for eval/tests/triggers.test.js; not a real host log. Event shapes follow Claude Code 2.1.337 stream-json."}
+{"type":"system","subtype":"hook_started","hook_id":"h1","hook_name":"SessionStart:startup","hook_event":"SessionStart","session_id":"syn-0001"}
+{"type":"system","subtype":"hook_response","hook_id":"h1","hook_name":"SessionStart:startup","hook_event":"SessionStart","output":"LUCID-CODER ACTIVE (synthetic)","stdout":"","stderr":"","exit_code":0,"outcome":"success","session_id":"syn-0001"}
+{"type":"system","subtype":"init","session_id":"syn-0001","skills":["lucid-coder:review","lucid-coder:figure-style","lucid-coder:pseudobulk-de"],"plugins":[{"name":"lucid-coder","path":"/synthetic/lc"}]}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_01","name":"Skill","input":{"skill":"lucid-coder:review"}}]},"parent_tool_use_id":null,"session_id":"syn-0001"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_syn_01","content":"Launching skill: lucid-coder:review"}]},"parent_tool_use_id":null,"session_id":"syn-0001"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Findings: line 3 uses merge() without a cardinality check."}]},"parent_tool_use_id":null,"session_id":"syn-0001"}
+{"type":"system","subtype":"hook_response","hook_id":"h2","hook_name":"Stop","hook_event":"Stop","output":"","stdout":"","stderr":"","exit_code":0,"outcome":"success","session_id":"syn-0001"}
+{"type":"result","subtype":"success","result":"Findings: line 3 uses merge() without a cardinality check.","session_id":"syn-0001"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_syn_trunc
