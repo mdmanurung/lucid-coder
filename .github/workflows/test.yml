@@ -28,27 +28,35 @@ jobs:
             --test-reporter=tap --test-reporter-destination=tap.txt \
             'tests/*.test.js' 'eval/tests/*.test.js'
 
-      # Tests skip when R, uv, ruff or air are missing; more skips than the
-      # baseline means coverage was lost.
-      - name: Check skipped tests against baseline
+      # Tests skip when R, uv, ruff or air is missing. tests/skip-baseline.txt
+      # names each test allowed to skip on this runner; any other skip means
+      # lost coverage.
+      - name: Check skipped tests against the named list
         if: always()
         run: |
-          skipped=$(grep -E '^# skip(ped)? [0-9]+' tap.txt | awk '{print $3}')
-          baseline=$(tr -d '[:space:]' < tests/skip-baseline.txt)
-          if [ -z "$skipped" ]; then echo "no skip count in tap output"; exit 1; fi
-          echo "skipped: $skipped, baseline: $baseline"
-          if [ "$skipped" -gt "$baseline" ]; then
-            echo "::error::$skipped tests skipped, more than the baseline of $baseline in tests/skip-baseline.txt"
+          total=$(grep -E '^# skip(ped)? [0-9]+' tap.txt | awk '{print $3}')
+          if [ -z "$total" ]; then echo "::error::no skip count in tap output"; exit 1; fi
+          skipped=$({ grep -E '^ *ok [0-9]+ - .* # SKIP' tap.txt || true; } | sed -E 's/^ *ok [0-9]+ - (.*) # SKIP.*$/\1/' | sort)
+          n=$(printf '%s' "$skipped" | grep -c '' || true)
+          if [ "$n" -ne "$total" ]; then echo "::error::read $n skipped test names, but tap counts $total"; exit 1; fi
+          allowed=$({ grep -vE '^[[:space:]]*(#|$)' tests/skip-baseline.txt || true; } | sort)
+          new=$(comm -23 <(printf '%s\n' "$skipped" | sed '/^$/d') <(printf '%s\n' "$allowed" | sed '/^$/d'))
+          echo "skipped: $total"
+          if [ -n "$new" ]; then
+            while IFS= read -r name; do echo "::error::skipped, not in tests/skip-baseline.txt: $name"; done <<< "$new"
             exit 1
           fi
 
+      # Pinned so a Claude Code release cannot change the validator under us.
+      # Bump by hand after checking `claude --version` locally.
       - name: Install Claude Code
-        run: npm i -g @anthropic-ai/claude-code
+        run: npm i -g @anthropic-ai/claude-code@2.1.339
 
       - name: Validate plugin
         continue-on-error: false
         run: |
           command -v claude || { echo "::error::claude CLI not found after install"; exit 1; }
+          claude --version
           claude plugin validate --strict .
 
   # The 21 pipeline skills' pytest suites, in the locked pixi dev env (R and
@@ -66,10 +74,27 @@ jobs:
           environments: dev
           locked: true
           cache: true
-      - name: Install dreamlet (Bioconductor, not on conda)
+      # On linux-64 the locked dev env already has dreamlet from bioconda, so
+      # this step does nothing here. setup-r builds dreamlet from source only
+      # where bioconda lacks it (osx-arm64).
+      - name: Install dreamlet if missing
         run: pixi run -e dev setup-r
       - name: Lint the pipeline skills
         run: pixi run -e dev ruff check --config templates/ruff.toml skills templates
 
+      # -rs --no-fold-skipped lists each skipped test id with its reason;
+      # shell: bash runs with pipefail, so tee keeps pytest's exit code.
       - name: Run skill tests
-        run: pixi run -e dev python -m pytest -q -p no:cacheprovider skills
+        run: pixi run -e dev python -m pytest -q -rs --no-fold-skipped -p no:cacheprovider skills | tee pytest.txt
+
+      # The locked dev env holds R and every Python package, so no skill test
+      # may skip; a skip means a test stopped running.
+      - name: Fail on skipped skill tests
+        if: always()
+        run: |
+          [ -f pytest.txt ] || { echo "::error::no pytest output"; exit 1; }
+          skipped=$({ grep -E '^SKIPPED ' pytest.txt || true; } | sed -E 's/^SKIPPED (\[[0-9]+\] )?//')
+          if [ -n "$skipped" ]; then
+            while IFS= read -r line; do echo "::error::skill test skipped: $line"; done <<< "$skipped"
+            exit 1
+          fi

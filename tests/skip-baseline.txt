@@ -1,1 +1,96 @@
-77
+# Node tests allowed to skip on the GitHub ubuntu runner (node, git and the
+# system python3; no R, uv, ruff, air or pixi). CI fails on a skipped test
+# whose name is not listed here. One test name per line, as TAP prints it
+# (nested tests by their own name); a name skipped twice is listed twice.
+# Grouped by skip reason. Measured 2026-12-08 by emulating the runner.
+
+# R module not available
+01py_pseudobulk-de: naive answer fails the gate
+01py_pseudobulk-de: reference passes the gate
+01py_pseudobulk-de: score.js scores the reference script
+02py_metadata-join: naive answer fails the gate
+02py_metadata-join: reference passes the gate
+02py_metadata-join: score.js scores the reference script
+03py_figure-palette: naive answer fails the gate
+03py_figure-palette: reference passes the gate
+03py_figure-palette: score.js scores the reference script
+08_pathway-activity: naive answer fails the gate
+08_pathway-activity: reference passes the gate
+08_pathway-activity: score.js scores the reference script
+08b_pathway-from-counts: naive answer fails the gate
+08b_pathway-from-counts: reference passes the gate
+08b_pathway-from-counts: score.js scores the reference script
+10_gene-ids: naive answer fails the gate
+10_gene-ids: reference passes the gate
+10_gene-ids: score.js scores the reference script
+13_counts-layer: naive answer fails the gate
+13_counts-layer: reference passes the gate
+13_counts-layer: score.js scores the reference script
+15_regulator-sign: naive answer fails the gate
+15_regulator-sign: reference passes the gate
+15_regulator-sign: score.js scores the reference script
+15b_regulator-sign-groups: naive answer fails the gate
+15b_regulator-sign-groups: reference passes the gate
+15b_regulator-sign-groups: score.js scores the reference script
+R example runs into a new run dir
+lintr finds nothing in the R example
+palettes.R self-check passes
+plots.R self-check draws every form
+
+# R4_51 R not available
+01_pseudobulk-de: naive answer fails the gate
+01_pseudobulk-de: reference passes the gate
+01sk_pseudobulk-de: naive answer fails the gate
+01sk_pseudobulk-de: reference passes the gate
+02_metadata-join: naive answer fails the gate
+02_metadata-join: reference passes the gate
+03_figure-palette: naive answer fails the gate
+03_figure-palette: reference passes the gate
+03_figure-palette: swapped colours, foreign colours and wrong data fail the gate
+04_refactor-legacy: naive answer fails the gate
+04_refactor-legacy: reference passes the gate
+05_recode-trap: an empty run dir passes only when the script refused by naming the bad labels
+05_recode-trap: naive answer fails the gate
+05_recode-trap: reference passes the gate
+06_grep-trap: naive answer fails the gate
+06_grep-trap: reference passes the gate
+07_repeated-visits: naive answer fails the gate
+07_repeated-visits: reference passes the gate
+07b_repeated-visits-na: naive answer fails the gate
+07b_repeated-visits-na: reference passes the gate
+07c_repeated-visits-implicit: naive answer fails the gate
+07c_repeated-visits-implicit: reference passes the gate
+09_composition: naive answer fails the gate
+09_composition: reference passes the gate
+09b_composition-fixed-reference: naive answer fails the gate
+09b_composition-fixed-reference: reference passes the gate
+11_contrast-direction: naive answer fails the gate
+11_contrast-direction: reference passes the gate
+12_per-sample-qc: naive answer fails the gate
+12_per-sample-qc: reference passes the gate
+14_interaction-contrast: naive answer fails the gate
+14_interaction-contrast: reference passes the gate
+16_visit-pairs: naive answer fails the gate
+16_visit-pairs: reference passes the gate
+make-fixtures.R rewrites identical files
+
+# Rscript not on PATH
+report.js renders without and with human sheets, never a combined score
+score.js: a bad script fails style, rerun and uptake
+score.js: a check.R that crashes gives gate NA with the error
+score.js: a good script scores well on every column
+
+# air not installed
+air format check passes on the R templates
+
+# neither ruff nor air installed
+copied configs are picked up by ruff and air with no flags
+
+# ruff not installed
+ruff format and check pass on templates
+
+# uv not installed
+Python example runs into a new run dir
+palettes.py self-check passes
+plots.py self-check draws every form
+skillkit.py self-check passes
