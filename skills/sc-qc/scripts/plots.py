@@ -22,9 +22,14 @@ required keyword argument; a grill asks the user for each one per project:
                 "none". plots.R takes the ggpubr names ("wilcox_test", "t_test").
 """
 
+import math
+import re
+
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextToPath
 from mizani.bounds import squish
 from mizani.labels import label_percent
 from plotnine import (
@@ -77,6 +82,10 @@ DIRECTION = {"down": "#2166AC", "up": "#B2182B", "ns": "#999999"}
 # fig.heatmap: rotate column labels past this many columns.
 ROTATE_PAST = 8
 ROTATE_X = theme(axis_text_x=element_text(rotation=90, ha="center", va="top"))
+# fig.legend: past LEGEND_TOP_MAX keys a top legend runs off the page; the legend
+# moves right, in columns of at most LEGEND_ROWS keys (issue 29).
+LEGEND_TOP_MAX = 6
+LEGEND_ROWS = 10
 # fig.embedding: no frame, ticks, tick labels or axis titles; corner arrows instead.
 NO_AXES = theme(
     panel_border=element_blank(),
@@ -88,6 +97,31 @@ NO_AXES = theme(
 )
 
 
+def wrap_label(text, length_mm, size_pt=FONT_PT["main"]):
+    """Break a label into lines that fit `length_mm` at `size_pt` (issue 39).
+
+    Breaks at spaces and after underscores, so gene-set names split between
+    words; a single word longer than `length_mm` stays whole. A label that fits
+    comes back unchanged. Pass the panel side the label runs along.
+    """
+    font = FontProperties(size=size_pt)
+
+    def fits(line):
+        width_pt = TextToPath().get_text_width_height_descent(line, font, False)[0]
+        return width_pt <= length_mm / 25.4 * 72
+
+    if fits(text):
+        return text
+    lines = [""]
+    for word in re.findall(r"[^\s_]*_+|[^\s_]+", text):
+        sep = "" if not lines[-1] or lines[-1].endswith("_") else " "
+        if lines[-1] and not fits(lines[-1] + sep + word):
+            lines.append(word)
+        else:
+            lines[-1] += sep + word
+    return "\n".join(lines)
+
+
 def check_cols(data, cols, fn):
     missing = [col for col in cols if col not in data.columns]
     if missing:
@@ -95,13 +129,37 @@ def check_cols(data, cols, fn):
 
 
 def levels_of(values, pal=None):
-    """Palette key order if pal is given, else Categorical order, else first seen."""
+    """Palette key order if pal is given, else Categorical order, else first seen.
+
+    With `pal`, two shown labels that share a colour raise: a palette that
+    repeats colours (i % len(colours)) would merge groups in the figure.
+    """
     if pal is not None:
         palette_for(values.unique(), pal)
-        return [key for key in pal if key in set(values.astype(str))]
+        levels = [key for key in pal if key in set(values.astype(str))]
+        owner = {}
+        for level in levels:
+            first = owner.setdefault(pal[level], level)
+            if first != level:
+                raise ValueError(
+                    f"palette: {first} and {level} share {pal[level]}; build it "
+                    "with palettes.categorical_palette"
+                )
+        return levels
     if isinstance(values.dtype, pd.CategoricalDtype):
         return list(values.cat.categories)
     return list(values.unique())
+
+
+def legend_layout(aesthetic, n):
+    """Theme and guide for a legend of n keys: unchanged up to LEGEND_TOP_MAX."""
+    if n <= LEGEND_TOP_MAX:
+        return []
+    columns = math.ceil(n / LEGEND_ROWS)
+    return [
+        theme(legend_position="right"),
+        guides(**{aesthetic: guide_legend(ncol=columns)}),
+    ]
 
 
 def as_factor(values, levels):
@@ -258,12 +316,9 @@ def plot_box(
 def plot_embedding(data, x, y, colour, pal, *, axis_name, title=None):
     """`axis_name` names the embedding ("UMAP"); arrows read "UMAP 1" and "UMAP 2"."""
     check_cols(data, [x, y, colour], "plot_embedding")
+    levels = levels_of(data[colour], pal)
     df = pd.DataFrame(
-        {
-            "x": data[x],
-            "y": data[y],
-            "colour": as_factor(data[colour], levels_of(data[colour], pal)),
-        }
+        {"x": data[x], "y": data[y], "colour": as_factor(data[colour], levels)}
     )
     return (
         ggplot(df, aes("x", "y", colour="colour"))
@@ -273,6 +328,7 @@ def plot_embedding(data, x, y, colour, pal, *, axis_name, title=None):
         + corner_arrows(df, axis_name)
         + labs(colour=colour, title=title)
         + NO_AXES
+        + legend_layout("colour", len(levels))
     )
 
 
@@ -347,11 +403,9 @@ def plot_heatmap(
     strip = data[[col, col_annotation]].drop_duplicates(col).set_index(col)
     groups = strip[col_annotation].reindex(cols)
     palette_for(groups.unique(), annotation_pal)
+    shown = levels_of(groups, annotation_pal)
     ann = pd.DataFrame(
-        {
-            "x": np.arange(1, len(cols) + 1),
-            "group": as_factor(groups, levels_of(groups, annotation_pal)),
-        }
+        {"x": np.arange(1, len(cols) + 1), "group": as_factor(groups, shown)}
     )
     # fig.heatmap: one butt-ended segment per column reads as a solid strip.
     return (
@@ -365,6 +419,7 @@ def plot_heatmap(
         )
         + scale_colour_manual(values=annotation_pal)
         + labs(colour=col_annotation)
+        + legend_layout("colour", len(shown))
     )
 
 
@@ -421,10 +476,11 @@ def plot_composition(
 ):
     """Stacked bar of each label's share of the count per sample."""
     check_cols(data, [sample, label, count], "plot_composition")
+    labels = levels_of(data[label], pal)
     df = pd.DataFrame(
         {
             "sample": as_factor(data[sample], levels_of(data[sample])),
-            "label": as_factor(data[label], levels_of(data[label], pal)),
+            "label": as_factor(data[label], labels),
             "count": data[count],
         }
     )
@@ -439,6 +495,7 @@ def plot_composition(
             fill=fill_label or label,
             title=title,
         )
+        + legend_layout("fill", len(labels))
     )
 
 

@@ -11,7 +11,10 @@ import json
 import os
 import random
 import shlex
+import subprocess
 import sys
+import tempfile
+import traceback
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
@@ -30,6 +33,22 @@ def flag(key):
     return f"--{key.replace('_', '-')}"
 
 
+def printable(text):
+    """One line of printable text: a newline or control character in a data string
+    (a gene name, a group label) becomes a space, so it cannot start a new line."""
+    return "".join(c if c.isprintable() else " " for c in str(text))
+
+
+# How NaN and pd.NA read after astype(str). "None" is left out: it names a real
+# control arm, so only check_gene_ids reads it as missing.
+MISSING_TEXT = {"", "nan", "<na>"}
+
+
+def missing_labels(values):
+    """True where a label is missing: NaN, None, pd.NA, blank, or their text form."""
+    return values.isna() | values.astype(str).str.strip().str.lower().isin(MISSING_TEXT)
+
+
 def parse_required(parser, required, demo, argv, optional=(), demo_extra=("outdir",)):
     """Parse argv; every analysis arg is required unless --demo pins them all.
 
@@ -39,6 +58,12 @@ def parse_required(parser, required, demo, argv, optional=(), demo_extra=("outdi
     """
     parser.add_argument("--outdir")
     parser.add_argument("--demo", action="store_true")
+
+    # A bad flag or value is an input error: `ERROR:` and exit 2, no usage block.
+    def refuse(message):
+        raise SkillError(message)
+
+    parser.error = refuse
     args = vars(parser.parse_args(argv))
     if args.pop("demo"):
         given = [k for k in [*required, *optional] if args[k] is not None]
@@ -75,7 +100,8 @@ def make_outdir(path):
 
 
 def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    with open(path, "rb") as handle:  # streamed: inputs can be larger than memory
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def package_versions(packages):
@@ -88,8 +114,46 @@ def package_versions(packages):
     return lines
 
 
+def provenance(script):
+    """environment.txt lines naming the plugin release, commit, lock file and cpus."""
+    root = Path(script).resolve().parents[3]
+    try:
+        git = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        commit = git.stdout.strip() if git.returncode == 0 else "not a repo"
+    except FileNotFoundError:
+        commit = "not installed"
+    # sched_getaffinity counts the cpus this process may use; macOS lacks it.
+    cpus = (
+        len(os.sched_getaffinity(0))
+        if hasattr(os, "sched_getaffinity")
+        else os.cpu_count()
+    )
+    manifest = root / ".claude-plugin" / "plugin.json"
+    release = (
+        json.loads(manifest.read_text())["version"] if manifest.is_file() else None
+    )
+    lock = root / "pixi.lock"
+    return [
+        f"git {commit}",
+        f"lucid-coder {release or 'unknown'}",
+        f"pixi.lock sha256 {sha256(lock)}" if lock.is_file() else "pixi.lock not found",
+        f"cpus {cpus}",
+    ]
+
+
 def write_reproducibility(outdir, script, params, keys, argv, packages, extra=()):
-    """Write commands.sh (resolved argv), environment.txt and checksums.sha256."""
+    """Write commands.sh (resolved argv), environment.txt, inputs.sha256 and
+    checksums.sha256.
+
+    inputs.sha256 holds every input file named by a flag in `keys`, either the
+    whole value or the path after `name=`, as given; `sha256sum -c` checks it
+    from the directory the run started in.
+    """
     repro = Path(outdir) / "reproducibility"
     repro.mkdir()
     resolved = [sys.executable, str(Path(script).resolve())]
@@ -105,8 +169,18 @@ def write_reproducibility(outdir, script, params, keys, argv, packages, extra=()
         f"# argv as run: {shlex.join(argv)}\n"
         f"{shlex.join(resolved)}\n"
     )
-    env = package_versions(packages) + list(extra)
+    env = package_versions(packages) + list(extra) + provenance(script)
     (repro / "environment.txt").write_text("\n".join(env) + "\n")
+    inputs = []
+    for key in keys:
+        value = params.get(key)
+        for item in value if isinstance(value, (list, tuple)) else [value]:
+            path = Path(str(item))
+            if not path.is_file() and "=" in str(item):
+                path = Path(str(item).split("=", 1)[1])
+            if path.is_file():
+                inputs.append(f"{sha256(path)}  {path}")
+    (repro / "inputs.sha256").write_text("".join(f"{line}\n" for line in inputs))
     outdir = Path(outdir)
     hashed = sorted(outdir.glob("tables/*")) + sorted(outdir.glob("figures/*.pdf"))
     lines = [f"{sha256(p)}  {p.relative_to(outdir)}" for p in hashed if p.is_file()]
@@ -124,7 +198,7 @@ def write_report(outdir, title, params, keys, summary, captions):
         f"![{name}](figures/{name}.png)\n\n{caption}"
         for name, caption in captions.items()
     )
-    bullets = "\n".join(f"- {line}" for line in summary)
+    bullets = "\n".join(f"- {printable(line)}" for line in summary)
     (Path(outdir) / "report.md").write_text(
         f"# {title}\n\nContext: {params['context']}\n\n"
         f"| parameter | value |\n|---|---|\n{rows}\n\n{bullets}\n\n"
@@ -185,12 +259,11 @@ def check_labels(frame, columns):
     """Stop on a missing label in a column that names donors, samples or groups.
 
     `frame` is a DataFrame holding only the rows that enter the analysis; call this
-    before any astype(str), which would turn NaN into a group called "nan". None
-    entries in `columns` are skipped.
+    before any astype(str) where it can; the text forms "nan", "None" and "<NA>"
+    also count as missing (missing_labels). None entries in `columns` are skipped.
     """
     for col in dict.fromkeys(c for c in columns if c is not None):
-        values = frame[col]
-        n_missing = int((values.isna() | (values.astype(str).str.strip() == "")).sum())
+        n_missing = int(missing_labels(frame[col]).sum())
         if n_missing:
             raise SkillError(
                 f"column {col!r} has {n_missing} missing label(s); fill or remove "
@@ -271,7 +344,11 @@ def write_result(outdir, result, summary, artifacts, *, context, reference=None)
     out = {
         **result,
         "context": context,
-        "chat_summary_lines": [f"Context: {context}", *summary],
+        # Data strings reach the agent here: one printable line each (issue 52).
+        "chat_summary_lines": [
+            printable(f"Context: {context}"),
+            *map(printable, summary),
+        ],
         "preferred_artifacts": artifacts,
     }
     if reference is not None:
@@ -313,7 +390,8 @@ def with_status(tested, universe, id_col, reasons):
 
 
 def check_gene_ids(ids, symbols):
-    """Stop on an ambiguous id map: duplicated gene ids or a symbol with several ids.
+    """Stop on a missing id (NaN, blank, "nan") or an ambiguous id map: duplicated
+    gene ids or a symbol with several ids.
 
     `ids` are Ensembl gene ids (versioned where the source has versions) and
     `symbols` the matching gene symbols, both as the source gives them. `ids=None`
@@ -324,6 +402,19 @@ def check_gene_ids(ids, symbols):
     if ids is None:
         check_unique(symbols, "gene symbols")
         return dict.fromkeys(symbols)
+    import pandas as pd
+
+    values = pd.Series(ids, dtype=object)
+    as_text = values.astype(str).str.strip().str.lower()
+    no_id = missing_labels(values) | as_text.eq("none")
+    missing = list(pd.Series(symbols)[no_id.to_numpy()])
+    if missing:
+        raise SkillError(
+            f"{len(missing)} gene symbol(s) have no gene id: "
+            + ", ".join(map(str, missing[:5]))
+            + (f" and {len(missing) - 5} more" if len(missing) > 5 else "")
+            + "; fill the ids, or pass --gene-id-col none if the source has none"
+        )
     check_unique(ids, "gene ids")
     by_symbol = {}
     for gid, sym in zip(ids, symbols, strict=True):
@@ -373,7 +464,12 @@ def check_compatible(inputs, what):
 
 
 def run(name, analyse, argv=None):
-    """CLI wrapper: fixed PDF dates, `ERROR:` + exit 2 on SkillError, no traceback."""
+    """CLI wrapper: fixed PDF dates, `ERROR:` + exit 2 on any failure.
+
+    A SkillError prints its message. Any other exception is a bug or an input the
+    skill does not guard yet: one `ERROR: unexpected <type>` line names a log file
+    that holds the traceback.
+    """
     argv = sys.argv[1:] if argv is None else argv
     # Fixed PDF CreationDate so checksums match across reruns.
     os.environ.setdefault("SOURCE_DATE_EPOCH", "0")
@@ -381,6 +477,17 @@ def run(name, analyse, argv=None):
         outdir = analyse(argv, [sys.argv[0], *argv])
     except SkillError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:
+        handle, log = tempfile.mkstemp(prefix=f"{name}-", suffix=".log")
+        with os.fdopen(handle, "w") as out:
+            out.write(traceback.format_exc())
+        message = " ".join(str(exc).split())
+        print(
+            f"ERROR: unexpected {type(exc).__name__}: {printable(message)}; "
+            f"traceback in {log}",
+            file=sys.stderr,
+        )
         return 2
     print(f"{name} wrote {Path(outdir) / 'report.md'}")
     return 0
@@ -481,6 +588,19 @@ if __name__ == "__main__":
     else:
         raise SystemExit("check_gene_ids accepted an ambiguous symbol")
     assert check_gene_ids(None, ["A", "B"]) == {"A": None, "B": None}
+    try:
+        check_gene_ids(["ENSG1", "nan"], ["A", "B"])
+    except SkillError as exc:
+        assert "have no gene id: B" in str(exc)
+    else:
+        raise SystemExit("check_gene_ids accepted a missing id")
+    assert missing_labels(pd.Series(["a", "nan", None, " "])).tolist() == [
+        False,
+        True,
+        True,
+        True,
+    ]
+    assert printable("a\nb\tc") == "a b c"
     assert check_compatible({"a": ["X", "Y"], "b": ["Y", "Z"]}, "gene ids") == 1
     assert check_compatible({"rna": ["s1", "s2"], "atac": ["s2"]}, "sample ids") == 1
     try:
