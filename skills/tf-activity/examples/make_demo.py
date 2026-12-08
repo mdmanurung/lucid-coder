@@ -67,10 +67,30 @@ adata = ad.AnnData(
     ),
     var=pd.DataFrame(index=genes),
 )
+
+# Design promises, checked on the simulated data before it is written.
+g1, g2 = lognorm[:N_CELLS], lognorm[N_CELLS : 2 * N_CELLS]
+assert adata.shape == (len(GROUPS) * N_CELLS, N_GENES)
+in_data = net[net["target"].isin(genes)].groupby("source").size()
+assert in_data.reindex([f"TF{k}" for k in range(1, 9)], fill_value=0).tolist() == [
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    3,
+    0,
+]
+mean = pd.DataFrame(counts, columns=genes).groupby(np.repeat(GROUPS, N_CELLS)).mean()
+for tf, home in PLANTED.items():
+    sub = net[net["source"] == tf]
+    ratio = mean.loc[home, sub["target"]] / mean.drop(index=home)[sub["target"]].max()
+    up = sub["weight"].to_numpy() > 0
+    assert (ratio[up] > FOLD / 2).all() and (ratio[~up] < 2 / FOLD).all(), tf
 adata.write_h5ad(OUT / "demo.h5ad", compression="gzip")
 net.to_csv(OUT / "demo_network.tsv", sep="\t", index=False)
 
-g1, g2 = lognorm[:N_CELLS], lognorm[N_CELLS : 2 * N_CELLS]
 de = pd.DataFrame(
     {
         "gene": genes,

@@ -7,21 +7,20 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 Reference skills checked against (`docs/pipeline-skills.md`): `decoupler`
 (`dc.mt.ulm`, `dc.pp.get_obsm`, `dc.tl.rankby_group`) and `S/decoupler-enrichment`.
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`. The corpus
-uses decoupler 1.x names; the 2.x calls here are `dc.op.collectri`,
-`dc.op.progeny`, `dc.mt.ulm`, `dc.mt.mlm`, `dc.pp.get_obsm` and
-`dc.tl.rankby_group`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line. The corpus uses decoupler 1.x names; the 2.x calls here
+are `dc.op.collectri`, `dc.op.progeny`, `dc.mt.ulm`, `dc.mt.mlm`,
+`dc.pp.get_obsm` and `dc.tl.rankby_group` (decoupler-py documentation,
+decoupler.readthedocs.io).
 
-| ID | What | Source |
-|---|---|---|
-| A-an-27 | `dc.get_collectri(organism='human', split_complexes=False)`, `dc.run_ulm(mat=adata, net, source, target, weight)`, `dc.get_acts` | `repos_new/skin_fibroblast_atlas/figures/extended_fig5_scrna_disease.ipynb:1275,1302,1350` |
-| A-an-27 | `dc.rank_sources_groups(acts, groupby=..., reference='rest', method='t-test_overestim_var')` | `repos_new/skin_fibroblast_atlas/figures/extended_fig2_GSEA_TFs_healthy.ipynb:1027,1114,1191` (the row cites `supp_fig4_prurigo.ipynb`; the lines sit in this file) |
-| A-an-28 | `dc.get_progeny(organism='human', top=500)`, `dc.run_mlm(...)` | `repos_new/skin_fibroblast_atlas/figures/fig3_part2_PROGENY.ipynb:218,265,384` |
-| A-pl-25 | `sc.pl.violin(acts, keys=['KLF5'], groupby=...)`, commented out | `repos_new/skin_fibroblast_atlas/figures/extended_fig2_GSEA_TFs_healthy.ipynb:1162` |
-| B-an-30 | ArchR `addMotifAnnotations(motifSet="JASPAR2020")` on ATAC (related, not done here) | `repos/IHA-Figure/Figure5/06_FigF.ipynb:2146` |
-| B-an-51 | MOCHA motif set enrichment, `p.adjust(p_val, "fdr")` (related, not done here) | `repos/MOCHA_Manuscript/R/MotifSetEnrichmentAnalysis.R:209` |
+| ID | What |
+|---|---|
+| A-an-27 | `dc.get_collectri(organism='human', split_complexes=False)`, `dc.run_ulm(mat=adata, net, source, target, weight)`, `dc.get_acts` |
+| A-an-27 | `dc.rank_sources_groups(acts, groupby=..., reference='rest', method='t-test_overestim_var')` |
+| A-an-28 | `dc.get_progeny(organism='human', top=500)`, `dc.run_mlm(...)` |
+| A-pl-25 | `sc.pl.violin(acts, keys=['KLF5'], groupby=...)`, commented out |
+| B-an-30 | ArchR `addMotifAnnotations(motifSet="JASPAR2020")` on ATAC (related, not done here) |
+| B-an-51 | MOCHA motif set enrichment, `p.adjust(p_val, "fdr")` (related, not done here) |
 
 ## ClawBio mechanisms used
 
@@ -57,12 +56,11 @@ TF1 and of `g2` is TF2, and these are the only group-source pairs with
 sources by absolute score are TF1 (positive) and TF2 (negative). Both methods
 give the same top sources.
 
-From `skills/tf-activity`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with "decoupler>=2",matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/tf-activity/tests
 ```
 
 ## Biology-core checks (2026-10-28)
@@ -101,10 +99,17 @@ of `templates/`; a test fails when they drift.
 
 ## Citations
 
-- Badia-i-Mompel et al. (2022). decoupleR: ensemble of computational methods to
-  infer biological activities from omics data. Bioinformatics Advances 2:vbac016.
-- Müller-Dott et al. (2023). Expanding the coverage of regulons from high-confidence
-  prior knowledge for accurate estimation of transcription factor activities
-  (CollecTRI). Nucleic Acids Research 51:10934.
-- Schubert et al. (2018). Perturbation-response genes reveal signaling footprints
-  in cancer gene expression (PROGENy). Nature Communications 9:20.
+One per method choice. `--rank-method` (`dc.tl.rankby_group`) follows scanpy's
+`rank_genes_groups` methods (`t-test_overestim_var`, `t-test`, `wilcoxon`): Wolf, Angerer, Theis (2018), SCANPY, Genome Biology 19:15,
+doi:10.1186/s13059-017-1382-0.
+
+- `--method ulm` and `--method mlm`: Badia-i-Mompel et al. (2022). decoupleR:
+  ensemble of computational methods to infer biological activities from omics
+  data. Bioinformatics Advances 2:vbac016. doi:10.1093/bioadv/vbac016
+- CollecTRI networks: Müller-Dott et al. (2023). Expanding the coverage of
+  regulons from high-confidence prior knowledge for accurate estimation of
+  transcription factor activities. Nucleic Acids Research 51:10934-10949.
+  doi:10.1093/nar/gkad841
+- PROGENy networks: Schubert et al. (2018). Perturbation-response genes reveal
+  signaling footprints in cancer gene expression. Nature Communications 9:20.
+  doi:10.1038/s41467-017-02391-6

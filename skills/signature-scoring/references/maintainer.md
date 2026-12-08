@@ -7,23 +7,22 @@ Moved from SKILL.md so the agent reads only what it needs to run the script.
 Reference skills checked against (`docs/pipeline-skills.md`): `decoupler` and
 `S/decoupler-enrichment` (`dc.mt.aucell`, its `score_aucell` obsm key).
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`.
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| ID | What | Source |
-|---|---|---|
-| A-an-14 | `sc.tl.score_genes(..., ctrl_size=1000, n_bins=25)`, then per-group means | `repos_new/skin_fibroblast_atlas/figures/fig4_by_scarring_risk.ipynb:904-905,976-979` (`parts/A_skin.md:22`) |
-| A-an-15 | `score_genes` on OpenTargets GWAS sets, CONTROL_SIZE=1000, N_BINS=25 | `repos_new/spatial_skin_atlas/figs/revision/supp24_GWAS_all_celltyprs.ipynb:1236-1255` (`parts/A_skin.md:23`) |
-| B-an-24 | composite score from DEGs, per-sample score table | `repos/IHA-Figure/Figure2/04_Composite_Score/02A_Aging_CompositeScore_SF4.ipynb:161,182` (`parts/B_pbmc.md:33`) |
-| C-an-28 | `dc.mt.aucell(adata, net, tmin=3)`, scores from `obsm['score_aucell']` | `repos/multiple-myeloma/analyses-rna/03-subset-analyses/01-plasma_cells/09-py-literature_states.ipynb:542-547` (`parts/C_disease.md:36`) |
-| C-an-30 | NNLS IFN scores per donor (out of scope here; per-donor summary kept) | `repos/IFN_manuscript/Scripts/IFN_Score_Generate.R:71-81` (`parts/C_disease.md:38`) |
-| D-an-16 | UCell module scores, `maxRank=2000` (the rank cut-off `--n-up` mirrors) | `repos/reflex_manuscript_v2/Fig2g_h_VST3/06-R_VST3_Fig2h.ipynb:1532` (`parts/D_reflex.md:24`) |
-| D-an-18 | curated gene list (pathway -> gene) averaged per group | `repos/reflex_manuscript_v2/Fig2b_c_d_VST2/05-R_Fig2c.ipynb:222-287` (`parts/D_reflex.md:26`) |
-| A-pl-10 | score by group (violin there; box with sample points here, house-style `fig.wilke`) | `repos_new/spatial_skin_atlas/figs/revision/supp24_GWAS_all_celltyprs.ipynb:1324-1335` (`parts/A_skin.md:59`) |
-| A-pl-11 | score dot-matrix by cell type | `repos_new/spatial_skin_atlas/figs/revision/supp24_GWAS_all_celltyprs.ipynb:1236-1242` (`parts/A_skin.md:60`) |
-| B-pl-02 | UMAP feature plot, continuous colour | `repos/IHA-Figure/Extended_Figure9/02_TEAseq_CD8_T_cells_traj/01_Cleaning.ipynb:408` (`parts/B_pbmc.md:71`) |
-| PIPELINES.md | "score vs random-gene-set control", the missing standard plot | `docs/clawbio-determinism/PIPELINES.md:119` |
+| ID | What |
+|---|---|
+| A-an-14 | `sc.tl.score_genes(..., ctrl_size=1000, n_bins=25)`, then per-group means |
+| A-an-15 | `score_genes` on OpenTargets GWAS sets, CONTROL_SIZE=1000, N_BINS=25 |
+| B-an-24 | composite score from DEGs, per-sample score table |
+| C-an-28 | `dc.mt.aucell(adata, net, tmin=3)`, scores from `obsm['score_aucell']` |
+| C-an-30 | NNLS IFN scores per donor (out of scope here; per-donor summary kept) |
+| D-an-16 | UCell module scores, `maxRank=2000` (the rank cut-off `--n-up` mirrors) |
+| D-an-18 | curated gene list (pathway -> gene) averaged per group |
+| A-pl-10 | score by group (violin there; box with sample points here, house-style `fig.wilke`) |
+| A-pl-11 | score dot-matrix by cell type |
+| B-pl-02 | UMAP feature plot, continuous colour |
+| PIPELINES.md | "score vs random-gene-set control", the missing standard plot (`docs/clawbio-determinism/PIPELINES.md:119`) |
 
 ## ClawBio mechanisms used
 
@@ -64,12 +63,11 @@ genes by mean `X` and each random gene comes from the bin of one signature
 gene. The earlier uniform draw is gone; `p_empirical` and `beats_random` were
 re-checked against the demo goldens in the tests.
 
-From `skills/signature-scoring`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with anndata,scanpy,decoupler,matplotlib,plotnine-extra,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/signature-scoring/tests
 ```
 
 ## Fixed plot spec
@@ -108,7 +106,17 @@ of `templates/`; a test fails when they drift.
 
 ## Citations
 
-- Wolf, Angerer, Theis (2018). SCANPY. Genome Biology 19:15.
-- Aibar et al. (2017). SCENIC (AUCell). Nature Methods 14:1083-1086.
-- Badia-i-Mompel et al. (2022). decoupleR. Bioinformatics Advances 2:vbac016.
-- Tirosh et al. (2016). Melanoma single-cell RNA-seq (the score_genes method). Science 352:189-196.
+One per method choice.
+
+- `--method score_genes` and the expression-binned random control: Tirosh et
+  al. (2016). Dissecting the multicellular ecosystem of metastatic melanoma by
+  single-cell RNA-seq. Science 352:189-196. doi:10.1126/science.aad0501
+- `sc.tl.score_genes`: Wolf, Angerer, Theis (2018). SCANPY: large-scale
+  single-cell gene expression data analysis. Genome Biology 19:15.
+  doi:10.1186/s13059-017-1382-0
+- `--method aucell` (AUCell): Aibar et al. (2017). SCENIC: single-cell
+  regulatory network inference and clustering. Nature Methods 14:1083-1086.
+  doi:10.1038/nmeth.4463
+- `dc.mt.aucell`: Badia-i-Mompel et al. (2022). decoupleR: ensemble of
+  computational methods to infer biological activities from omics data.
+  Bioinformatics Advances 2:vbac016. doi:10.1093/bioadv/vbac016

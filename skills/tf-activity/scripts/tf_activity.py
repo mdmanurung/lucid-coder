@@ -28,6 +28,7 @@ from scipy import sparse, stats
 from plots import plot_heatmap
 from skillkit import (
     check_finite,
+    check_labels,
     check_unique,
     fail,
     make_outdir,
@@ -103,6 +104,7 @@ ERRORS = {
     "few_groups": "--groupby {col} needs at least 2 groups, found {n}",
     "small_group": "groups with fewer than 2 cells in {col}: {groups}",
     "bad_de": "DE table {path}: {why}",
+    "zero_source": "network {path}: sources with only zero weights: {sources}",
     "no_sources": "no source has at least --tmin {tmin} targets in the data",
 }
 # decoupler's ulm and mlm scores are t-values of the regression slope.
@@ -189,6 +191,10 @@ def load_network(p):
     check_finite(net["weight"], "network column 'weight'")
     if net.duplicated(["source", "target"]).any():
         fail(ERRORS, "bad_network", path=path, why="duplicate source-target rows")
+    # A source whose weights are all 0 has no signed targets; ulm divides by 0.
+    zero = net.groupby("source")["weight"].apply(lambda w: (w == 0).all())
+    if zero.any():
+        fail(ERRORS, "zero_source", path=path, sources=", ".join(zero.index[zero]))
     return net
 
 
@@ -211,9 +217,12 @@ def load_cells(p):
     if values.size and values.max() > LOGNORM_MAX:
         why = f"max(X) = {values.max():.1f} > {LOGNORM_MAX} (CPM or linear data?)"
         fail(ERRORS, "not_lognorm", why=why)
+    # A cell with no group would become a group "nan" or fall out of the rest.
+    check_labels(adata.obs, [col])
     groups = adata.obs[col]
     if not isinstance(groups.dtype, pd.CategoricalDtype):
-        groups = pd.Categorical(groups.astype(str), categories=sorted(set(groups)))
+        labels = groups.astype(str)
+        groups = pd.Categorical(labels, categories=sorted(set(labels)))
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     sizes = adata.obs[col].value_counts(sort=False)
     if len(sizes) < 2:
@@ -237,6 +246,9 @@ def load_contrast(p):
     keep = np.isfinite(stat)
     if keep.sum() < 3:
         fail(ERRORS, "bad_de", path=path, why="fewer than 3 genes with a finite stat")
+    # A constant stat has no variance to regress on the network weights.
+    if stat[keep].nunique() == 1:
+        fail(ERRORS, "bad_de", path=path, why=f"column {p['stat_col']} is constant")
     mat = pd.DataFrame(
         [stat[keep].to_numpy()], index=[p["contrast"]], columns=de["gene"][keep]
     )
@@ -360,12 +372,14 @@ def draw_cells(figures, acts, table, top, p):
         for key in ("cbars", "cmins", "cmaxes", "cmedians"):
             parts[key].set_color("black")
         ax.axhline(0, c="grey", lw=0.5)
-        ax.set_ylabel(f"{source}\n{p['method'].upper()} ({UNIT})")
+        ax.set_ylabel(source)
     counts = acts.obs[p["groupby"]].value_counts()
     axes[-1, 0].set_xticks(
         range(len(groups)), [f"{g} (n = {counts[g]})" for g in groups], rotation=90
     )
     axes[-1, 0].set_xlabel(p["groupby"])
+    # One shared unit title: a two-line title per 20 mm panel runs off the canvas.
+    fig.supylabel(f"{p['method'].upper()} activity ({UNIT})")
     fig.set_layout_engine("constrained")
     save_panel(fig, long, figures, "activity_violin", width, 15 + 20 * len(sources))
     plt.close(fig)

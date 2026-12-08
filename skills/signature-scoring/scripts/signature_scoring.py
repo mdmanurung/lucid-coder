@@ -26,7 +26,7 @@ import pandas as pd  # noqa: E402
 import scanpy as sc  # noqa: E402
 from scipy import sparse  # noqa: E402
 
-from plots import FEW_POINTS, grey_to_red, plot_box  # noqa: E402
+from plots import FEW_POINTS, grey_to_red, plot_box, wrap_label  # noqa: E402
 from skillkit import (  # noqa: E402
     check_finite,
     check_labels,
@@ -100,6 +100,8 @@ ERRORS = {
 GROUP_COLOURS = ("#4477AA", "#EE6677", "#228833", "#CCBB44", "#66CCEE", "#AA3377")
 JITTER_WIDTH = 0.2
 PANEL_MM = 60
+# Room an axis title gets on a 60 mm panel once ticks and margins are drawn.
+AXIS_MM = 40
 # Largest value a log1p-normalised X can hold; above it X is not log1p data.
 LOGNORM_MAX = 20
 # Per-cell scores describe cells; the replicate is the sample.
@@ -167,6 +169,9 @@ def load(p):
     if values.size and values.max() > LOGNORM_MAX:
         why = f"max(X) = {values.max():.1f} > {LOGNORM_MAX} (CPM or linear data?)"
         fail(ERRORS, "not_lognorm", why=why)
+    # A non-finite UMAP row would reach the figures and their CSVs unreported.
+    if "X_umap" in adata.obsm:
+        check_finite(np.asarray(adata.obsm["X_umap"]), "obsm['X_umap']")
     # score_genes and the random control need 2+ genes per expression bin to
     # find a control gene besides the signature gene itself.
     ok_bins = (
@@ -407,7 +412,10 @@ def draw_figures(figures, adata, scores, means, control, draws, p):
             pal,
             jitter_width=JITTER_WIDTH,
             seed=p["seed"],
-            value_label=f"{name} score, sample mean ({SCORE_UNIT[p['method']]})",
+            # Long set names (MSigDB hallmarks) break at "_" to fit the y axis.
+            value_label=wrap_label(
+                f"{name} score, sample mean ({SCORE_UNIT[p['method']]})", AXIS_MM
+            ),
         )
         # 20 mm per box keeps "(n = 12)" tick labels apart.
         width = min(183, 40 + 20 * len(levels))
@@ -430,7 +438,9 @@ def draw_figures(figures, adata, scores, means, control, draws, p):
                 cmap=grey_to_red,
                 rasterized=True,
             )
-            fig.colorbar(dots, ax=ax, label=f"{name} score ({unit})")
+            fig.colorbar(
+                dots, ax=ax, label=wrap_label(f"{name} score ({unit})", AXIS_MM)
+            )
             ax.set_aspect("equal")
             ax.set_xticks([])
             ax.set_yticks([])
@@ -462,9 +472,11 @@ def draw_figures(figures, adata, scores, means, control, draws, p):
         marker="D",
         label="signature",
     )
-    ax.set_xticks(range(len(names)), names)
+    ax.set_xticks(
+        range(len(names)), [wrap_label(n, AXIS_MM / len(names)) for n in names]
+    )
     ax.set_xlabel("gene set")
-    ax.set_ylabel(f"spread of {group} means (max - min)")
+    ax.set_ylabel(wrap_label(f"spread of {group} means (max - min)", AXIS_MM))
     ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
     fig.set_layout_engine("tight")
     width = min(183, max(89, 50 + 15 * len(names)))

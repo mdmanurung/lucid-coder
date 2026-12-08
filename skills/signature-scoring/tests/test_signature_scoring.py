@@ -337,9 +337,9 @@ def test_top_bin_borrows_from_the_neighbouring_bin(monkeypatch):
     drawn, borrowed = ss.matched_random_sets(adata, sets, p)
     assert borrowed == {"s": 1, "t": 1}
     assert all(len(set(g)) == len(g) == 2 for g in drawn.values())
-    for key, genes_drawn in drawn.items():
-        if key.startswith("t|"):
-            continue
+    drawn_s = [g for key, g in drawn.items() if key.startswith("s|")]
+    assert len(drawn_s) == 20
+    for genes_drawn in drawn_s:
         numbers = [int(g[1:]) for g in genes_drawn]
         assert len(numbers) == 2 and not set(genes_drawn) & set(sets["s"])
         assert sum(n < 10 for n in numbers) == 1  # G005's bin

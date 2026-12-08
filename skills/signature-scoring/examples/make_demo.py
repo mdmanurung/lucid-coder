@@ -47,10 +47,21 @@ sc.pp.normalize_total(adata, target_sum=1e4)
 sc.pp.log1p(adata)
 shift = np.where(obs["group"] == "disease", 4.0, 0.0)
 adata.obsm["X_umap"] = rng.normal(0, 1, (len(obs), 2)) + shift[:, None]
-adata.write_h5ad(HERE / "demo.h5ad", compression="gzip")
 
+# Design promises, checked on the simulated data before it is written.
 sets = [("sig_up", g) for g in genes[:10]]
 sets += [("sig_null", g) for g in [*genes[10:20], "GMISSING"]]
+assert adata.shape == (400, N_GENES)
+assert (obs.groupby("sample", observed=True)["group"].nunique() == 1).all()
+assert (obs["sample"].value_counts() == N_CELLS).all()
+mean = pd.DataFrame(counts.toarray()).groupby(obs["group"].to_numpy()).mean()
+ratio = mean.loc["disease"] / mean.loc["healthy"]
+assert (ratio[:10] > FOLD / 2).all() and ratio[10:20].between(0.5, 2).all()
+assert "GMISSING" not in genes
+assert np.allclose(np.expm1(adata.X.toarray()).sum(axis=1), 1e4, rtol=1e-4)
+assert np.isfinite(adata.obsm["X_umap"]).all()
+adata.write_h5ad(HERE / "demo.h5ad", compression="gzip")
+
 pd.DataFrame(sets, columns=["set", "gene"]).to_csv(
     HERE / "demo_gene_sets.tsv", sep="\t", index=False
 )

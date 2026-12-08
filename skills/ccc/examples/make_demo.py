@@ -60,9 +60,25 @@ adata = ad.AnnData(
 adata.layers["counts"] = counts
 sc.pp.normalize_total(adata, target_sum=1e4)
 sc.pp.log1p(adata)
+
+# Design promises, checked on the simulated data before it is written.
+pairs = [("LIG1", "REC1"), ("LIG2", "REC2"), *background]
+assert adata.shape == (120, 60)
+assert (adata.obs["cell_type"].value_counts() == N_CELLS).all()
+assert (adata.obs["sample"].value_counts() == n_cells // 2).all()
+mean = (
+    pd.DataFrame(counts.toarray(), columns=genes)
+    .groupby(adata.obs["cell_type"].to_numpy())
+    .mean()
+)
+for cell_type, planted in PLANTED.items():
+    others = mean.drop(index=cell_type)[planted].max()
+    assert (mean.loc[cell_type, planted] > FOLD / 2 * others).all(), cell_type
+assert {g for pair in pairs for g in pair} <= set(genes) and len(pairs) == 20
+assert np.allclose(np.expm1(adata.X.toarray()).sum(axis=1), 1e4, rtol=1e-4)
+assert adata.var["gene_ids"].is_unique
 adata.write_h5ad(examples / "demo.h5ad", compression="gzip")
 
-pairs = [("LIG1", "REC1"), ("LIG2", "REC2"), *background]
 pd.DataFrame(pairs, columns=["ligand", "receptor"]).to_csv(
     examples / "demo_resource.tsv", sep="\t", index=False
 )

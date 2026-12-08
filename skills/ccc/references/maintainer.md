@@ -8,18 +8,20 @@ Reference skills checked against (`docs/pipeline-skills.md`): `liana-ccc`
 (`li.mt.rank_aggregate`, `magnitude_rank`, `specificity_rank`) and
 `S/liana-cell-communication`.
 
-Paths relative to
-`$LUCID_CORPUS` (your local copy of the cc_learnings corpus);
-row IDs from `docs/clawbio-determinism/parts/*.md`
-(`CATALOGUE.md:47`).
+Row IDs from `docs/clawbio-determinism/parts/*.md`, which give each row's
+source file and line.
 
-| ID | What | Source |
-|---|---|---|
-| A-an-25 | LARIS spatial LR scoring, CellChatDB as a local CSV resource, `random_seed=27`, `expressed_pct=0.1` (`parts/A_skin.md:33`) | `repos_new/spatial_skin_atlas/figs/revision/e10f_LARIS_sebimmune.ipynb:478,710-725` |
-| B-an-31 | CellPhoneDB statistical analysis per sample, database v5.0.0 downloaded once (`parts/B_pbmc.md:40`) | `repos/IHA-Figure/Extended_Figure8/05_CellPhoneDB/01_Calculate_Scores.ipynb:33-34`; `00_DownloadDB.ipynb:71` |
-| C-an-31 | liana `cellphonedb(groupby=, use_raw=False, resource_name='consensus', expr_prop=0.1, n_perms=5000)`; `rank_aggregate` inspected (`parts/C_disease.md:39`) | `repos/ALTRA-manuscript/Analysis/scRNA/Tfh17_Bmem_interaction/02a_python_tfh17_Beff_liana_analysis.ipynb:822-828`; `03_python_tfh17_Beff_liana_results_viz.ipynb:71,133` |
-| A-pl-22 | LR dotplot of the top 8-10 interactions (`parts/A_skin.md:71`) | `repos_new/spatial_skin_atlas/figs/revision/e10f_LARIS_sebimmune.ipynb:762-849` |
-| B-pl-16 | circos / chord diagram, R `circlize` (`parts/B_pbmc.md:85`); not drawn here | `repos/IHA-Figure/Figure4/01_FigB.ipynb:111`; `repos/MOCHA_Manuscript/Fig5/Fig5_networkPlot.R:13-43` |
+| ID | What |
+|---|---|
+| A-an-25 | LARIS spatial LR scoring, CellChatDB as a local CSV resource, `random_seed=27`, `expressed_pct=0.1` |
+| B-an-31 | CellPhoneDB statistical analysis per sample, database v5.0.0 downloaded once |
+| C-an-31 | liana `cellphonedb(groupby=, use_raw=False, resource_name='consensus', expr_prop=0.1, n_perms=5000)`; `rank_aggregate` inspected |
+| A-pl-22 | LR dotplot of the top 8-10 interactions |
+| B-pl-16 | circos / chord diagram, R `circlize`; not drawn here |
+
+The liana calls follow the public LIANA+ documentation
+(liana-py.readthedocs.io, steady-state ligand-receptor inference) and the
+LIANA+ paper below.
 
 ## ClawBio mechanisms used
 
@@ -54,12 +56,12 @@ values exactly 2 of 180 interactions pass: `sender → receiver LIG1-REC1` and
 `LIG2-REC2`, the top two rows. `receiver → receiver LIG1-REC1` ranks third
 (magnitude rank 0.0025) because `REC1` is high in `receiver`.
 
-From `skills/ccc`:
+From the repository root, in the pinned pixi `dev` env (`pixi.toml`; it holds
+the `liana` feature):
 
 ```bash
-UV_CACHE_DIR=$TMPDIR/uvcache PYTHONDONTWRITEBYTECODE=1 \
-  uv run --python 3.12 --with "liana>=1.10",anndata,scanpy,matplotlib,plotnine-extra,threadpoolctl,pytest \
-  python -m pytest -q -p no:cacheprovider tests
+PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
+  python -m pytest -q -p no:cacheprovider skills/ccc/tests
 ```
 
 ## Fixed plot spec
@@ -88,11 +90,17 @@ of `templates/`; a test fails when they drift.
 
 ## Citations
 
-- Dimitrov et al. (2022). Comparison of methods and resources for cell-cell
-  communication inference from single-cell RNA-Seq data. Nature Communications
-  13:3224.
-- Dimitrov et al. (2024). LIANA+ provides an all-in-one framework for cell-cell
+One per method choice.
+
+- Rank aggregate over CellPhoneDB, Connectome, log2FC, NATMI and
+  SingleCellSignalR, and the consensus resource: Dimitrov et al. (2022).
+  Comparison of methods and resources for cell-cell communication inference
+  from single-cell RNA-Seq data. Nature Communications 13:3224.
+  doi:10.1038/s41467-022-30755-0
+- liana `AggregateClass`, `by_sample` and the magnitude and specificity ranks:
+  Dimitrov et al. (2024). LIANA+ provides an all-in-one framework for cell-cell
   communication inference. Nature Cell Biology 26:1613-1622.
+  doi:10.1038/s41556-024-01469-w
 
 ## Biology-core checks (2026-10-28)
 

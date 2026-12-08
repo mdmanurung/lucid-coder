@@ -405,3 +405,6 @@ def test_non_finite_stat_nan_is_missing(tmp_path):
     de.to_csv(path, sep="\t", index=False)
     completed = run_with(tmp_path, "contrast", de_table=str(path))
     assert completed.returncode == 0, completed.stderr
+    res = result(tmp_path / "out")
+    assert res["n_genes"] == 299
+    assert "1 genes dropped for a missing stat" in res["chat_summary_lines"][1]

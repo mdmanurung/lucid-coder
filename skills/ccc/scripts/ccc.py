@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from liana.method import AggregateClass, aggregate_meta
-from plotnine import labs, scale_size_area
+from plotnine import labs, scale_size_area, theme
 from scipy import sparse
 from threadpoolctl import threadpool_limits
 
@@ -29,6 +29,7 @@ from skillkit import (
     check_unique,
     fail,
     make_outdir,
+    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -110,6 +111,8 @@ DOT_MAX_SIZE = 4
 MAGNITUDE_LABEL = "-log10 magnitude rank"
 SPECIFICITY_LABEL = "1 - specificity rank"
 COUNT_LABEL = "passing interactions (n)"
+# Width of one 7 pt character, so long labels get their own room on a panel.
+CHAR_MM = 1.4
 
 
 def parse_args(argv):
@@ -234,7 +237,9 @@ def load(p):
     col = p["groupby"]
     groups = adata.obs[col]
     if not isinstance(groups.dtype, pd.CategoricalDtype):
-        groups = pd.Categorical(groups.astype(str), categories=sorted(set(groups)))
+        # Missing labels stay missing, not a group "nan"; numbers sort as text.
+        labels = groups.astype(str).mask(missing_labels(groups))
+        groups = pd.Categorical(labels, categories=sorted(set(labels.dropna())))
     adata.obs[col] = pd.Categorical(groups).remove_unused_categories()
     categories = list(adata.obs[col].cat.categories)
     if len(categories) < 2:
@@ -344,7 +349,9 @@ def draw_counts(figures, pair_counts, categories):
     ax.set_ylabel("source")
     fig.colorbar(mesh, ax=ax, label=COUNT_LABEL)
     fig.set_layout_engine("tight")
+    # Long labels take room from the cells on both axes; give it back.
     side = max(70, 30 + 8 * len(categories))
+    side += max(0, CHAR_MM * max(len(str(c)) for c in categories) - 15)
     save_panel(fig, data, figures, "pair_counts_heatmap", side + 20, side)
     plt.close(fig)
 
@@ -381,9 +388,13 @@ def draw_dotplot(figures, top, p):
         labels=[str(b) for b in breaks],
     )
     plot += labs(size=SPECIFICITY_LABEL)
+    # The house theme puts legends on top; two titled legends overflow it there.
+    plot += theme(legend_position="right")
     width = min(183, max(110, 70 + 6 * data["pair"].nunique()))
     # 100 mm floor: the colourbar and size legend stack on the right.
-    height = max(100, 25 + 6 * data["interaction"].nunique())
+    # Rotated pair labels take height from the panel; add what they need past 30 mm.
+    label_mm = CHAR_MM * data["pair"].astype(str).str.len().max()
+    height = max(100, 25 + 6 * data["interaction"].nunique()) + max(0, label_mm - 30)
     save_panel(plot, data, figures, "lr_dotplot", width, height)
 
 
@@ -428,9 +439,17 @@ def analyse(argv, full_argv):
         "is 1 - specificity rank.",
     }
     method_names = ", ".join(m.method_name for m in methods)
+    # An unlabelled cell is in no group, but liana keeps it among the "rest".
+    n_unlabelled = int(adata.obs[col].isna().sum())
+    unlabelled = (
+        f" {n_unlabelled} cell(s) with no {col} label are in no group but stay "
+        "in the cells each group is ranked against."
+        if n_unlabelled
+        else ""
+    )
     summary = [
         f"{adata.n_obs} cells in {len(categories)} {col} groups; "
-        f"{len(resource)} resource pairs; methods {method_names}.",
+        f"{len(resource)} resource pairs; methods {method_names}.{unlabelled}",
         f"{len(passing)} of {len(interactions)} interactions pass {rule}.",
         "Top: "
         + "; ".join(
@@ -445,6 +464,7 @@ def analyse(argv, full_argv):
         outdir,
         {
             "n_cells": adata.n_obs,
+            "n_unlabelled": n_unlabelled,
             "n_groups": len(categories),
             "n_resource_pairs": len(resource),
             **overlap,
