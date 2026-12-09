@@ -513,6 +513,7 @@ def draw_figures(figures, counts, meta, de, p, factor, num, den):
 
 
 def analyse(argv, full_argv):
+    # Check the arguments and build the pseudobulk -----------------------------
     p = parse_args(argv)
     terms, contrast = check_values(p)
     factor, num, den = contrast
@@ -520,6 +521,7 @@ def analyse(argv, full_argv):
     counts, meta, drops, n_genes_in = build_pseudobulk(p, terms, factor, [num, den])
     dropped = drops["dropped"]
 
+    # Write the pseudobulk counts and metadata ---------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures = outdir / "tables", outdir / "figures"
     # gene_id, gene_symbol first: variance-partition reads this table as --counts.
@@ -531,10 +533,13 @@ def analyse(argv, full_argv):
     ).to_csv(tables / "pseudobulk_counts.tsv", sep="\t")
     meta.drop(columns="n_cells").to_csv(tables / "sample_meta.tsv", sep="\t")
 
+    # Fit the model ------------------------------------------------------------
     if p["engine"] == "python":
         de, r_versions, ref_levels, info = run_python(counts, meta, p, contrast)
     else:
         de, r_versions, ref_levels, info = run_r(counts, tables, meta, p, contrast)
+
+    # Add status, call significance and write the DE table ---------------------
     # A gene the engine drops (dreamlet: all-zero or failed fit) stays as an NA row,
     # tested; a gene filtered before the engine keeps NA with its reason.
     de = de.set_index("gene").reindex(counts.index).rename_axis("gene").reset_index()
@@ -551,8 +556,11 @@ def analyse(argv, full_argv):
     n_tested = int((de["status"] == "tested").sum())
     tested = de[de["status"] == "tested"]
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     n_pca, n_heat = draw_figures(figures, counts, meta, tested, p, factor, num, den)
+
+    # Report text --------------------------------------------------------------
     rule = f"padj < {p['padj_max']} and |log2FC| > {p['lfc_min']}"
     captions = {
         "sample_pca": f"PCA of {len(meta)} pseudobulk samples on log2 CPM of the "
@@ -597,6 +605,8 @@ def analyse(argv, full_argv):
         "layer": p["layer"] or "X (none)",
         "design": p["design"].replace("|", "\\|"),
     }
+
+    # Write report, result and provenance --------------------------------------
     write_report(outdir, title, shown, KEYS, summary, captions)
     result = {
         "n_samples": len(meta),
