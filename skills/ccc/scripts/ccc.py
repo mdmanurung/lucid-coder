@@ -395,14 +395,19 @@ def draw_dotplot(figures, top, p):
 
 
 def analyse(argv, full_argv):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     methods = pick_methods(p["methods"])
     seed_everything(p["seed"])
     adata, resource, overlap, categories, sources, targets, gene_ids = load(p)
+
+    # Infer the interactions ---------------------------------------------------
     # One BLAS thread and n_jobs=1 keep the permutations single-threaded.
     with threadpool_limits(1):
         res = infer(adata, resource, methods, sources, targets, categories, p)
     interactions = tidy(res, p)
+
+    # Select the passing interactions ------------------------------------------
     rule = (
         f"magnitude_rank <= {p['magnitude_max']}, "
         f"specificity_rank <= {p['specificity_max']}"
@@ -413,6 +418,7 @@ def analyse(argv, full_argv):
     top = passing.head(p["n_top"])
     pair_counts = count_pairs(interactions, categories, p)
 
+    # Write the tables ---------------------------------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures = outdir / "tables", outdir / "figures"
     table = pair_status(interactions, resource, gene_ids)
@@ -420,10 +426,12 @@ def analyse(argv, full_argv):
     table.to_csv(tables / "interactions.tsv", sep="\t", index=False)
     pair_counts.to_csv(tables / "pair_counts.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     draw_counts(figures, pair_counts, categories)
     draw_dotplot(figures, top, p)
 
+    # Report text --------------------------------------------------------------
     col = p["groupby"]
     per = f" per sample ({p['sample']}), summed" if p["sample"] else ""
     captions = {
@@ -453,6 +461,8 @@ def analyse(argv, full_argv):
             for r in top.head(3).itertuples()
         ),
     ]
+
+    # Write report, result and provenance --------------------------------------
     write_report(
         outdir, f"Cell-cell communication by {col}", p, KEYS, summary, captions
     )
