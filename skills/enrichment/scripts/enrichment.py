@@ -475,6 +475,7 @@ def draw_figures(figures, table, p, contrasts, effect, label, ranks, sets):
 
 
 def analyse(argv, argv_as_run):
+    # Read the tables and gene sets --------------------------------------------
     p = parse_args(argv)
     contrasts = check_values(p)
     skillkit.seed_everything(p["seed"])
@@ -486,6 +487,7 @@ def analyse(argv, argv_as_run):
     set_size = sets.groupby("set").size()
     n_in_resource = sets["gene"].nunique()
 
+    # Test the gene sets -------------------------------------------------------
     stats_by = {}
     if p["method"] == "fgsea":
         for name, de in tables.items():
@@ -524,6 +526,7 @@ def analyse(argv, argv_as_run):
             table["log2_odds_ratio"] = np.log2(table["odds_ratio"])
         effect, label = "log2_odds_ratio", "log2 odds ratio"
 
+    # Adjust, order and add status ---------------------------------------------
     table["padj"] = table.groupby("contrast")["pvalue"].transform(bh)
     table["significant"] = table["padj"] < p["padj_max_sets"]
     names = list(contrasts)
@@ -536,6 +539,7 @@ def analyse(argv, argv_as_run):
     columns += ["pvalue", "padj", "significant", "leading_edge", "status"]
     full = with_status(table, sets, tables, names)
 
+    # Write the table ----------------------------------------------------------
     outdir = skillkit.make_outdir(p["outdir"])
     full[columns].to_csv(
         outdir / "tables" / "enrichment.tsv",
@@ -543,11 +547,14 @@ def analyse(argv, argv_as_run):
         index=False,
         float_format="%.6g",
     )
+
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     captions = draw_figures(
         outdir / "figures", table, p, names, effect, label, ranks, sets
     )
 
+    # Report text --------------------------------------------------------------
     per_contrast = []
     for name in names:
         rows = table[(table["contrast"] == name) & table["significant"]]
@@ -600,6 +607,8 @@ def analyse(argv, argv_as_run):
             for c in per_contrast
         ),
     ]
+
+    # Write report, result and provenance --------------------------------------
     keys = [*REQUIRED, *METHOD_ARGS[p["method"]]]
     title = f"Gene-set enrichment: {p['method']}, {', '.join(names)}"
     skillkit.write_report(outdir, title, p, keys, summary, captions)
