@@ -408,6 +408,7 @@ def draw_figures(figures, adata, per_cell, per_feature, p, isotypes):
 
 
 def analyse(argv, argv_run):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     check_values(p)
     seed_everything(p["seed"])
@@ -416,11 +417,15 @@ def analyse(argv, argv_run):
     outdir = make_outdir(p["outdir"])
     method = p["method"]
     keys = [*REQUIRED, *METHOD_ARGS[method]]
+
+    # Normalise and summarise --------------------------------------------------
     # One BLAS thread: dsb fits a GMM per cell and the PCA sums in a fixed order.
     with threadpool_limits(1):
         dropped = normalise(adata, empty, p)
         per_cell, per_feature = tables(adata, p["seed"])
     n_dropped = len(dropped)
+
+    # Add status to the feature table ------------------------------------------
     # Dropped all-zero features stay as not_detected rows with NA statistics.
     per_feature = with_status(
         per_feature, features, "feature", dict.fromkeys(dropped, "not_detected")
@@ -429,17 +434,20 @@ def analyse(argv, argv_run):
         per_feature.insert(1, "gene_id", per_feature["feature"].map(gene_ids))
     tested = per_feature[per_feature["status"] == "tested"]
 
+    # Write the data and tables ------------------------------------------------
     data = outdir / "data"
     data.mkdir()
     adata.write_h5ad(data / "normalized.h5ad")
     per_cell.to_csv(outdir / "tables/per_cell_summary.tsv", sep="\t", index=False)
     per_feature.to_csv(outdir / "tables/gene_mean_variance.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     rho = abs(stats.spearmanr(per_cell["library_size"], per_cell["pc1"])[0])
     isotypes = (p["isotype_controls"] or "").split(",")
     plt.switch_backend("Agg")
     draw_figures(outdir / "figures", adata, per_cell, tested, p, isotypes)
 
+    # Report text --------------------------------------------------------------
     n_cells, n_features = adata.n_obs, adata.n_vars
     captions = {
         "mean_variance": f"Scatter of log10 variance against log10 mean count for "
@@ -465,6 +473,8 @@ def analyse(argv, argv_run):
         f"X and layers['{p['layer_out']}']; {n_dropped} all-zero features dropped.",
         f"|Spearman rho| of PC1 with library size: {rho:.3f}.",
     ]
+
+    # Write report, result and provenance --------------------------------------
     write_report(outdir, f"Normalise ({method})", p, keys, summary, captions)
     write_result(
         outdir,
