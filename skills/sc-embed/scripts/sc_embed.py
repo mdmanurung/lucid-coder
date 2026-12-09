@@ -348,21 +348,26 @@ def draw_figures(figures, adata, p, by_cluster):
 
 
 def analyse(argv, argv_run):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     check_values(p)
     seed_everything(p["seed"])
     adata = read_input(p)
     batch = p["batch_key"]
     outdir = make_outdir(p["outdir"])
+
+    # Embed and cluster --------------------------------------------------------
     # One thread for BLAS and numba-backed steps (n_jobs set in embed), so
     # floating-point sums run in one order on any host.
     with threadpool_limits(1):
         use_rep = embed(adata, p)
 
+    # Write the embedded object ------------------------------------------------
     data = outdir / "data"
     data.mkdir()
     adata.write_h5ad(data / "embedded.h5ad")
 
+    # Write the cluster tables -------------------------------------------------
     clusters = adata.obs["leiden"].cat.categories
     sizes = adata.obs["leiden"].value_counts().reindex(clusters)
     cluster_sizes = pd.DataFrame(
@@ -381,9 +386,11 @@ def analyse(argv, argv_run):
     )["n_cells"].transform("sum")
     by_cluster.to_csv(outdir / "tables/batch_by_cluster.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     draw_figures(outdir / "figures", adata, p, by_cluster)
 
+    # Report text --------------------------------------------------------------
     n_batches = adata.obs[batch].nunique()
     # fig.text: a UMAP caption says how it was made.
     how = (
@@ -411,6 +418,8 @@ def analyse(argv, argv_run):
         f"{len(clusters)} Leiden clusters at resolution {p['resolution']}, "
         f"integration {p['integration']} on {batch}.",
     ]
+
+    # Write report, result and provenance --------------------------------------
     write_report(outdir, "Embed and cluster", p, ANALYSIS_ARGS, summary, captions)
     write_result(
         outdir,
