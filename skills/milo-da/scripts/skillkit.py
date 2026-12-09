@@ -57,11 +57,22 @@ def missing_labels(values):
     return values.isna() | values.astype(str).str.strip().str.lower().isin(MISSING_TEXT)
 
 
-def group_categories(groups):
-    """Group labels as a categorical; an existing categorical keeps its order.
+def is_file(text):
+    """True if text names an existing file; text too long for a path is not one."""
+    try:
+        return Path(text).is_file()
+    except OSError:
+        return False
 
-    Other labels become text in sorted order (numbers sort as text), and a missing
-    label (missing_labels) stays missing: that cell is in no group.
+
+def group_categories(groups):
+    """Group labels as a categorical; an existing categorical is used as is.
+
+    A categorical keeps its order and categories: a text "nan" or blank category
+    (anndata stores string obs columns as categoricals) is a group of its own,
+    and only a NaN code is in no group. Other labels become text in sorted order
+    (numbers sort as text), and a missing label (missing_labels) stays missing:
+    that cell is in no group.
     """
     import pandas as pd
 
@@ -197,11 +208,11 @@ def write_reproducibility(outdir, script, params, keys, argv, packages, extra=()
     for key in keys:
         value = params.get(key)
         for item in value if isinstance(value, (list, tuple)) else [value]:
-            path = Path(str(item))
-            if not path.is_file() and "=" in str(item):
-                path = Path(str(item).split("=", 1)[1])
-            if path.is_file():
-                inputs.append(f"{sha256(path)}  {path}")
+            # Free text (--context) may be too long for a file name: not a file.
+            paths = [str(item)] + str(item).split("=", 1)[1:]
+            files = [Path(x) for x in paths if is_file(x)]
+            if files:
+                inputs.append(f"{sha256(files[0])}  {files[0]}")
     (repro / "inputs.sha256").write_text("".join(f"{line}\n" for line in inputs))
     outdir = Path(outdir)
     hashed = sorted(outdir.glob("tables/*")) + sorted(outdir.glob("figures/*.pdf"))
@@ -606,6 +617,10 @@ if __name__ == "__main__":
         out = make_outdir(Path(tmp) / "run")
         write_reproducibility(out, __file__, {"de": ["a=1", "b=2"]}, ["de"], [], [])
         assert "--de a=1 --de b=2" in (out / "reproducibility/commands.sh").read_text()
+    with tempfile.TemporaryDirectory() as tmp:
+        out = make_outdir(Path(tmp) / "run")
+        # Free text longer than a file name (255 bytes) is not read as a path.
+        write_reproducibility(out, __file__, {"ctx": "w " * 200}, ["ctx"], [], [])
     tested = pd.DataFrame({"gene": ["A"], "p": [0.1]})
     table = with_status(tested, ["A", "B"], "gene", {"B": "not_tested"})
     assert table["status"].tolist() == ["tested", "not_tested"]

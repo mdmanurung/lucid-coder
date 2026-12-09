@@ -258,7 +258,8 @@ outdir/
 - `composition`: `plots.plot_composition`, one stacked bar per sample, samples
   ordered by `--group-col` then sample, labels coloured by `categorical_palette` (colour-blind safe, up to 23).
 - `proportion_<label>`: `plots.plot_box` of each sample's share per
-  `--group-col` level (Tol blue, red, ...), y title "<label> (fraction of
+  `--group-col` level (Tol blue, red, ...; past 6 levels the colours repeat and
+  the run prints a `WARNING: palette:` line), y title "<label> (fraction of
   sample's cells)". Under 10 samples per level (the demo has 8) it draws points
   and the group median, no box, and the caption says so. When a random-effect term of
   `--formula` has exactly one sample per group level (paired donors), points sit

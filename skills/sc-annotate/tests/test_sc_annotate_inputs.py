@@ -189,3 +189,10 @@ def test_run_leaves_the_skill_tree_clean(tmp_path):
     assert completed.returncode == 0, completed.stderr
     after = sorted(p for p in SKILL_DIR.rglob("*") if "__pycache__" not in p.parts)
     assert after == before
+
+
+def test_demo_figures_fit_their_canvas(tmp_path):
+    """The dot plot's size legend and colourbar stay on the canvas."""
+    completed = run("--demo", "--outdir", str(tmp_path / "out"))
+    assert completed.returncode == 0, completed.stderr
+    assert "WARNING: figure" not in completed.stderr

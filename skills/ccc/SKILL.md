@@ -114,12 +114,15 @@ Environment: pixi feature `liana` (`pixi install -e liana`, from `templates/pixi
 The script refuses a matrix with negative values (scaled), only integers (raw
 counts), or a maximum above 20 (`log1p` of counts scaled to a fixed total cannot
 reach it; CPM or linear data do), and a resource with no pair fully present in `var_names` (wrong species
-or identifiers). `.raw` is never read (`use_raw=False`). NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count. A categorical
-`--groupby` keeps its category order; any other column is cast to strings and
-sorted. Gene names and cell ids must be unique (`skillkit.check_unique`).
+or identifiers). `.raw` is never read (`use_raw=False`). NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count.
+A categorical `--groupby` (anndata reads a text obs column as one) is used as
+is, in its category order: a text `nan` or blank category is a group of its
+own. Any other column is cast to strings and sorted; a blank or `nan` label
+there is missing. Gene names and cell ids must be unique (`skillkit.check_unique`).
 A cell with a missing `--sample` value stops the run. A cell with a missing
-`--groupby` value belongs to no group but stays in the data liana ranks against;
-`result.json` counts it in `n_unlabelled` and the summary names the count.
+`--groupby` label belongs to no group but stays in the data liana ranks against;
+`result.json` counts the cells whose label is NaN in `n_unlabelled`, and the
+summary names the count.
 
 The resource is a file so the run never downloads and never depends on the
 liana version's bundled copy. liana ships its consensus resource offline

@@ -355,3 +355,19 @@ def test_non_finite_x_refused(tmp_path, bad):
     assert completed.returncode == 2
     assert "ERROR: X has 1 non-finite (NaN, Inf or -Inf) value(s)" in completed.stderr
     assert "Traceback" not in completed.stderr
+
+
+def test_twelve_groups_finish_with_a_report(tmp_path):
+    """12 --groupby levels cycle 10 colours: a WARNING, then a full run (as at base)."""
+
+    def twelve(adata):
+        adata.obs["group"] = [f"c{i % 12}" for i in range(adata.n_obs)]
+
+    completed = run_with(
+        tmp_path, adata=edited_demo(tmp_path, twelve), n_replicates="5"
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "WARNING: palette: 2 of 12 levels reuse a colour" in completed.stderr
+    out = tmp_path / "out"
+    assert (out / "report.md").exists()
+    assert (out / "reproducibility" / "checksums.sha256").exists()

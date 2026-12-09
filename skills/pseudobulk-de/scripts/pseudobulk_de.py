@@ -31,6 +31,7 @@ from skillkit import (
     check_unique,
     fail,
     make_outdir,
+    missing_labels,
     parse_required,
     run,
     seed_everything,
@@ -224,12 +225,15 @@ def build_pseudobulk(p, terms, factor, levels):
     if factor not in terms or factor in RANDOM_TERM.findall(p["design"]):
         fail(ERRORS, "contrast_not_in_design", factor=factor)
 
+    n_unlabelled = 0
     if all_cells:
         in_type = np.ones(adata.n_obs, dtype=bool)
     else:
         in_type = (
             adata.obs[p["cell_type_col"]].astype(str) == p["cell_type"]
         ).to_numpy()
+        # A cell with no cell-type label is in no cell type: counted, then left out.
+        n_unlabelled = int(missing_labels(adata.obs[p["cell_type_col"]]).sum())
     if not in_type.any():
         fail(
             ERRORS, "cell_type_absent", cell_type=p["cell_type"], col=p["cell_type_col"]
@@ -330,6 +334,7 @@ def build_pseudobulk(p, terms, factor, levels):
         "reasons": reasons,
         "gene_ids": gene_ids,
         "numeric": numeric,
+        "n_unlabelled": n_unlabelled,
     }
     return summed.loc[genes, meta.index], meta, drops, int(adata.n_vars)
 
@@ -580,6 +585,11 @@ def analyse(argv, full_argv):
         "Reference level per factor (alphabetical, not chosen): "
         f"{'; '.join(f'{k} = {v}' for k, v in ref_levels.items()) or 'none'}.",
     ]
+    if drops["n_unlabelled"]:
+        summary.append(
+            f"{drops['n_unlabelled']} cells have no {p['cell_type_col']} label: they "
+            f"are in no cell type, so not in {p['cell_type']}."
+        )
     title = f"Pseudobulk DE: {p['cell_type']}, {p['contrast']}"
     # A bare "|" in (1|x) would split the markdown table cell.
     shown = {
@@ -591,6 +601,7 @@ def analyse(argv, full_argv):
     result = {
         "n_samples": len(meta),
         "n_donors": drops["n_donors"],
+        "n_unlabelled": drops["n_unlabelled"],
         "n_genes_tested": n_tested,
         "status_counts": {k: int(v) for k, v in de["status"].value_counts().items()},
         "gene_id_col": p["gene_id_col"],

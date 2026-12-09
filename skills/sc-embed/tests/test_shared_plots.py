@@ -40,11 +40,25 @@ def cells(labels, n=400):
     )
 
 
-def test_a_repeated_colour_is_refused():
-    labels = [f"c{i}" for i in range(11)]
+def test_a_repeated_colour_warns_and_draws(capsys):
+    """A cycled palette (gene-programs, composition, sc-embed past 23) still draws."""
+    labels = [f"c{i}" for i in range(12)]
     wrapped = {lab: TEN[i % len(TEN)] for i, lab in enumerate(labels)}
-    with pytest.raises(ValueError, match="c0 and c10 share #4477AA"):
-        plot_embedding(cells(labels), "x", "y", "label", wrapped, axis_name="UMAP")
+    plot = plot_embedding(cells(labels), "x", "y", "label", wrapped, axis_name="UMAP")
+    err = capsys.readouterr().err
+    assert err.count("WARNING: palette:") == 1, err
+    assert "2 of 12 levels reuse a colour (c0 and c10 share #4477AA)" in err
+    assert drawn(plot, 89, 75) is not None
+
+
+def test_a_seven_level_cycled_box_palette_draws(capsys):
+    """composition cycles 6 group colours; a 7th level warns and draws."""
+    levels = [f"t{i}" for i in range(7)]
+    rows = pd.DataFrame({"g": np.repeat(levels, 3), "v": np.arange(21.0)})
+    pal = {lab: TEN[i % 6] for i, lab in enumerate(levels)}
+    plot = plot_box(rows, "g", "v", pal, jitter_width=0.2, seed=1, value_label="v")
+    assert "t0 and t6 share #4477AA" in capsys.readouterr().err
+    assert drawn(plot, 89, 60) is not None
 
 
 def test_sixteen_categorical_colours_draw():

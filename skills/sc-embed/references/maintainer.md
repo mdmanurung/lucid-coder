@@ -104,8 +104,10 @@ Figures come from the vendored `scripts/plots.py` and plain matplotlib in the
 same theme, saved by `save_panel` as PDF, PNG and source CSV. No titles;
 captions sit in `report.md`. Batch and cluster colours come from
 `palettes.categorical_palette`, in category order: a colour-blind-safe set
-with no repeat up to 23 levels (issue 29). Past 23 levels the run stops with
-an `ERROR:` after the tables and h5ad are written; legends with more than 6
+with no repeat up to 23 levels (issue 29). Past 23 levels the 23 colours
+cycle: `plots.levels_of` prints one `WARNING: palette:` line per figure, the run
+finishes as before issue 29, and the caption of each such figure says "colours
+repeat past 23 levels"; legends with more than 6
 keys sit right of the panel in columns (`plots.legend_layout`).
 
 - `pca_variance`: variance explained (%) per PC, dashed line at `--n-pcs`.

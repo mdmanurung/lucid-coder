@@ -17,8 +17,6 @@ from test_sc_embed import DEMO, SCRIPT, edited_demo, is_error, run_with
 sys.path.insert(0, str(SCRIPT.parent))
 import sc_embed  # noqa: E402
 
-from skillkit import SkillError  # noqa: E402
-
 
 def umap_cells(n_clusters, n=480):
     """An embedded AnnData with `n_clusters` Leiden clusters and 2 batches."""
@@ -53,16 +51,19 @@ def test_sixteen_clusters_get_sixteen_colours(tmp_path):
     sc_embed.draw_figures(tmp_path, adata, p, by_cluster)
     source = pd.read_csv(tmp_path / "umap_cluster.csv")
     assert source["cluster"].nunique() == 16
-    colours = sc_embed.palette(adata.obs["leiden"].cat.categories, "leiden")
+    colours = sc_embed.palette(adata.obs["leiden"].cat.categories)
     assert len(set(colours.values())) == 16
 
 
-def test_twenty_four_clusters_are_refused(tmp_path):
+def test_twenty_four_clusters_cycle_23_colours(tmp_path, capsys):
     plt.switch_backend("Agg")
     adata, by_cluster = umap_cells(24)
     p = {"batch_key": "batch", "n_pcs": 5}
-    with pytest.raises(SkillError, match="24 levels"):
-        sc_embed.draw_figures(tmp_path, adata, p, by_cluster)
+    sc_embed.draw_figures(tmp_path, adata, p, by_cluster)
+    assert (tmp_path / "umap_cluster.pdf").exists()
+    assert "WARNING: palette: 1 of 24 levels reuse a colour" in capsys.readouterr().err
+    colours = sc_embed.palette(adata.obs["leiden"].cat.categories)
+    assert len(set(colours.values())) == 23
 
 
 @pytest.mark.parametrize("text", ["nan", "", "<NA>"])

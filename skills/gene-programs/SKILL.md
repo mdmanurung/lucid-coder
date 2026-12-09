@@ -99,11 +99,13 @@ return the open questions to the parent, which asks the user.
 | `--adata` | `.h5ad` | raw integer counts in `X`, or in `--layer`; QC-filtered cells; no cell with zero counts over the HVGs; `var_names` are gene symbols, `--gene-id-col` names the Ensembl id column | sc-qc's filtered h5ad; `examples/demo.h5ad` |
 | `--groupby` | obs column | at least 2 groups, for the program-by-group summary | `leiden`, `cell_type`; demo `group` |
 
-The script refuses negative or non-integer values (log-normalised data). NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count. A
-categorical `--groupby` keeps its category order; any other column is cast to
-strings and sorted. A cell with a missing `--groupby` label is in no group but
-counts as a negative in every one-vs-rest AUC; `n_unlabelled` in `result.json`
-and a report line count it.
+The script refuses negative or non-integer values (log-normalised data). NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count.
+A categorical `--groupby` (anndata reads a text obs column as one) is used as
+is, in its category order: a text `nan` or blank category is a group of its
+own. Any other column is cast to strings and sorted; a blank or `nan` label
+there is missing. A cell with a missing label is in no group but counts as a
+negative in every one-vs-rest AUC; `n_unlabelled` in `result.json` and a report
+line count the cells whose label is NaN.
 
 ## Parameters (all required, no defaults)
 
@@ -245,7 +247,8 @@ CSV. No titles; captions sit in `report.md`.
   gene across programs.
 - `auc_by_group` (`plot_box`, D-pl-30): one point per program per group, dashed
   line at AUC 0.5. Under 10 programs (`FEW_POINTS`) it draws points and a
-  median, no box.
+  median, no box. Groups take 10 fixed colours (`COLOURS`) in order; past 10
+  groups the colours repeat and the run prints a `WARNING: palette:` line.
 
 Every caption names k, the HVG count, the replicate count and the seed. Both
 heatmaps are fixed by label, not clustered: programs by name (GP1 has the

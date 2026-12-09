@@ -89,8 +89,6 @@ ERRORS = {
     "one_batch": "obs column {col!r} has one level; harmony needs at least 2",
     "bad_counts": "counts in X must be non-negative integers (raw counts)",
     "no_counts": "X has no nonzero count ({cells} cells, {genes} genes)",
-    "too_many_levels": "{what} has {n} levels, more than the {max} colours a "
-    "figure can tell apart; tables and h5ad are written, the UMAPs are not",
 }
 
 # `none` stands for a batch column when --batch-key none. Fixed method settings
@@ -298,10 +296,14 @@ def embed(adata, p):
     return use_rep
 
 
-def palette(levels, what):
-    if len(levels) > MAX_COLOURS:
-        fail(ERRORS, "too_many_levels", what=what, n=len(levels), max=MAX_COLOURS)
-    return categorical_palette(levels)
+def palette(levels):
+    """Distinct colours up to MAX_COLOURS levels; past that the colours cycle."""
+    colours = list(categorical_palette(levels[:MAX_COLOURS]).values())
+    return {lv: colours[i % MAX_COLOURS] for i, lv in enumerate(levels)}
+
+
+def repeat_note(n):
+    return f"colours repeat past {MAX_COLOURS} levels; " if n > MAX_COLOURS else ""
 
 
 def draw_figures(figures, adata, p, by_cluster):
@@ -324,8 +326,8 @@ def draw_figures(figures, adata, p, by_cluster):
     umap["batch"] = adata.obs[batch].to_numpy()
     umap["cluster"] = adata.obs["leiden"].to_numpy()
     pals = {
-        "batch": palette(adata.obs[batch].cat.categories, batch),
-        "cluster": palette(adata.obs["leiden"].cat.categories, "leiden"),
+        "batch": palette(adata.obs[batch].cat.categories),
+        "cluster": palette(adata.obs["leiden"].cat.categories),
     }
     for col, pal in pals.items():
         name = f"umap_{col}"
@@ -394,13 +396,14 @@ def analyse(argv, argv_run):
         f"{p['scale_max_value']}, {p['svd_solver']}); the dashed line "
         f"marks the {p['n_pcs']} PCs used for the neighbour graph.",
         "umap_batch": f"UMAP of {adata.n_obs} cells coloured by {batch} "
-        f"({n_batches} levels; {how}); well-mixed colours mean the embedding does "
-        "not separate batches.",
+        f"({n_batches} levels; {repeat_note(n_batches)}{how}); well-mixed colours "
+        "mean the embedding does not separate batches.",
         "umap_cluster": f"UMAP of {adata.n_obs} cells coloured by {len(clusters)} "
-        f"Leiden clusters (resolution {p['resolution']}, "
+        f"Leiden clusters ({repeat_note(len(clusters))}resolution {p['resolution']}, "
         f"{p['leiden_n_iterations']} iterations; {how}).",
         "batch_composition": f"Stacked bars of the percentage of each cluster's cells "
-        f"from each {batch} level; the denominator is the cluster's cell count.",
+        f"from each {batch} level; {repeat_note(n_batches)}the denominator is the "
+        "cluster's cell count.",
     }
     summary = [
         f"{adata.n_obs} cells, {adata.n_vars} genes; {p['n_top_genes']} HVGs "

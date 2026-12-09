@@ -391,5 +391,22 @@ def test_blank_or_partly_missing_id_in_adata_refused(tmp_path, column):
     adata.write_h5ad(tmp_path / "bad.h5ad")
     completed = run_with(tmp_path, adata=str(tmp_path / "bad.h5ad"))
     assert completed.returncode == 2
-    assert f"column {column!r} has" in completed.stderr
+    assert f"ERROR: column {column!r} has" in completed.stderr
     assert "missing label(s)" in completed.stderr
+
+
+def test_seven_group_levels_finish_with_a_report(tmp_path):
+    """7 --group-col levels cycle 6 colours: a WARNING, then a full run (as at base)."""
+    adata = ad.read_h5ad(DEMO)
+    samples = sorted(adata.obs["sample"].astype(str).unique())
+    level = {s: f"t{i % 7}" for i, s in enumerate(samples)}
+    adata.obs["timepoint"] = adata.obs["sample"].astype(str).map(level)
+    adata.write_h5ad(tmp_path / "seven.h5ad")
+    completed = run_with(
+        tmp_path, adata=str(tmp_path / "seven.h5ad"), group_col="timepoint"
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "WARNING: palette: 1 of 7 levels reuse a colour" in completed.stderr
+    out = tmp_path / "out"
+    assert (out / "report.md").exists()
+    assert (out / "reproducibility" / "checksums.sha256").exists()

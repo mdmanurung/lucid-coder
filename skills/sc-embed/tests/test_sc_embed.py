@@ -279,6 +279,39 @@ def test_other_hvg_flavors(tmp_path, flavor):
     assert result["n_hvg"] == 100
 
 
+def test_many_clusters_repeat_colours_and_finish(tmp_path):
+    """Past 23 Leiden clusters the colours cycle and the run writes its report."""
+    completed = run_with(tmp_path, resolution="8")
+    assert completed.returncode == 0, completed.stderr
+    out = tmp_path / "out"
+    assert json.loads((out / "result.json").read_text())["n_clusters"] > 23
+    assert "WARNING: palette: " in completed.stderr
+    assert "colours repeat past 23 levels" in (out / "report.md").read_text()
+    assert (out / "figures" / "umap_cluster.png").exists()
+    assert (out / "reproducibility" / "checksums.sha256").exists()
+
+
+def test_many_batches_repeat_colours_and_finish(tmp_path):
+    """24 batch levels: the batch UMAP and composition cycle colours and finish."""
+
+    def donors(adata):
+        adata.obs["donor"] = [f"d{i % 24:02d}" for i in range(adata.n_obs)]
+
+    adata = edited_demo(tmp_path, donors)
+    completed = run_with(tmp_path, adata=adata, batch_key="donor", integration="none")
+    assert completed.returncode == 0, completed.stderr
+    report = (tmp_path / "out" / "report.md").read_text()
+    assert "donor (24 levels; colours repeat past 23 levels;" in report
+    assert (tmp_path / "out" / "figures" / "batch_composition.png").exists()
+
+
+def test_long_context_is_not_read_as_a_path(tmp_path):
+    """A free-text value longer than a file name (255 bytes) is not an input file."""
+    completed = run_with(tmp_path, context="PBMC, 3 donors; " + "word " * 60)
+    assert completed.returncode == 0, completed.stderr
+    assert (tmp_path / "out" / "reproducibility" / "checksums.sha256").exists()
+
+
 @pytest.mark.skipif(not TEMPLATES.is_dir(), reason="no templates/ beside the skill")
 @pytest.mark.parametrize("name", ["skillkit.py", "plots.py", "theme.py", "palettes.py"])
 def test_vendored_copies_match_templates(name):

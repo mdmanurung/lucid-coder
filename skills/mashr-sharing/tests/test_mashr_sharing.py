@@ -233,6 +233,9 @@ def test_null_corr_em_estimates_v(tmp_path, demo_out):
 def test_refusal_leaves_no_outdir(tmp_path):
     completed = run_with(tmp_path, covariances="canonical+ed", strong_lfsr="1e-300")
     assert completed.returncode == 2 and not (tmp_path / "out").exists()
+    # Exit 2 alone also means a crash (ERROR: unexpected); require the refusal.
+    refusal = r"^ERROR: \d+ genes pass --strong-lfsr 1e-300 in any cell type, fewer "
+    assert re.search(refusal, completed.stderr, re.M), completed.stderr
 
 
 @needs_r

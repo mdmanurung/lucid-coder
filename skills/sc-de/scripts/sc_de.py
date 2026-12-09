@@ -260,6 +260,8 @@ def read_cells(p, columns, term):
         if col not in adata.obs.columns:
             fail("missing_column", col=col)
     in_type = (adata.obs[p["cell_type_col"]].astype(str) == p["cell_type"]).to_numpy()
+    # A cell with no cell-type label is in no cell type: counted, then left out.
+    n_unlabelled = int(skillkit.missing_labels(adata.obs[p["cell_type_col"]]).sum())
     if not in_type.any():
         fail("cell_type_absent", cell_type=p["cell_type"], col=p["cell_type_col"])
     adata = adata[in_type]
@@ -317,7 +319,7 @@ def read_cells(p, columns, term):
         g: "not_detected" if f == 0 else "not_tested"
         for g, f in zip(adata.var_names, frac, strict=True)
     }
-    return expr, obs, gene_ids, reasons, donor_level
+    return expr, obs, gene_ids, reasons, donor_level, n_unlabelled
 
 
 def read_long(p, columns, term):
@@ -451,7 +453,8 @@ def analyse(argv, argv_as_run):
     formula = p["formula"]
     with tempfile.TemporaryDirectory() as tmp:
         if mode == "mast":
-            expr, obs, gene_ids, reasons, donor_level = read_cells(p, columns, term)
+            cells = read_cells(p, columns, term)
+            expr, obs, gene_ids, reasons, donor_level, n_unlabelled = cells
             if p["cdr"] == "yes":
                 formula = f"{formula} + cngeneson"
                 fixed = [*fixed, "cngeneson"]
@@ -548,6 +551,11 @@ def analyse(argv, argv_as_run):
         f"Significant: {', '.join(sig[:10]) or 'none'}"
         + (f" and {len(sig) - 10} more." if len(sig) > 10 else "."),
     ]
+    if mode == "mast" and n_unlabelled:
+        summary.append(
+            f"{n_unlabelled} cells have no {p['cell_type_col']} label: they are in "
+            f"no cell type, so not in {p['cell_type']}."
+        )
     keys = [*REQUIRED, *(MAST_ARGS + ["layer"] if mode == "mast" else LM_ARGS)]
     title = f"Differential expression ({mode}): {term[0]} {contrast}"
     skillkit.write_report(outdir, title, p, keys, summary, captions)
@@ -573,6 +581,7 @@ def analyse(argv, argv_as_run):
     ]
     if mode == "mast":
         result["gene_id_col"] = p["gene_id_col"]
+        result["n_unlabelled"] = n_unlabelled
     skillkit.write_result(
         outdir,
         result,

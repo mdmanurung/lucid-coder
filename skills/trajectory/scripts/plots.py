@@ -24,6 +24,7 @@ required keyword argument; a grill asks the user for each one per project:
 
 import math
 import re
+import sys
 
 import numpy as np
 import pandas as pd
@@ -131,20 +132,22 @@ def check_cols(data, cols, fn):
 def levels_of(values, pal=None):
     """Palette key order if pal is given, else Categorical order, else first seen.
 
-    With `pal`, two shown labels that share a colour raise: a palette that
-    repeats colours (i % len(colours)) would merge groups in the figure.
+    With `pal`, shown labels that share a colour print one WARNING on stderr: a
+    palette that repeats colours (i % len(colours)) merges them in the figure.
     """
     if pal is not None:
         palette_for(values.unique(), pal)
         levels = [key for key in pal if key in set(values.astype(str))]
         owner = {}
-        for level in levels:
-            first = owner.setdefault(pal[level], level)
-            if first != level:
-                raise ValueError(
-                    f"palette: {first} and {level} share {pal[level]}; build it "
-                    "with palettes.categorical_palette"
-                )
+        reused = [lv for lv in levels if owner.setdefault(pal[lv], lv) != lv]
+        if reused:
+            first = owner[pal[reused[0]]]
+            print(
+                f"WARNING: palette: {len(reused)} of {len(levels)} levels reuse a "
+                f"colour ({first} and {reused[0]} share {pal[reused[0]]}); the "
+                "figure cannot tell them apart",
+                file=sys.stderr,
+            )
         return levels
     if isinstance(values.dtype, pd.CategoricalDtype):
         return list(values.cat.categories)
@@ -428,6 +431,7 @@ def plot_dotplot(data, feature, group, mean, frac, *, max_size, mean_label, titl
 
     `mean_label` titles the colourbar with its unit ("Mean expression (log1p
     CP10K)"); the size legend is always "Fraction expressing". First group on top.
+    Both legends stack on the right: side by side on top they run off the canvas.
     """
     check_cols(data, [feature, group, mean, frac], "plot_dotplot")
     groups = levels_of(data[group])
@@ -459,6 +463,7 @@ def plot_dotplot(data, feature, group, mean, frac, *, max_size, mean_label, titl
             title=title,
         )
         + ROTATE_X
+        + theme(legend_position="right")
     )
 
 

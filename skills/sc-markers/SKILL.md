@@ -100,10 +100,13 @@ return the open questions to the parent, which asks the user.
 
 The script refuses a matrix with negative values (scaled), only integers (raw
 counts), or a maximum above 20 (`log1p` of counts scaled to a fixed total cannot
-reach it; CPM or linear data do). A categorical `--groupby` keeps its category order; any other column
-is cast to strings and sorted. A cell with a missing `--groupby` label is in no
-group but sits in every group's rest set; `n_unlabelled` in `result.json` and a
-report line count it. An h5ad `.raw` is ignored (`use_raw=False`).
+reach it; CPM or linear data do).
+A categorical `--groupby` (anndata reads a text obs column as one) is used as
+is, in its category order: a text `nan` or blank category is a group of its
+own. Any other column is cast to strings and sorted; a blank or `nan` label
+there is missing. A cell with a missing label is in no group but sits in every
+group's rest set; `n_unlabelled` in `result.json` and a report line count the
+cells whose label is NaN. An h5ad `.raw` is ignored (`use_raw=False`).
 NaN, Inf and -Inf are refused (`skillkit.check_finite`), naming the entry and the count. Cell ids and gene ids must be unique, and each symbol must map to one gene id
 (`skillkit.check_gene_ids`, house-style `data.ids`); a duplicate or an ambiguous
 map stops the run before any test. `--gene-id-col none` keeps symbols only:

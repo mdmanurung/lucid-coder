@@ -103,8 +103,9 @@ return the open questions to the parent, which asks the user.
 | batch column | obs column | `--batch-key`, no missing values; 2+ levels for Harmony | `batch` with `b1`, `b2` |
 
 A blank or `nan` batch label counts as missing and stops the run.
-The UMAPs colour at most 23 batches or clusters; past that the run stops after
-the tables and h5ad are written.
+The UMAPs give up to 23 batches or clusters distinct colours; past 23 the
+colours repeat, the run prints a `WARNING: palette:` line and finishes, and
+`report.md` says that colours repeat.
 
 ## Parameters (all required, no defaults)
 

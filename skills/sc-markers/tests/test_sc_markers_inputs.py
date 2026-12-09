@@ -159,3 +159,10 @@ def test_sparse_and_dense_x_agree(tmp_path):
     assert completed.returncode == 0, completed.stderr
     result = json.loads((tmp_path / "out" / "result.json").read_text())
     assert {g: set(v) for g, v in result["top_markers"].items()} == PLANTED
+
+
+def test_demo_figures_fit_their_canvas(tmp_path):
+    """The dot plot's size legend and colourbar stay on the canvas."""
+    completed = run("--demo", "--outdir", str(tmp_path / "out"))
+    assert completed.returncode == 0, completed.stderr
+    assert "WARNING: figure" not in completed.stderr
