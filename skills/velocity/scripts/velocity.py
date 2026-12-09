@@ -510,6 +510,7 @@ def draw_figures(figures, adata, p, levels, pal, cells, by_group, top):
 
 
 def analyse(argv, full_argv):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     terminal = check_values(p)
     adata, levels, id_map = load(p, terminal)
@@ -518,11 +519,15 @@ def analyse(argv, full_argv):
     sc.settings.n_jobs = 1
     scv.settings.verbosity = 0
     cr.settings.logging_level = "ERROR"
+
+    # Preprocess ---------------------------------------------------------------
     # Preprocess before make_outdir: its gene and PC checks leave no outdir.
     if Path(p["outdir"]).exists():
         make_outdir(p["outdir"])  # fails now, not after the slow steps
     genes_input, zero = preprocess(adata, p)
     n_genes_input = len(genes_input)
+
+    # Velocity, graph and pseudotime -------------------------------------------
     # Steps 5-6: velocity, velocity graph, velocity pseudotime, UMAP projection.
     if p["mode"] == "dynamical":
         scv.tl.recover_dynamics(adata, n_jobs=1, show_progress_bar=False)
@@ -536,8 +541,12 @@ def analyse(argv, full_argv):
     with mock.patch.object(linalg, "eigsh", lambda m, **kw: eigsh(m, v0=v0, **kw)):
         scv.tl.velocity_pseudotime(adata)
     scv.tl.velocity_embedding(adata, basis="umap")
+
+    # Fate probabilities -------------------------------------------------------
     probs = fates(adata, terminal, p)
     states = list(probs.columns)
+
+    # Cell and group tables ----------------------------------------------------
     # The outdir is made only after every step that can fail, so none is left half.
     outdir = make_outdir(p["outdir"])
     (outdir / "data").mkdir()
@@ -579,6 +588,7 @@ def analyse(argv, full_argv):
         outdir / "tables" / "fate_by_group.tsv", sep="\t", index=False
     )
 
+    # Gene table, top genes and the object -------------------------------------
     score = SCORE[p["mode"]]
     fitted = adata.var.filter(regex="^(velocity|fit)_").rename_axis("gene_symbol")
     # Genes filtered out (counts, HVG) were never fit: NA stats and a status.
@@ -602,10 +612,12 @@ def analyse(argv, full_argv):
     )
     adata.write_h5ad(outdir / "data" / "velocity.h5ad")
 
+    # Draw the figures ---------------------------------------------------------
     pal = categorical_palette(levels)
     plt.switch_backend("Agg")
     draw_figures(outdir / "figures", adata, p, levels, pal, cells, by_group, top)
 
+    # Report text --------------------------------------------------------------
     medians = cells.groupby(col)[PSEUDOTIME].median().loc[levels]
     mode_note = "steady-state model" if p["mode"] == "stochastic" else "dynamical model"
     graph = (
@@ -647,6 +659,8 @@ def analyse(argv, full_argv):
         f"Terminal states: {', '.join(states)} ({how}); fates are model predictions."
         + notes,
     ]
+
+    # Write report, result and provenance --------------------------------------
     keys = [*REQUIRED, *OPTIONAL]
     write_report(outdir, f"Velocity: {p['mode']} model", p, keys, summary, captions)
     result = {
