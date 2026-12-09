@@ -401,6 +401,7 @@ def draw_figures(figures, fractions, order, top_genes, cancor, pal):
 
 
 def analyse(argv, full_argv):
+    # Read the input and check the design --------------------------------------
     p = parse_args(argv)
     terms, random_terms = check_values(p)
     seed_everything(p["seed"])
@@ -415,17 +416,22 @@ def analyse(argv, full_argv):
     fixed = [t for t in terms if t not in random_terms]
     if fixed:
         check_design_rank(meta, fixed)
+
+    # Keep the detected genes --------------------------------------------------
     genes = detected[detected >= p["min_frac"]].index
     if genes.empty:
         fail(ERRORS, "no_genes", min_frac=p["min_frac"])
     n_genes_in = len(counts)
     counts = counts.loc[sorted(genes)]
 
+    # Fit the variance model in R ----------------------------------------------
     if Path(p["outdir"]).exists():
         make_outdir(p["outdir"])  # fails fast, before the slow R run
     # Every refusal comes before make_outdir, so a refused run leaves no outdir.
     cancor, fractions, r_versions = run_r(counts, meta, p)
     cancor = cancor.loc[terms, terms]
+
+    # Check the collinearity between terms -------------------------------------
     pairs = (
         cancor.where(np.triu(np.ones(cancor.shape, dtype=bool), k=1)).stack().dropna()
     )
@@ -441,6 +447,8 @@ def analyse(argv, full_argv):
             max_cancor=p["max_cancor"],
             pairs=listed,
         )
+
+    # Write the tables ---------------------------------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures = outdir / "tables", outdir / "figures"
     cancor.rename_axis("term").to_csv(tables / "cancor.tsv", sep="\t")
@@ -464,6 +472,7 @@ def analyse(argv, full_argv):
     )
     summary_table.to_csv(tables / "summary.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     # sortCols order (E-pl-01): covariates by median fraction, Residuals last.
     order = [t for t in summary_table["term"] if t != "Residuals"] + ["Residuals"]
     top_covariate = order[0]
@@ -478,6 +487,8 @@ def analyse(argv, full_argv):
 
     plt.switch_backend("Agg")
     draw_figures(figures, fractions, order, top_genes, cancor, pal)
+
+    # Report text --------------------------------------------------------------
     medians = summary_table.set_index("term")["median_fraction"]
     captions = {
         "variance_violin": f"Violin plots of the percent of expression variance "
@@ -502,6 +513,8 @@ def analyse(argv, full_argv):
         if len(pairs)
         else "One term: no canonical correlation to check.",
     ]
+
+    # Write report, result and provenance --------------------------------------
     write_report(
         outdir, f"Variance partition: {p['formula']}", p, KEYS, summary, captions
     )
