@@ -298,11 +298,13 @@ def draw_figures(figures, data, table, p, levels):
 
 
 def analyse(argv, argv_as_run):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     levels = check_values(p)
     skillkit.seed_everything(p["seed"])
     data, n_dropped, dropped = read_values(p, levels)
 
+    # Test each feature --------------------------------------------------------
     table = pd.DataFrame(
         [
             {"feature": feature, **test_feature(rows, p, levels)}
@@ -312,17 +314,23 @@ def analyse(argv, argv_as_run):
     n_tested = int(table["pvalue"].notna().sum())
     if not n_tested:
         fail("no_tests")
+
+    # Adjust and order the tests -----------------------------------------------
     table["padj"] = adjust(table["pvalue"], p["adjust"])
     table["significant"] = table["padj"] < p["alpha"]
     table = table.sort_values(["padj", "feature"], na_position="last")
 
+    # Write the table ----------------------------------------------------------
     outdir = skillkit.make_outdir(p["outdir"])
     table.to_csv(
         outdir / "tables" / "tests.tsv", sep="\t", index=False, float_format="%.6g"
     )
+
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     captions = draw_figures(outdir / "figures", data, table, p, levels)
 
+    # Report text --------------------------------------------------------------
     n_sig = int(table["significant"].sum())
     contrast = f"{levels[1]} vs {levels[0]}" if levels else f"vs {p['covariate']}"
     sig = table.loc[table["significant"], "feature"].tolist()
@@ -337,6 +345,8 @@ def analyse(argv, argv_as_run):
         f"Significant: {', '.join(sig[:10]) or 'none'}"
         + (f" and {len(sig) - 10} more." if len(sig) > 10 else "."),
     ]
+
+    # Write report, result and provenance --------------------------------------
     keys = [*REQUIRED, *OPTIONAL]
     title = f"Group tests: {p['test']}, {contrast}"
     skillkit.write_report(outdir, title, p, keys, summary, captions)
