@@ -28,10 +28,12 @@ Run `list --json`. Show active and proposed rules as a short table:
 id, status, topic, scope, statement. Say how many rules have other statuses.
 With `list <status>`, run `list --status <status> --json` and show those rules.
 
-Without `--json`, `list` also prints the learned-rule character budget:
-`Active rules use <n> of 9000 characters.` It counts every active rule that
-applies here, every language included. When active rules exceed the budget,
-it adds a warning that some will not reach the model. Report both lines.
+Then run plain `list`, without `--json`: only that form prints the
+learned-rule character budget, `Active rules use <n> of 9000 characters.` It
+counts every active rule that applies here, every language included. When
+active rules exceed the budget, it adds a line starting `Warning:` that some
+will not reach the model. Quote the budget line and any warning line to the
+user, word for word, under the table.
 
 ## approve, reject, retire
 

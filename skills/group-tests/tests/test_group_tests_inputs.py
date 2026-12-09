@@ -1,8 +1,8 @@
-"""Input edge cases for scripts/group_tests.py: NA text is a missing value.
+"""Input edge cases for scripts/group_tests.py: missing values and NA text.
 
-"NA" in any column, "NaN" in a numeric one, and a label "nan" or "<NA>" are
-missing, as R reads them: the row is dropped and counted, never tested as a value
-or a label of its own.
+An empty cell is missing, and so is a label "nan" or "<NA>": the row is dropped
+and counted, never tested as a label of its own. The text "NA" is an ordinary
+label, and "NA" or "NaN" in a numeric column is refused, as at base.
 """
 
 import json
@@ -11,7 +11,7 @@ import sys
 import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
-from test_group_tests import DEMO, SCRIPT, run_with
+from test_group_tests import DEMO, SCRIPT, is_error, run_with
 
 # The covariate tests use the pre rows only and no group arguments.
 CORRELATION = {"drop": ["--group-col", "--levels", "--pair-col"], "test": "spearman"}
@@ -37,45 +37,59 @@ def run_case(tmp_path, name, path, **changes):
 
 
 @pytest.mark.parametrize(
-    ("column", "text", "by_group"),
-    [
-        ("value", "NA", {"pre": 0, "post": 1}),
-        ("value", "NaN", {"pre": 0, "post": 1}),
-        ("subject", "NA", {"pre": 0, "post": 1}),
-        ("donor", "NA", {"pre": 0, "post": 1}),
-        ("donor", "nan", {"pre": 0, "post": 1}),
-        ("feature", "<NA>", {"pre": 0, "post": 1}),
-        # A row without a group level is counted in the total only.
-        ("visit", "NA", {"pre": 0, "post": 0}),
-    ],
+    ("column", "text"),
+    [("donor", "nan"), ("subject", "<NA>"), ("feature", "<NA>")],
 )
-def test_na_text_row_is_dropped_and_counted(tmp_path, column, text, by_group):
+def test_missing_label_row_is_dropped_and_counted(tmp_path, column, text):
     # Reference: the same row with an empty value, which is dropped and counted.
     _, blank = run_case(tmp_path, "blank", variant(tmp_path, "value", ""))
     result, tests = run_case(tmp_path, "na", variant(tmp_path, column, text))
     assert result["n_rows_dropped"] == 1
-    assert result["n_missing_dropped_by_group"] == by_group
+    assert result["n_missing_dropped_by_group"] == {"pre": 0, "post": 1}
     assert tests.read_bytes() == blank.read_bytes()
 
 
+def test_na_text_donor_is_kept(tmp_path):
+    result, _ = run_case(tmp_path, "na", variant(tmp_path, "donor", "NA"))
+    assert result["n_rows_dropped"] == 0
+
+
+def test_na_text_subject_is_kept(tmp_path):
+    # A subject id takes no part in the paired test: the tests match the demo.
+    _, demo = run_case(tmp_path, "demo", str(DEMO))
+    result, tests = run_case(tmp_path, "na", variant(tmp_path, "subject", "NA"))
+    assert result["n_rows_dropped"] == 0
+    assert tests.read_bytes() == demo.read_bytes()
+
+
+def test_na_text_level_is_a_group(tmp_path):
+    data = pd.read_csv(DEMO, sep="\t", dtype=str, keep_default_na=False)
+    data["visit"] = data["visit"].replace({"pre": "NA"})
+    path = tmp_path / "visit_na.tsv"
+    data.to_csv(path, sep="\t", index=False)
+    _, demo = run_case(tmp_path, "demo", str(DEMO))
+    result, tests = run_case(tmp_path, "na", str(path), levels="NA,post")
+    assert result["n_rows_dropped"] == 0
+    columns = ["feature", "pvalue", "padj"]
+    expected = pd.read_csv(demo, sep="\t")[columns]
+    pd.testing.assert_frame_equal(pd.read_csv(tests, sep="\t")[columns], expected)
+
+
 @pytest.mark.parametrize("text", ["NA", "NaN"])
-def test_na_text_covariate_is_dropped(tmp_path, text):
+def test_na_text_value_is_refused(tmp_path, text):
+    (tmp_path / "run").mkdir()
+    completed = run_with(tmp_path / "run", input=variant(tmp_path, "value", text))
+    assert is_error(completed, "column 'value' must be numeric")
+
+
+@pytest.mark.parametrize("text", ["NA", "NaN"])
+def test_na_text_covariate_is_refused(tmp_path, text):
     pre = tmp_path / "pre.tsv"
     data = pd.read_csv(DEMO, sep="\t", dtype=str)
     data[data["visit"] == "pre"].to_csv(pre, sep="\t", index=False)
-    runs = {
-        t: run_case(
-            tmp_path,
-            f"age_{t or 'empty'}",
-            variant(tmp_path, "age", t, subject="D01_pre", source=pre),
-            covariate="age",
-            **CORRELATION,
-        )
-        for t in ["", text]
-    }
-    result, tests = runs[text]
-    assert result["n_rows_dropped"] == 1
-    assert tests.read_bytes() == runs[""][1].read_bytes()
+    path = variant(tmp_path, "age", text, subject="D01_pre", source=pre)
+    completed = run_with(tmp_path, input=path, covariate="age", **CORRELATION)
+    assert is_error(completed, "column 'age' must be numeric")
 
 
 def test_figure_takes_tied_values_and_few_points(tmp_path):

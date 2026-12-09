@@ -1,5 +1,6 @@
 """Input edge cases for scripts/sc_de.py: NA text in lm mode, a third contrast level,
-missing gene ids, the downsampling step, plot inputs and a clean tree.
+missing gene ids, the downsampling step, unlabelled cells, plot inputs and a clean
+tree.
 
 Run from the repository root with pytest; helpers come from test_sc_de.py.
 """
@@ -138,7 +139,7 @@ def test_downsampling_keeps_cells_and_values():
     """BC3: kept cells, their labels and their values match the source h5ad."""
     p = {**sc_de.DEMO["mast"], "outdir": None}
     columns, _, term = sc_de.check_values(p)
-    expr, obs, _, _, _ = sc_de.read_cells(p, columns, term)
+    expr, obs, _, _, _, _ = sc_de.read_cells(p, columns, term)
     source = ad.read_h5ad(H5AD)
     t_obs = source.obs[source.obs["cell_type"] == "T"].astype(str)
     available = t_obs.groupby(["donor", "condition"]).size()
@@ -193,3 +194,35 @@ def test_run_leaves_the_skill_tree_clean(tmp_path):
     assert completed.returncode == 0, completed.stderr
     after = sorted(p for p in SKILL_DIR.rglob("*") if "__pycache__" not in p.parts)
     assert after == before
+
+
+def unlabelled_h5ad(tmp_path):
+    """The mast demo with 5 non-T cells unlabelled (3 NaN, 2 text "nan")."""
+    adata = ad.read_h5ad(H5AD)
+    other = adata.obs_names[adata.obs["cell_type"] != "T"][:5]
+    assert len(other) == 5
+    labels = adata.obs["cell_type"].astype(object)
+    labels[other[:3]] = np.nan
+    labels[other[3:]] = "nan"
+    adata.obs["cell_type"] = labels
+    adata.write_h5ad(tmp_path / "unlabelled.h5ad")
+    return str(tmp_path / "unlabelled.h5ad")
+
+
+@needs_r
+def test_mast_counts_cells_with_no_cell_type(tmp_path):
+    """Unlabelled cells are in no cell type: counted, reported, numbers unchanged."""
+    (tmp_path / "demo").mkdir()
+    completed = run_with(tmp_path / "demo", MAST)
+    assert completed.returncode == 0, completed.stderr
+    demo = tmp_path / "demo" / "out"
+    assert result_of(demo)["n_unlabelled"] == 0
+    assert "no cell_type label" not in (demo / "report.md").read_text()
+    completed = run_with(tmp_path, MAST, adata=unlabelled_h5ad(tmp_path))
+    assert completed.returncode == 0, completed.stderr
+    out = tmp_path / "out"
+    assert result_of(out)["n_unlabelled"] == 5
+    report = (out / "report.md").read_text()
+    assert report.count("5 cells have no cell_type label") == 1
+    table = "tables/de_results.tsv"
+    assert (out / table).read_bytes() == (demo / table).read_bytes()

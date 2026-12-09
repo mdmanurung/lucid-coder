@@ -111,8 +111,10 @@ These are the user's decisions. A review never relaxes them on its own.
 
 ## Tests, gates and verify scripts
 
-Run this step only when the code under review holds a test file, an eval
-gate (`check.R`) or a `verify_` script. Skip it otherwise. Report each breach
+Run this step only when reviewing this plugin's own tests, eval gates
+(`check.R`) or `verify_` scripts, as the `checks.generated` row in
+`house-style.md` records. Skip it for a user's repository, including its
+test files, and for analysis scripts. Report each breach
 under topic key `checks.generated`, in the scientific-risk group:
 
 - an `assert` under an `if` that can be false, or a loop of asserts with no

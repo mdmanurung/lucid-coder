@@ -1,9 +1,10 @@
 """Input edge cases for scripts/pseudobulk_de.py: conservation of the per-sample sums,
-missing gene ids, plot inputs and a clean tree.
+missing gene ids, unlabelled cells, plot inputs and a clean tree.
 
 Run from the repository root with pytest; helpers come from test_pseudobulk_de.py.
 """
 
+import json
 import sys
 
 import anndata as ad
@@ -147,3 +148,25 @@ def test_gene_at_min_frac_is_kept(tmp_path):
     counts, *_ = pseudobulk_de.build_pseudobulk(p, terms, factor, [num, den])
     first, second = adata.var_names[:2]
     assert first in counts.index and second not in counts.index
+
+
+def test_cells_with_no_cell_type_are_counted(tmp_path, demo_out):  # noqa: F811
+    """Unlabelled cells are in no cell type: counted, reported, numbers unchanged."""
+    adata = ad.read_h5ad(DEMO)
+    other = adata.obs_names[adata.obs["cell_type"] != "T"][:5]
+    assert len(other) == 5
+    labels = adata.obs["cell_type"].astype(object)
+    labels[other[:3]] = np.nan
+    labels[other[3:]] = "nan"
+    adata.obs["cell_type"] = labels
+    adata.write_h5ad(tmp_path / "unlabelled.h5ad")
+    done = run_with(tmp_path, adata=str(tmp_path / "unlabelled.h5ad"))
+    assert done.returncode == 0, done.stderr
+    out = tmp_path / "out"
+    assert json.loads((demo_out / "result.json").read_text())["n_unlabelled"] == 0
+    assert "no cell_type label" not in (demo_out / "report.md").read_text()
+    assert json.loads((out / "result.json").read_text())["n_unlabelled"] == 5
+    report = (out / "report.md").read_text()
+    assert report.count("5 cells have no cell_type label") == 1
+    table = "tables/de_results.tsv"
+    assert (out / table).read_bytes() == (demo_out / table).read_bytes()

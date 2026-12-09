@@ -147,8 +147,8 @@ reviewer named `code-critic`; add such names to the pattern yourself.
   They do not validate results on your data.
 - The plugin picks no analysis value for you. Each skill lists the package
   defaults it keeps under "Fixed method settings".
-- Review reports and never edits. Rewrite runs only when asked by name, and
-  it never commits.
+- Review reports and never edits. Rewrite runs only when you ask for it, by
+  name or as a refactor with outputs unchanged, and it never commits.
 
 ## Develop
 

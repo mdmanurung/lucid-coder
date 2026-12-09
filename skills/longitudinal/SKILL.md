@@ -126,9 +126,11 @@ Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
   `result.json` (`n_rows_dropped_by_time`).
 - **Inf and -Inf are refused** in `value`, a numeric `time` and a numeric
   covariate (`skillkit.check_finite`), naming the column and the count. An empty
-  cell or `NA` anywhere, `NaN` in a numeric column, and `nan` or `<NA>`
-  in `feature`, `subject` or factor `time` are missing values, as `lmer.R` reads
-  them: dropped and counted, or imputed under `--missing impute`.
+  cell or `NA` anywhere and `NaN` in a numeric column are missing values, as R's
+  readr reads them. The Python loader also reads `nan` or `<NA>` in `feature`,
+  `subject` or factor `time` as missing (`skillkit.missing_labels`); R alone
+  would keep them as text. Each such row is dropped and counted, or imputed
+  under `--missing impute`.
 
 ## Parameters (all required, no defaults)
 

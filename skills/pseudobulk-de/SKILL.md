@@ -109,7 +109,7 @@ Environment: pixi feature `bioc-de` for the dreamlet and deseq2 engines (`pixi i
 | contrast factor | obs column | a `--design` term holding both contrast levels | `condition` with `stim`, `ctrl` |
 
 NaN, Inf and -Inf in the counts or in a numeric design column are refused (`skillkit.check_finite`), naming the entry and the count.
-A missing or empty sample, donor, contrast or other categorical design label in the tested cells is refused (`skillkit.check_labels`), naming the column and the count.
+A missing or empty sample, donor, contrast or other categorical design label in the tested cells is refused (`skillkit.check_labels`), naming the column and the count. A cell with no `--cell-type-col` label (empty, `NaN`, `nan` or `<NA>`) is in no cell type, so it is left out of `--cell-type`; `n_unlabelled` in `result.json` counts these cells, and `report.md` gets one line about them when there are any.
 
 Code a categorical factor as strings in `obs`. A numeric column enters the
 design as a continuous covariate in every engine: the python engine keeps its
@@ -188,7 +188,7 @@ genes only. Tables and results are sorted by `padj`, then gene, NA last.
 ```
 outdir/
 ├── report.md                  # params, summary, figures with captions
-├── result.json                # n_samples, n_donors, dropped_samples, dropped_by_level, context, reference, n_genes_tested, status_counts, gene_id_col, n_significant, top_genes, params, reference_levels, numeric_covariates, design_columns (python engine), engine, seed, chat_summary_lines, preferred_artifacts
+├── result.json                # n_samples, n_donors, n_unlabelled, dropped_samples, dropped_by_level, context, reference, n_genes_tested, status_counts, gene_id_col, n_significant, top_genes, params, reference_levels, numeric_covariates, design_columns (python engine), engine, seed, chat_summary_lines, preferred_artifacts
 ├── tables/
 │   ├── pseudobulk_counts.tsv  # gene_id, gene_symbol, then kept samples: summed raw counts of tested genes
 │   ├── sample_meta.tsv        # one row per kept sample, design terms

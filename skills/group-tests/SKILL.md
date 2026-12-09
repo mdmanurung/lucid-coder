@@ -112,10 +112,12 @@ Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
 - **Drops per group**: rows dropped for a missing value are counted per level in
   `result.json` (`n_missing_dropped_by_group`; `all` for correlation tests).
 - **Inf and -Inf are refused** in `value` and a numeric `--covariate`
-  (`skillkit.check_finite`), naming the column and the count. An empty cell or
-  `NA` anywhere, `NaN` in a numeric column, and `nan` or `<NA>` in
-  `feature`, `subject`, `--group-col` or `--pair-col` are missing values, as R
-  reads them: the row is dropped and counted.
+  (`skillkit.check_finite`), naming the column and the count. An empty cell is a
+  missing value, and so is `nan` or `<NA>` in `feature`, `subject`, `--group-col`
+  or `--pair-col` (the Python loader, `skillkit.missing_labels`): the row is
+  dropped and counted. The text `NA` is an ordinary label, so a level may be
+  called `NA`. `NA` or `NaN` in `value` or the covariate stops the run
+  (`not_numeric`); leave the cell empty instead.
 
 ## Parameters (all required, no defaults)
 

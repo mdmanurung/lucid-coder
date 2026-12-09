@@ -129,7 +129,7 @@ Environment: pixi feature `bioc-de` for the mast engine (`pixi install -e bioc-d
 
 NaN, Inf and -Inf in `X` or a numeric `obs` column (mast) are refused (`skillkit.check_finite`), naming the entry and the count. In lm mode Inf and -Inf in a numeric column are refused. An empty value, `NA`, `NaN`, `nan` or `<NA>` in any column is a missing value (R reads `NA` and a numeric `NaN` so; `skillkit.missing_labels`): the row is dropped and counted per term level (`missing` when the term itself is missing).
 
-Mast: a missing label in `--donor-col` or any `--formula` column of the `--cell-type` cells is refused (`skillkit.check_labels`), naming the column and the count.
+Mast: a missing label in `--donor-col` or any `--formula` column of the `--cell-type` cells is refused (`skillkit.check_labels`), naming the column and the count. A cell with no `--cell-type-col` label (empty, `NaN`, `nan` or `<NA>`) is in no cell type, so it is left out of `--cell-type`; `n_unlabelled` in `result.json` counts these cells, and `report.md` gets one line about them when there are any.
 
 Mast: a contrast that does not vary within donors (only cells of the two compared levels count) is refused as donor-level; use `pseudobulk-de`, or pass `--cell-level-p accept` to run it at cell level anyway, and the report then says so. A `(1|donor)` term skips this refusal, and the report states that it was not shown to calibrate donor-level p-values.
 
@@ -253,7 +253,7 @@ feature with a p-value; an untested feature keeps NA statistics and says why:
 ```
 outdir/
 ├── report.md                  # params, summary, figures with captions
-├── result.json                # mode, formula_fitted, n_cells + n_donors (mast) or n_samples (lm), dropped_by_level (lm rows lost to a missing value, per term level), context, reference, n_features, n_tested, status_counts, gene_id_col (mast), n_significant, significant_features, reference_levels, params, seed, chat_summary_lines, preferred_artifacts
+├── result.json                # mode, formula_fitted, n_cells + n_donors (mast) or n_samples (lm), dropped_by_level (lm rows lost to a missing value, per term level), context, reference, n_features, n_tested, status_counts, gene_id_col and n_unlabelled (mast), n_significant, significant_features, reference_levels, params, seed, chat_summary_lines, preferred_artifacts
 ├── tables/
 │   └── de_results.tsv
 ├── figures/

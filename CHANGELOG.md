@@ -14,7 +14,7 @@ Every skill:
 - Where a blank donor, sample or design label already refuses the run, the text `nan` or `<NA>` now refuses too.
 - Data strings in `report.md` and `chat_summary_lines` print as one line each; a newline in a label becomes a space.
 - `reproducibility/` gains `inputs.sha256` for every input file, and `environment.txt` gains the git commit, the plugin version, the `pixi.lock` sha256 and the cpu count.
-- In the shared plot helpers, long labels wrap, and a legend with more than 6 keys moves to the right in columns, so it no longer runs off the page.
+- In the shared plot helpers, long labels wrap, and a legend with more than 6 keys moves to the right in columns, so it no longer runs off the page. When shown labels share a palette colour, the helpers print one `WARNING: palette:` line and the figure is still drawn.
 
 New refusals, each with a fixed `ERROR:` and exit 2:
 - composition: no cells; `--sample-col` and `--label-col` naming one column; a design column with one level.
@@ -23,7 +23,7 @@ New refusals, each with a fixed `ERROR:` and exit 2:
 - sc-de lm: a `--formula` column with one value in the rows that enter the fit.
 - sc-qc: an input with 0 cells.
 - sc-normalize: fewer cells or genes than the PC1 diagnostic needs; dsb with fewer than 2 empty droplets.
-- sc-embed: `X` with no nonzero count; more batches or clusters than the palette has colours (tables and h5ad are written, the UMAPs are not).
+- sc-embed: `X` with no nonzero count.
 - sc-annotate: an empty query or reference; a layer of only zeros; an empty `--markers` table; `--majority-voting yes` with 50 query cells or fewer; a non-finite `X_umap`.
 - enrichment: a rank column with fewer than 2 distinct values in a contrast.
 - tf-activity: a network source with only zero weights; a constant `--stat-col`.
@@ -34,24 +34,26 @@ New refusals, each with a fixed `ERROR:` and exit 2:
 
 Other skill changes:
 - mashr-sharing reads pseudobulk-de tables directly: rows whose `status` is not `tested` are dropped and counted per cell type.
-- group-tests, longitudinal and sc-de lm read `NA` and `nan` text as missing, as R does; the row is dropped and counted.
+- longitudinal and sc-de lm read `NA` text as missing, as R does, and a `nan` or `<NA>` label as missing too; the row is dropped and counted.
+- group-tests reads a `nan` or `<NA>` label as missing; the row is dropped and counted. The text `NA` stays an ordinary label, and `NA` or `NaN` in `value` or the covariate still stops the run, as before.
+- sc-de `--mode mast` and pseudobulk-de count the cells with no `--cell-type-col` label (`n_unlabelled` in `result.json`); `report.md` gets one line about them when there are any. No number changes.
 - sc-de `--mode mast` with a third contrast level no longer ends in a `KeyError`.
 - sc-markers, gene-programs and ccc count cells with no group label and report the number.
 - mofa reports samples and missing values per view.
 - sc-normalize keeps sparse input sparse, so large `log1p` runs need less memory.
-- sc-embed gives each batch and cluster level its own colour.
+- sc-embed gives each batch and cluster level its own colour, up to 23 levels. Past 23 the colours repeat: the run prints a `WARNING: palette:` line, finishes, and says so in `report.md`.
 - velocity notes absorbing fate groups in the fate caption.
 
 Plugin:
 - `/lucid-coder:review` gains `scientific`, `craft`, `architecture` and `documentation` modes. The default review is unchanged, and a review still edits nothing.
-- `/lucid-coder:rewrite` (experimental, off by default) refactors code only when you ask for it by name. It accepts a candidate only when outputs stay byte-identical and its checks pass, and it never commits.
+- `/lucid-coder:rewrite` (experimental, off by default) refactors code only when you ask for it, by name or as a refactor with outputs unchanged. It accepts a candidate only when outputs stay byte-identical and its checks pass, and it never commits.
 - `/lucid-coder profile off|lightweight|standard|rigorous` sets a review profile per repo. The default, `off`, leaves the injected text unchanged.
 - The README documents `LUCID_SUBAGENT_MATCHER`, which keeps the persona out of named reviewer subagents.
 - The pixi template (`templates/pixi.toml`) adds `r-mice` for longitudinal.
 - The hooks use `lucid-coder.yaml` only after `/lucid-coder:rules trust`, as for `lucid-coder.rules.json`; an untrusted or edited file makes the hook say so and ask which R and Python to use. A repo you cloned can no longer name the env Claude runs.
 - `rules.js trust --show` prints both files with their sha256; `trust --sha256 <hash>` trusts the file with that hash. Outside a git repository it trusts `lucid-coder.yaml` in the current directory.
 - In `lucid-coder.yaml`, `r` must name `R` or `Rscript` and `python` must name `python` or `python3`; another path makes the file malformed.
-- `rules.js list` prints the characters the active rules use against the 9000-character learned-rule budget, and warns when rules exceed it.
+- `rules.js list` prints the characters the active rules use against the 9000-character learned-rule budget, and warns when rules exceed it; `/lucid-coder:rules` quotes both lines.
 - Hook timeouts rise from 5 s to 30 s (SessionStart, SubagentStart and UserPromptSubmit), because a loaded node can spend most of 5 s starting.
 
 Tests and CI:
