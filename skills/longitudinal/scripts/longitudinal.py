@@ -491,13 +491,17 @@ def pvalue_histogram(table, figures, p):
 
 
 def analyse(argv, argv_as_run):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     names = check_values(p)
     skillkit.seed_everything(p["seed"])
     data, n_dropped, dropped, imputation = read_values(p, names)
+
+    # Fit the models -----------------------------------------------------------
     knots = spline_knots(data["time"], p) if p["time_type"] == "spline" else None
     fits, r_versions, ref_levels = run_lmer(data, p, knots)
 
+    # Adjust and order the results ---------------------------------------------
     n_fitted = int(fits["pvalue"].notna().sum())
     if not n_fitted:
         fail("no_tests", message=fits["fit_message"].iloc[0] or "none")
@@ -524,6 +528,7 @@ def analyse(argv, argv_as_run):
         ]
     ]
 
+    # Write the table ----------------------------------------------------------
     outdir = skillkit.make_outdir(p["outdir"])
     table.to_csv(
         outdir / "tables" / "model_results.tsv",
@@ -531,10 +536,13 @@ def analyse(argv, argv_as_run):
         index=False,
         float_format="%.6g",
     )
+
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     family = f"{p['adjust'].upper()} across {n_fitted} features"
     captions = draw_figures(outdir / "figures", data, table, p, family)
 
+    # Report text --------------------------------------------------------------
     sig = table.loc[table["significant"], "feature"].tolist()
     singular = table.loc[table["singular"].eq(True), "feature"].tolist()
     not_converged = table.loc[table["converged"].eq(False), "feature"].tolist()
@@ -572,6 +580,8 @@ def analyse(argv, argv_as_run):
         f"{', '.join(sig[:10]) or 'none'}"
         + (f" and {len(sig) - 10} more." if len(sig) > 10 else "."),
     ]
+
+    # Write report, result and provenance --------------------------------------
     title = f"Longitudinal mixed models: {p['term']}"
     keys = [*REQUIRED, *OPTIONAL]
     skillkit.write_report(outdir, title, p, keys, summary, captions)
