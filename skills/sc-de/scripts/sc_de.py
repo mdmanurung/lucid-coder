@@ -446,11 +446,14 @@ def draw_figures(figures, table, data, p, term, effect):
 
 
 def analyse(argv, argv_as_run):
+    # Check the arguments ------------------------------------------------------
     p = parse_args(argv)
     columns, fixed, term = check_values(p)
     skillkit.seed_everything(p["seed"])
     mode = p["mode"]
     formula = p["formula"]
+
+    # Read the data and fit the model ------------------------------------------
     with tempfile.TemporaryDirectory() as tmp:
         if mode == "mast":
             cells = read_cells(p, columns, term)
@@ -476,6 +479,7 @@ def analyse(argv, argv_as_run):
             res, r_env, ref_levels = run_r("lm.R", [Path(tmp) / "long.tsv"], args, tmp)
             n_units = {"n_samples": data["sample"].nunique()}
 
+    # Adjust, call significance and sort ---------------------------------------
     # Steps 7-8: BH across tested features, call significance, sort.
     effect = DE_COLUMNS[mode][1]
     table = res[DE_COLUMNS[mode]].copy()
@@ -496,6 +500,7 @@ def analyse(argv, argv_as_run):
         table.insert(1, "gene_id", table["feature"].map(gene_ids))
     table = table.sort_values(["padj", "feature"], na_position="last")
 
+    # Write the DE table -------------------------------------------------------
     outdir = skillkit.make_outdir(p["outdir"])
     # Mast features are genes: gene_symbol, gene_id (the names mashr-sharing reads).
     shown = (
@@ -504,6 +509,8 @@ def analyse(argv, argv_as_run):
     shown.to_csv(
         outdir / "tables" / "de_results.tsv", sep="\t", index=False, float_format="%.6g"
     )
+
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     if mode == "mast":
 
@@ -518,6 +525,7 @@ def analyse(argv, argv_as_run):
 
     captions = draw_figures(outdir / "figures", table, rows_for, p, term, effect)
 
+    # Report text --------------------------------------------------------------
     n_tested = int(tested.sum())
     n_sig = int(table["significant"].sum())
     sig = table.loc[table["significant"], "feature"].tolist()
@@ -556,6 +564,8 @@ def analyse(argv, argv_as_run):
             f"{n_unlabelled} cells have no {p['cell_type_col']} label: they are in "
             f"no cell type, so not in {p['cell_type']}."
         )
+
+    # Write report, result and provenance --------------------------------------
     keys = [*REQUIRED, *(MAST_ARGS + ["layer"] if mode == "mast" else LM_ARGS)]
     title = f"Differential expression ({mode}): {term[0]} {contrast}"
     skillkit.write_report(outdir, title, p, keys, summary, captions)
