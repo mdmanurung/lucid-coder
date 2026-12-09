@@ -560,6 +560,8 @@ def analyse(argv, argv_as_run):
         ["view", "feature", "factor", "weight"]
     ]
     assoc, unit = associate(factors, meta, p)
+    cols = sorted(p["assoc_cols"].split(","))
+    no_value = {c: int(meta[c].isna().sum()) for c in cols}
 
     tab = outdir / "tables"
     fmt = {"sep": "\t", "index": False, "float_format": "%.6g"}
@@ -600,6 +602,12 @@ def analyse(argv, argv_as_run):
             if any(n_nan.values())
             else ""
         )
+        + (
+            "; samples with no value, left out of that column's tests: "
+            + ", ".join(f"{c} {n}" for c, n in no_value.items() if n)
+            if any(no_value.values())
+            else ""
+        )
         + ".",
         f"{len(active)} factors explain >= {thr}% of a view: "
         + ("; ".join(f"{f} ({', '.join(v)})" for f, v in explains.items()) or "none")
@@ -632,6 +640,7 @@ def analyse(argv, argv_as_run):
         "dropped_per_group": dropped,
         "samples_per_view": {v: len(t) for v, t in tables.items()},
         "n_missing_per_view": n_nan,
+        "n_missing_assoc": no_value,
         "n_shared_ids": n_shared,
         "assoc_unit": unit,
         "assoc_n_tests": int(assoc["pvalue"].notna().sum()),

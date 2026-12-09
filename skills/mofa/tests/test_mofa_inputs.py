@@ -90,3 +90,17 @@ def test_factors_table_matches_saved_model(demo_out):  # noqa: F811
     assert factors.shape == z.shape == (60, 6)
     assert list(factors.index) == samples
     assert np.allclose(factors.to_numpy(), z, rtol=1e-5, atol=1e-6)
+
+
+def test_missing_assoc_value_is_reported(tmp_path):
+    meta = write_meta(tmp_path, lambda m: m.assign(age=m["age"].mask(m.index < 2)))
+    completed = run_with(tmp_path, metadata=meta)
+    assert completed.returncode == 0, completed.stderr
+    out = tmp_path / "out"
+    result = json.loads((out / "result.json").read_text())
+    # Expected: the 2 blanked rows, which the association table also leaves out.
+    assert result["n_missing_assoc"] == {"age": 2, "group": 0}
+    table = pd.read_csv(out / "tables" / "factor_vs_metadata.tsv", sep="\t")
+    assert set(table.loc[table["covariate"] == "age", "n"]) == {58}
+    line = "samples with no value, left out of that column's tests: age 2."
+    assert line in (out / "report.md").read_text()

@@ -229,7 +229,7 @@ each.
 ```
 outdir/
 ├── report.md                  # params, summary, figures with captions
-├── result.json                # context, n_samples, views, n_factors, n_active, active_factors, r2_total, device, threads, dropped_per_group, samples_per_view, n_missing_per_view, n_shared_ids, assoc_unit, assoc_n_tests, params, seed, reference, chat_summary_lines, preferred_artifacts
+├── result.json                # context, n_samples, views, n_factors, n_active, active_factors, r2_total, device, threads, dropped_per_group, samples_per_view, n_missing_per_view, n_missing_assoc, n_shared_ids, assoc_unit, assoc_n_tests, params, seed, reference, chat_summary_lines, preferred_artifacts
 ├── tables/
 │   ├── variance_explained.tsv
 │   ├── factors.tsv
