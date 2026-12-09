@@ -395,6 +395,7 @@ def draw_figures(figures, cells, dots, by_cluster, pal, seed, value_label):
 
 def analyse(argv, argv_full):
     """Steps 1-7 of SKILL.md: validate, transfer, check markers, write outputs."""
+    # Read the query and check the arguments -----------------------------------
     p = parse_args(argv)
     check_args(p)
     query, x_stored = read_counts(
@@ -407,6 +408,7 @@ def analyse(argv, argv_full):
         kit.fail(ERRORS, "few_cells_voting", n_min=CELLTYPIST_VOTING_MIN, n=query.n_obs)
     kit.seed_everything(p["seed"])
 
+    # Load the model or reference and transfer labels --------------------------
     from threadpoolctl import threadpool_limits
 
     with threadpool_limits(1):
@@ -437,6 +439,7 @@ def analyse(argv, argv_full):
         else:
             label, confidence = run_ingest(query, reference, shared, p)
 
+    # Write the annotated object -----------------------------------------------
     query.obs["transferred_label"] = pd.Categorical(label)
     query.obs["transferred_confidence"] = confidence
     # Annotation read counts from --counts-layer; X goes out as it came in.
@@ -444,6 +447,7 @@ def analyse(argv, argv_full):
     out.X = x_stored
     out.write_h5ad(outdir / "data" / "annotated.h5ad")
 
+    # Build and write the label tables -----------------------------------------
     tables, figures = outdir / "tables", outdir / "figures"
     found = sorted(set(label))
     clusters = query.obs[p["over_clustering"]]
@@ -479,6 +483,7 @@ def analyse(argv, argv_full):
     by_cluster = by_cluster.sort_values(["cluster", "label"], ignore_index=True)
     by_cluster.to_csv(tables / "label_by_cluster.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     pal = categorical_palette(found)
     plt.switch_backend("Agg")
     heat = by_cluster.rename(columns={"frac_of_cluster": "fraction of cluster"})
@@ -494,6 +499,7 @@ def analyse(argv, argv_full):
     )
     draw_figures(figures, cells, dots, heat, pal, p["seed"], value_label)
 
+    # Report text --------------------------------------------------------------
     counts = cells["label"].value_counts().reindex(found)
     method = (
         f"majority voting {p['majority_voting']}"
@@ -522,6 +528,8 @@ def analyse(argv, argv_full):
         "Order fixed by label: rows sorted by label name, columns in cluster "
         "order; not clustered.",
     }
+
+    # Write report, result and provenance --------------------------------------
     kit.write_report(
         outdir, f"Cell-type annotation: {p['engine']}", p, KEYS, summary, captions
     )
