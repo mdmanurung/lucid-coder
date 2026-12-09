@@ -484,13 +484,21 @@ def draw_figures(figures, adata, scores, means, control, draws, p):
 
 
 def analyse(argv, full_argv):
+    # Read the data and gene sets ----------------------------------------------
     p = parse_args(argv)
     seed_everything(p["seed"])
     adata, sets, found, listed_genes = load(p)
+
+    # Score the gene sets ------------------------------------------------------
     scores = score(adata, sets, p)
+
+    # Average the scores per sample --------------------------------------------
     means = sample_means(adata, scores, p)
+
+    # Run the random control ---------------------------------------------------
     control, draws = random_control(adata, sets, means, p)
 
+    # Write the tables ---------------------------------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures, data = outdir / "tables", outdir / "figures", outdir / "data"
     data.mkdir()
@@ -514,9 +522,11 @@ def analyse(argv, full_argv):
     control_all.to_csv(tables / "random_control.tsv", sep="\t", index=False)
     status_counts = control_all["status"].value_counts().sort_index().to_dict()
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     draw_figures(figures, adata, scores, means, control, draws, p)
 
+    # Report text --------------------------------------------------------------
     engine = (
         f"scanpy score_genes, ctrl_size {p['ctrl_size']}, n_bins {p['n_bins']}"
         if p["method"] == "score_genes"
@@ -569,6 +579,8 @@ def analyse(argv, full_argv):
         + ".",
         "Group tests on sample means: hand tables/sample_scores.tsv to group-tests.",
     ]
+
+    # Write report, result and provenance --------------------------------------
     keys = [k for k in KEYS if p[k] is not None]
     write_report(outdir, "Gene-signature scores", p, keys, summary, captions)
     write_result(
