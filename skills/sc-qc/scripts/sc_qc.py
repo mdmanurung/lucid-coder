@@ -479,13 +479,18 @@ def draw_figures(figures, per_cell, limits, thresholds):
 
 
 def analyse(argv, argv_full):
+    # Read the counts and check the arguments ----------------------------------
     p = parse_args(argv)
     check_values(p)
     seed_everything(p["seed"])
     adata, counts = load(p)
+
+    # Compute QC metrics and call doublets -------------------------------------
     with threadpool_limits(1):
         cells = qc_metrics(adata, counts, p)
         calls, thresholds = scrublet(cells, p)
+
+    # Set limits and flag cells ------------------------------------------------
     obs = cells.obs.join(calls, validate="1:1")
     limits = limits_per_sample(obs, p)
     zero_mad = zero_mad_rows(obs, limits, p)
@@ -496,6 +501,8 @@ def analyse(argv, argv_full):
     )
     if not obs["kept"].any():
         fail(ERRORS, "no_cells_left")
+
+    # Write the tables ---------------------------------------------------------
     # Created only after every input check, so a refused run leaves no outdir.
     outdir = make_outdir(p["outdir"])
     (outdir / "data").mkdir()
@@ -536,14 +543,17 @@ def analyse(argv, argv_full):
     )
     per_sample.to_csv(outdir / "tables" / "cells_per_sample.tsv", sep="\t")
 
+    # Write the filtered data --------------------------------------------------
     filtered = adata[obs.index[obs["kept"]]].copy()
     qc_cols = [c for c in columns if c != "sample"]
     filtered.obs[qc_cols] = obs.loc[filtered.obs_names, qc_cols]
     filtered.write_h5ad(outdir / "data" / "qc_filtered.h5ad")
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     draw_figures(outdir / "figures", per_cell, limits, thresholds)
 
+    # Report text --------------------------------------------------------------
     n_before, n_after = len(per_cell), int(per_cell["kept"].sum())
     n_failed = int((per_cell["qc_status"] != "pass").sum())
     n_doublets = int(per_cell["predicted_doublet"].sum())
@@ -582,6 +592,8 @@ def analyse(argv, argv_full):
         "cells_per_sample": "Stacked bars of cells per sample by fate: kept, failed "
         "QC, or passed QC but called a doublet; bar height is the count before QC.",
     }
+
+    # Write report, result and provenance --------------------------------------
     write_report(outdir, "scRNA QC and doublet removal", p, KEYS, summary, captions)
     write_result(
         outdir,
