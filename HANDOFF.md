@@ -58,6 +58,7 @@ Answer R1, R2, R6 and R25 in Open items. Then push the branch so CI runs it; no 
 - N10: sc-de mast runs with one donor and says so; refuse instead?
 - N11: sc-normalize sparse path moved unchecked log1p diagnostics by up to 3.5e-5; accept?
 - N12: lucid-coder x mycelium-extra: read repo conventions through `mycelium-extra:context` (`migrate`) or keep copying them (`keep`)?
-- Not done: a visible line when a killed SessionStart hook loads nothing (issue 37); nested headless sessions (issue 36).
+- N13: issue 36's acceptance step, three nested headless sessions, is not run: they cost money. Run them?
+- N14: issue 37 also asks for a visible line when the core text did not load. A killed hook cannot print; a second hook could report it. Build that?
 - Task 07 MOCHA licence note, `eval/TASK-CATALOG.md:55`, before the tag.
 - #3 second reader, #4 fold learned rules: paper work, after 1.0.0.
