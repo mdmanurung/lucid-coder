@@ -25,9 +25,9 @@ from plots import (
     FEW_POINTS,
     ROTATE_X,
     plot_box,
-    plot_dotplot,
     plot_embedding,
     plot_heatmap,
+    scanpy_dotplot,
 )
 from theme import save_panel
 
@@ -121,7 +121,6 @@ PACKAGES = ["anndata", "numpy", "pandas", "scipy", "matplotlib", "plotnine", "sc
 PACKAGES += ["celltypist", "scikit-learn", "pynndescent"]
 # Fixed plot spec, not analysis thresholds.
 # Hex strings: plotnine legends reject RGBA tuples.
-DOT_MAX_SIZE = 4  # mm, dot diameter at frac = 1
 JITTER_WIDTH = 0.3  # box widths each side
 HEATMAP_LIMIT = 1  # fractions run 0 to 1
 # celltypist 1.7.1 annotate() skips majority voting at this many cells or fewer.
@@ -350,20 +349,24 @@ def dotplot_frame(query, markers, labels):
     return frame
 
 
+def marker_dotplot(dots):
+    return scanpy_dotplot(
+        dots,
+        "label",
+        "scaled mean expression",
+        "fraction expressing",
+        "Mean expression\n(scaled 0-1 per gene)",
+    )
+
+
 def draw_figures(figures, cells, dots, by_cluster, pal, seed, value_label):
     plot = plot_embedding(cells, "umap_1", "umap_2", "label", pal, axis_name="UMAP")
     save_panel(plot, cells, figures, "umap_label", 120, 89)
 
-    plot = plot_dotplot(
-        dots,
-        "gene",
-        "label",
-        "scaled mean expression",
-        "fraction expressing",
-        max_size=DOT_MAX_SIZE,
-        mean_label="Mean expression (scaled 0-1 per gene)",
-    )
-    save_panel(plot, dots, figures, "marker_dotplot", 140, 89)
+    dp = marker_dotplot(dots)
+    width, height = dp.fig.get_size_inches() * 25.4
+    save_panel(dp.fig, dots, figures, "marker_dotplot", width, height)
+    plt.close(dp.fig)
 
     plot = plot_box(
         cells,
@@ -509,7 +512,8 @@ def analyse(argv, argv_full):
         "PCs, neighbours, min_dist and seed are in that run's report.",
         "marker_dotplot": f"Dot plot of {dots['gene'].nunique()} marker genes from "
         "--markers by transferred label; colour is mean log-normalised expression "
-        "scaled 0-1 per gene, dot size the fraction of cells expressing.",
+        "scaled 0-1 per gene and dot size grows with the fraction of cells "
+        "expressing (scanpy DotPlot).",
         "confidence_box": f"Per-cell confidence ({rule}) by transferred label, one "
         f"point per cell, over a box where a label has {FEW_POINTS} or more cells "
         "and a median line otherwise.",

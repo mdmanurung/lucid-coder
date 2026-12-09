@@ -178,8 +178,9 @@ with `tie_correct=False` (scanpy default); `sc.settings.n_jobs = 1`.
 5. **Pick top markers**: the first `--n-top` passing genes per group by score.
    A group with fewer passing genes gets fewer, never padded. Zero passing genes
    in every group stops the run (`no_markers`).
-6. **Draw** the dot plot and heatmap of the top markers; a gene topping two
-   groups is drawn once, in its first group's block.
+6. **Draw** the dot plot (scanpy `DotPlot` fed the script's group means and
+   fractions) and heatmap of the top markers; a gene topping two groups is
+   drawn once, in its first group's block.
 7. **Write** report, result and reproducibility bundle.
 
 ## Output structure

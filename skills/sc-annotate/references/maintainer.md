@@ -104,14 +104,22 @@ Golden values, as cells of 400 matching `true_label`:
 ## Fixed plot spec
 
 Figures come from the vendored `scripts/plots.py` (`plot_embedding`,
-`plot_dotplot`, `plot_box`, `plot_heatmap`), saved by `save_panel` as PDF, PNG
+`plot_box`, `plot_heatmap`) and, for the dot plot, scanpy's `sc.pl.DotPlot`;
+all are saved by `save_panel` as PDF, PNG
 and source CSV. No titles; captions sit in `report.md`. Labels take `categorical_palette` (colour-blind safe, up to 23)
 colours in sorted order.
 
 - `umap_label`: the query's `X_umap`, coloured by transferred label.
-- `marker_dotplot`: marker genes in `--markers` order by label; colour is mean
-  log-normalised expression scaled 0-1 per gene, size the fraction expressing
-  (`DOT_MAX_SIZE` 4 mm at 100%).
+- `marker_dotplot` (scanpy `DotPlot`, `marker_dotplot` in the script): marker
+  genes in `--markers` order by sorted label. The script's scaled means and
+  fractions go in as `dot_color_df` and `dot_size_df`, so scanpy computes
+  nothing and `standard_scale` is not used. Colour is mean log-normalised
+  expression scaled 0-1 per gene, on scanpy's default `Reds`; size is the
+  fraction expressing on scanpy's default size scale (largest dot at the
+  largest fraction rounded up to 10%, capped at 100%). The panel widens
+  `DOT_MM_PER_GENE` (6 mm) per gene up to 183 mm and 8 mm per label; margins
+  are pulled in to the text, and the largest dot shrinks to 0.9 of a cell when
+  cells are narrower than scanpy's default dot.
 - `confidence_box`: per-cell confidence by label, points jittered
   (`JITTER_WIDTH` 0.3, seeded by `--seed`); y title "CellTypist probability
   (0-1)" or "neighbour agreement (fraction)". A label with under 10 cells gets

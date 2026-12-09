@@ -62,17 +62,25 @@ PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \
 
 ## Fixed plot spec
 
-Both figures come from the vendored `scripts/plots.py` and are saved by
+The dot plot is scanpy's `sc.pl.DotPlot` (`marker_dotplot` in the script); the
+heatmap comes from the vendored `scripts/plots.py`. Both are saved by
 `save_panel` as PDF, PNG and source CSV. No titles; captions sit in `report.md`.
 Genes run along x in top-marker order, grouped by group; groups run top-down in
 `--groupby` order (`dendrogram=False`, `categories_order` in the corpus).
 
-- `marker_dotplot` (`plot_dotplot`): colour is the group mean of the
-  log-normalised values, unscaled (A-pl-02, B-pl-03; D-pl-19's `standard_scale`
-  is not used); dot area is the fraction of the group's cells with a value > 0.
-  The diameter at 100% is 4 mm (`DOT_MAX_SIZE`). It stays a constant, not a
-  grill question, because the panel widens 4 mm per gene: a 4 mm dot at 100%
-  fills its column without touching the next one. It changes no result.
+- `marker_dotplot` (scanpy `DotPlot`): the script's own group x gene means
+  and fractions go in as `dot_color_df` and `dot_size_df`, so scanpy computes
+  nothing; the AnnData passed holds only the group and gene order. Colour is
+  the group mean of the log-normalised values, unscaled (A-pl-02, B-pl-03;
+  D-pl-19's `standard_scale` is not used), on scanpy's default `Reds`; dot size
+  is the fraction of the group's cells with a value > 0, scanpy's default size
+  scale (largest dot at the largest fraction, rounded up to 10% and capped at
+  100%, because a float sum can give 1.0000000000000004 and scanpy would label it
+  110%). The panel
+  widens `DOT_MM_PER_GENE` (6 mm) per gene up to 183 mm and 8 mm per group;
+  margins are pulled in to the text after drawing, and when a column or row is
+  narrower than scanpy's default dot, the largest dot shrinks to 0.9 of the
+  cell. These are fixed plot spec, not grill questions; they change no result.
 - `marker_heatmap` (`plot_heatmap`): group means z-scored per gene across groups,
   diverging palette centred at 0, saturating at ±`--limit`. The order is fixed
   by label, not clustered: rows in `--groupby` order, columns in top-marker

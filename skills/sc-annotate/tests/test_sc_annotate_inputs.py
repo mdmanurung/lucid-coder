@@ -12,6 +12,10 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+import scanpy as sc
+from matplotlib import pyplot as plt
+from matplotlib.colors import Normalize
+from matplotlib.text import Text
 from scipy import sparse
 from test_sc_annotate import (
     INGEST,
@@ -28,7 +32,11 @@ from test_sc_annotate import (
 )
 
 sys.path.insert(0, str(SCRIPT.parent))
-from sc_annotate import REQUIRED  # noqa: E402
+from sc_annotate import REQUIRED, marker_dotplot  # noqa: E402
+
+from theme import clipped_text  # noqa: E402
+
+MEAN, FRAC = "scaled mean expression", "fraction expressing"
 
 ENGINES = {"celltypist": {}, "ingest": INGEST}
 
@@ -196,3 +204,72 @@ def test_demo_figures_fit_their_canvas(tmp_path):
     completed = run("--demo", "--outdir", str(tmp_path / "out"))
     assert completed.returncode == 0, completed.stderr
     assert "WARNING: figure" not in completed.stderr
+
+
+def check_dotplot(dp, long):
+    """scanpy drew the frame's means as dot colours and fractions as dot sizes,
+    labels down and genes across in the frame's order, with no text off the canvas,
+    text at 5-7 pt and the figure 89-183 mm wide."""
+    labels = list(long["label"].cat.categories)
+    genes = list(long["gene"].cat.categories)
+    wide = {
+        v: long.pivot(index="label", columns="gene", values=v).loc[labels, genes]
+        for v in (MEAN, FRAC)
+    }
+    assert isinstance(dp, sc.pl.DotPlot)
+    assert list(dp.dot_color_df.index) == labels
+    assert list(dp.dot_color_df.columns) == genes
+    assert np.array_equal(dp.dot_color_df.to_numpy(), wide[MEAN].to_numpy())
+    assert np.array_equal(dp.dot_size_df.to_numpy(), wide[FRAC].to_numpy())
+    ax = dp.ax_dict["mainplot_ax"]
+    assert [t.get_text() for t in ax.get_yticklabels()] == labels
+    assert [t.get_text() for t in ax.get_xticklabels()] == genes
+    # scanpy flattens labels x genes row by row into one scatter.
+    dots = ax.collections[0]
+    mean = wide[MEAN].to_numpy().ravel()
+    colours = plt.get_cmap(dp.cmap)(Normalize(mean.min(), mean.max())(mean))
+    assert np.allclose(dots.get_facecolors(), colours)
+    frac = np.clip(wide[FRAC].to_numpy().ravel(), dp.dot_min, dp.dot_max)
+    scaled = ((frac - dp.dot_min) / (dp.dot_max - dp.dot_min)) ** dp.size_exponent
+    sizes = scaled * (dp.largest_dot - dp.smallest_dot) + dp.smallest_dot
+    assert np.allclose(dots.get_sizes(), sizes)
+    legend = dp.ax_dict["size_legend_ax"].get_xticklabels()
+    assert max(int(t.get_text()) for t in legend) <= 100
+    assert clipped_text(dp.fig) == []
+    shown = [t for t in dp.fig.findobj(Text) if t.get_visible() and t.get_text()]
+    assert all(5 <= t.get_fontsize() <= 7 for t in shown)
+    assert 89 <= dp.fig.get_size_inches()[0] * 25.4 <= 183
+
+
+def test_demo_dotplot_is_scanpy_with_the_csv_values(demo_out):  # noqa: F811
+    long = pd.read_csv(demo_out / "figures" / "marker_dotplot.csv")
+    for col in ["label", "gene"]:
+        long[col] = pd.Categorical(long[col], categories=long[col].unique())
+    dp = marker_dotplot(long)
+    check_dotplot(dp, long)
+    plt.close(dp.fig)
+
+
+def test_dense_dotplot_fits_and_dots_do_not_touch():
+    """30 labels x 40 genes: text on the canvas, each dot within its cell."""
+    rng = np.random.default_rng(0)
+    labels = [f"cell type {i}" for i in range(30)]
+    genes = [f"GENE{i:02d}" for i in range(40)]
+    long = pd.DataFrame(
+        {
+            "gene": pd.Categorical(np.tile(genes, 30), categories=genes),
+            "label": pd.Categorical(np.repeat(labels, 40), categories=labels),
+            MEAN: rng.uniform(0, 1, 1200),
+            FRAC: rng.uniform(0, 1, 1200),
+        }
+    )
+    dp = marker_dotplot(long)
+    check_dotplot(dp, long)
+    ax = dp.ax_dict["mainplot_ax"]
+    box = ax.get_window_extent().transformed(dp.fig.dpi_scale_trans.inverted())
+    pitch_pt = 72 * min(
+        box.width / np.ptp(ax.get_xlim()), box.height / np.ptp(ax.get_ylim())
+    )
+    # Marker size is an area in pt^2: its diameter is the square root.
+    assert np.sqrt(ax.collections[0].get_sizes().max()) < pitch_pt
+    plt.close(dp.fig)

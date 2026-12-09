@@ -33,6 +33,7 @@ New refusals, each with a fixed `ERROR:` and exit 2:
 - signature-scoring and trajectory: a non-finite `X_umap`.
 
 Other skill changes:
+- sc-markers and sc-annotate draw `marker_dotplot` with scanpy (`sc.pl.DotPlot`, its default colour map). The plotted values and the figure CSV are unchanged; the panel is wider for many genes.
 - mashr-sharing reads pseudobulk-de tables directly: rows whose `status` is not `tested` are dropped and counted per cell type.
 - longitudinal and sc-de lm read `NA` text as missing, as R does, and a `nan` or `<NA>` label as missing too; the row is dropped and counted.
 - group-tests reads a `nan` or `<NA>` label as missing; the row is dropped and counted. The text `NA` stays an ordinary label, and `NA` or `NaN` in `value` or the covariate still stops the run, as before.

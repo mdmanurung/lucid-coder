@@ -17,7 +17,7 @@ import pandas as pd
 import scanpy as sc
 from scipy import sparse
 
-from plots import plot_dotplot, plot_heatmap
+from plots import plot_heatmap, scanpy_dotplot
 from skillkit import (
     check_finite,
     check_gene_ids,
@@ -93,9 +93,8 @@ MARKER_COLUMNS = {
     "pct_nz_group": "pct_in",
     "pct_nz_reference": "pct_out",
 }
-# Fixed plot spec, not a grill question: the dot plot widens 4 mm per gene, so a
-# 4 mm dot at 100% expressing fills its column without touching the next one.
-DOT_MAX_SIZE = 4
+# Fixed plot spec, not a grill question: the dot plot widens 6 mm per gene up to
+# 183 mm and 8 mm per group, so scanpy's default dots fit at about 15 genes.
 MARKER_COLUMNS_STATS = list(MARKER_COLUMNS.values())[2:]
 # Largest value a log1p-normalised matrix can hold; above it the data are not log1p.
 LOGNORM_MAX = 20
@@ -240,22 +239,21 @@ def group_profiles(adata, p, genes):
     return long
 
 
-def draw_figures(figures, profiles, p):
-    plot = plot_dotplot(
-        profiles,
-        "gene",
-        "group",
-        MEAN_LABEL,
-        FRAC_LABEL,
-        max_size=DOT_MAX_SIZE,
-        mean_label="Mean expression (log-normalised)",
+def marker_dotplot(long):
+    return scanpy_dotplot(
+        long, "group", MEAN_LABEL, FRAC_LABEL, "Mean expression\n(log-normalised)"
     )
+
+
+def draw_figures(figures, profiles, p):
+    dp = marker_dotplot(profiles)
+    width, height = dp.fig.get_size_inches() * 25.4
+    save_panel(dp.fig, profiles, figures, "marker_dotplot", width, height)
+    plt.close(dp.fig)
+
     # mm: 89 single column up to 183 double; rows and columns grow with the data.
     width = min(183, max(89, 60 + 4 * profiles["gene"].nunique()))
-    # 85 mm floor: the colourbar and size legend stack on the right.
     height = max(85, 25 + 8 * profiles["group"].nunique())
-    save_panel(plot, profiles, figures, "marker_dotplot", width, height)
-
     plot = plot_heatmap(
         profiles,
         "group",
@@ -301,7 +299,8 @@ def analyse(argv, full_argv):
     captions = {
         "marker_dotplot": f"Dot plot of the {len(genes)} top markers (up to "
         f"{p['n_top']} per {col} group, {rule}) across {n_groups} groups; colour is "
-        "mean log-normalised expression, dot area the fraction of cells expressing; "
+        "mean log-normalised expression and dot size grows with the fraction of cells "
+        "expressing (scanpy DotPlot); "
         f"padj and passes are descriptive cell-level ranks (unit: {UNIT}).",
         "marker_heatmap": f"Heatmap of group-mean log-normalised expression for the "
         f"{len(genes)} top markers, z-scored per gene across {n_groups} {col} groups; "

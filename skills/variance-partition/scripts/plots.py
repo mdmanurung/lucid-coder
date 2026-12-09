@@ -426,6 +426,77 @@ def plot_heatmap(
     )
 
 
+def scanpy_dotplot(long, group_col, mean_col, frac_col, colorbar_title):
+    """scanpy DotPlot of the group x gene means and fractions in `long`, as drawn.
+
+    `long` has one row per group and gene, both categorical in plot order.
+
+    The frames go in as dot_color_df and dot_size_df, so scanpy plots these
+    numbers, not its own; the AnnData holds only the group and gene order.
+    """
+    import anndata as ad
+    import matplotlib.pyplot as plt
+    import scanpy as sc
+
+    groups = long[group_col].cat.categories.astype(str)
+    genes = long["gene"].cat.categories.astype(str)
+    wide = long.assign(
+        **{group_col: long[group_col].astype(str), "gene": long["gene"].astype(str)}
+    )
+    color, size = (
+        wide.pivot(index=group_col, columns="gene", values=v).loc[groups, genes]
+        for v in (mean_col, frac_col)
+    )
+    order = ad.AnnData(
+        np.zeros(color.shape),
+        obs=pd.DataFrame({group_col: pd.Categorical(groups, groups)}, index=groups),
+        var=pd.DataFrame(index=genes),
+    )
+    # mm: 89 single column up to 183 double; rows and columns grow with the data.
+    width = min(183, max(89, 60 + 6 * len(genes)))
+    height = max(85, 25 + 8 * len(groups))
+    dp = sc.pl.DotPlot(
+        order,
+        list(genes),
+        group_col,
+        categories_order=list(groups),
+        dot_color_df=color,
+        dot_size_df=size,
+        figsize=(width / 25.4, height / 25.4),
+    )
+    dp.legend(
+        colorbar_title=colorbar_title,
+        size_title="Fraction of cells\nexpressing (%)",
+    )
+    # scanpy's own dot_max rule (largest fraction rounded up to 10%), capped at
+    # 100%: a float sum can give 1.0000000000000004, which scanpy rounds to 110%.
+    dp.style(dot_max=min(1.0, np.ceil(size.to_numpy().max() * 10) / 10))
+    # Draw, pull the margins in to the text, then shrink the largest dot to the
+    # cell when the columns or rows are narrower than scanpy's default dot.
+    for _ in range(2):
+        dp.make_figure()
+        fig, ax = dp.fig, dp.ax_dict["mainplot_ax"]
+        for _ in range(3):
+            box = fig.get_tightbbox(fig.canvas.get_renderer())
+            (w, h), s, pad = fig.get_size_inches(), fig.subplotpars, 0.03
+            fig.subplots_adjust(
+                left=s.left - (box.x0 - pad) / w,
+                right=s.right + (w - box.x1 - pad) / w,
+                bottom=s.bottom - (box.y0 - pad) / h,
+                top=s.top + (h - box.y1 - pad) / h,
+            )
+        cell = ax.get_window_extent().transformed(fig.dpi_scale_trans.inverted())
+        pitch_pt = 72 * min(
+            cell.width / np.ptp(ax.get_xlim()), cell.height / np.ptp(ax.get_ylim())
+        )
+        # scatter sizes are areas in pt^2; 0.9 leaves a gap between dots.
+        if (0.9 * pitch_pt) ** 2 >= dp.largest_dot:
+            return dp
+        plt.close(fig)
+        dp.style(largest_dot=(0.9 * pitch_pt) ** 2)
+    return dp
+
+
 def plot_dotplot(data, feature, group, mean, frac, *, max_size, mean_label, title=None):
     """fig.dotplot: size = fraction expressing (0-1), viridis colour = mean.
 

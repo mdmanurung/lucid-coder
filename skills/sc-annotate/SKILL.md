@@ -193,7 +193,8 @@ figures only.
 5. **Check markers**: every `--markers` label must be a model or reference
    label, and every gene must be in the query.
 6. **Tabulate** labels per `--over-clustering` cluster.
-7. **Draw** the four figures and write the report.
+7. **Draw** the four figures (the marker dot plot is scanpy `DotPlot`, fed the
+   script's scaled means and fractions) and write the report.
 
 ## Output structure
 
