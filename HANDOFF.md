@@ -1,6 +1,6 @@
 # Handoff — lucid-coder 1.0: rc branch ready for your decisions
 
-**Written:** 2026-12-09 · **Branch:** `rc/ready-20261208` (worktree `../wt-rc`), off `origin/main` at `fa137ff` · **Status:** not pushed, not merged; version not bumped, no tag.
+**Written:** 2026-12-09 (updated after the package-loop) · **Branch:** `rc/ready-20261208` (worktree `../wt-rc`), off `origin/main` at `fa137ff` · **Status:** not pushed, not merged; version not bumped, no tag.
 
 ## Check first
 Run `git log --oneline -8 origin/main`, `git log --oneline fa137ff..rc/ready-20261208` and `git status --short`. If any shows work this file does not mention, say so before anything else.
@@ -17,7 +17,7 @@ Answer R1, R2, R6 and R25 in Open items. Then push the branch so CI runs it; no 
 - Fuzz scripts and test logs: `../lucid-review-data/scratch/rc-20261208/`.
 - Uncommitted elsewhere, untouched: the testkit refactor in `../wt-lc-testkit`; four unmerged commits on `improve/six-items`.
 - mycelium-extra `vnext/integration` is tested but not merged into its `main`.
-- A `package-loop` plan is approved: make each skill's `analyse()` read as steps, divider comments, pilot `gene-programs`.
+- The `package-loop` is done: all 21 skills have divider comments in `analyse()` (comments only, same syntax tree, demo outputs identical, you accepted each as better). The `exp/*` branches and the event log copy (`../lucid-review-data/scratch/rc-20261208/loop-tree-backup/`) stay for the record.
 - Working notes stay untracked: `REVIEW-1.0.md`, `review-1.0/`, `BETTERCODE-PLAN.md`, `TRIAGE-1.0.md`, `data/`, `plans/`.
 - Rerun needs R: put the main checkout's `.pixi/envs/dev/bin` on `PATH`.
 - Plugin cache is stale on this machine: reinstall after merge.

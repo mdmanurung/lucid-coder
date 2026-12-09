@@ -45,6 +45,7 @@ Other skill changes:
 - sc-normalize keeps sparse input sparse, so large `log1p` runs need less memory.
 - sc-embed gives each batch and cluster level its own colour, up to 23 levels. Past 23 the colours repeat: the run prints a `WARNING: palette:` line, finishes, and says so in `report.md`.
 - velocity notes absorbing fate groups in the fate caption.
+- `analyse()` in all 21 pipeline skills reads as named steps, with a divider comment per step. Comments only: the code parses to the same syntax tree, and the demo tables, `report.md` and `result.json` are identical.
 
 Plugin:
 - `/lucid-coder:review` gains `scientific`, `craft`, `architecture` and `documentation` modes. The default review is unchanged, and a review still edits nothing.
