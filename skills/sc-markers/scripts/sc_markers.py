@@ -267,12 +267,17 @@ def draw_figures(figures, profiles, p):
 
 
 def analyse(argv, full_argv):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     seed_everything(p["seed"])
     # Neither test draws random numbers; one job keeps the run single-threaded.
     sc.settings.n_jobs = 1
     adata, gene_ids = load(p)
+
+    # Rank the markers ---------------------------------------------------------
     markers = rank_markers(adata, p, gene_ids)
+
+    # Pick the top markers -----------------------------------------------------
     rule = f"padj < {p['padj_max']}, logfc > {p['lfc_min']}, pct_in >= {p['min_pct']}"
     top = markers[markers["passes"]].groupby("group", observed=False).head(p["n_top"])
     if top.empty:
@@ -282,17 +287,20 @@ def analyse(argv, full_argv):
         ["group", "rank", "gene_symbol", "gene_id", *MARKER_COLUMNS_STATS, "unit"]
     ]
 
+    # Write the tables ---------------------------------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures = outdir / "tables", outdir / "figures"
     markers.to_csv(tables / "markers.tsv", sep="\t", index=False)
     top.to_csv(tables / "top_markers.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     # A gene topping two groups is plotted once, in its first group's block.
     genes = list(dict.fromkeys(top["gene_symbol"]))
     profiles = group_profiles(adata, p, genes)
     draw_figures(figures, profiles, p)
 
+    # Report text --------------------------------------------------------------
     col, n_groups = p["groupby"], adata.obs[p["groupby"]].nunique()
     n_unlabelled = int(adata.obs[col].isna().sum())
     n_pass = markers[markers["passes"]].groupby("group", observed=False).size()
@@ -321,6 +329,8 @@ def analyse(argv, full_argv):
             f"{n_unlabelled} cells have no {col} label: they are in no group and "
             "sit in every group's rest set."
         )
+
+    # Write report, result and provenance --------------------------------------
     write_report(outdir, f"Marker genes by {col}", p, KEYS, summary, captions)
     write_result(
         outdir,
