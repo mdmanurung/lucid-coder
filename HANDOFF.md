@@ -1,36 +1,26 @@
-# Handoff — lucid-coder 1.0: blockers merged, rc decisions next
+# Handoff — lucid-coder 1.0: rc branch ready for your decisions
 
-**Written:** 2026-12-07 · **Merged:** PR #29 into `main` (rebase) · **Status:** blockers closed; version not bumped, no tag.
+**Written:** 2026-12-09 · **Branch:** `rc/ready-20261208` (worktree `../wt-rc`), off `origin/main` at `fa137ff` · **Status:** not pushed, not merged; version not bumped, no tag.
 
 ## Check first
-Run `git log --oneline -8 origin/main` and `git status --short`. If either shows work this file does not mention, say so before anything else: State, Next action and Read first may be out of date, so re-check each against the code before acting on it.
+Run `git log --oneline -8 origin/main`, `git log --oneline fa137ff..rc/ready-20261208` and `git status --short`. If any shows work this file does not mention, say so before anything else.
 
 ## Goal
 Release lucid-coder 1.0.0 (REVIEW-1.0.md section 6 exit criteria), then a software note.
 
 ## Next action
-Take the 1.0.0-rc decisions in Open items, then bucket A in `TRIAGE-1.0.md`. PR #29 passed CI on 2026-12-07 (946 skill tests, full velocity suite included).
+Answer R1, R2, R6 and R25 in Open items. Then push the branch so CI runs it; no CI run covers it yet.
 
 ## State
-- Commits: skillkit helpers; non-finite and label refusals; sc-de MAST gate; velocity; release files.
-- Passed on the committed tree: 21 skill suites with no skips (velocity: 10-test subset), node 86 of 86. The intermediate commits were not tested one by one.
-- NaN/Inf fuzz ran before the label fixes and was not rerun after them.
-- Rerun needs R: put `.pixi/envs/dev/bin` on `PATH`. Scripts and logs: `../lucid-review-data/scratch/verify-20261207/`.
-- Review findings: `FINDINGS.md` in that folder. Not fixed, not yet filed in `review-1.0/issues/`:
-  - open scope question: composition and milo-da have no per-level donor floor (#28).
-  - a literal string "nan" still counts as a donor.
-  - `check_replication` still counts all levels for the pseudoreplication gate and the returned `n_donors`.
-  - sc-de mast with a third contrast level ends in a plotting `KeyError`.
-  - blank `--groupby` labels and gene ids (#14-16, #19-21), `NA` text read differently by Python and R (#1, #7, #9), unchecked `X_umap` (#13, #22, #23), mofa metadata (#10-12).
+- The branch holds the review fixes for TRIAGE bucket A and D, the maintainer harness, a refactor pass, a fresh-context review with its fixes, scanpy marker dot plots, and `vnext/integration` (added at the user's request, 2026-12-08). `CHANGELOG.md` lists the behaviour changes.
+- Tests ran on SLURM on the branch head; intermediate commits were not tested one by one.
+- Fuzz scripts and test logs: `../lucid-review-data/scratch/rc-20261208/`.
+- Uncommitted elsewhere, untouched: the testkit refactor in `../wt-lc-testkit`; four unmerged commits on `improve/six-items`.
+- mycelium-extra `vnext/integration` is tested but not merged into its `main`.
+- A `package-loop` plan is approved: make each skill's `analyse()` read as steps, divider comments, pilot `gene-programs`.
 - Working notes stay untracked: `REVIEW-1.0.md`, `review-1.0/`, `BETTERCODE-PLAN.md`, `TRIAGE-1.0.md`, `data/`, `plans/`.
+- Rerun needs R: put the main checkout's `.pixi/envs/dev/bin` on `PATH`.
 - Plugin cache is stale on this machine: reinstall after merge.
-
-## Cleanup branch and simplification review (2026-12-07)
-- Branch `chore/cleanup-lint-docs` (worktree `../wt-lc-cleanup`): lint fixes under `templates/ruff.toml`, a lint step in CI, nine stale doc statements and the skip baseline fixed. Merged as PR #30 after a green CI run on 2026-12-07.
-- CI on PR #30 ran the lint step and all skill suites.
-- Comparison page: https://claude.ai/artifact/XQUFBLzd9PCrLanKKbBvdT. Prototypes, not applied: `../lucid-review-data/scratch/simplify-20261207/`.
-- Verdicts: testkit worth planning; one-line argument rules in passing (velocity then reports a different error first when two arguments are wrong); dead code minor; one-call outputs drop. The argument-rules and dead-code prototypes both edit `gene_programs.py`.
-- Ground-up plan review: `plans/GROUND_UP_REVIEW_20261207.md` in the main checkout (`plans/` is untracked).
 
 ## Locked decisions
 - longitudinal, group-tests and sc-de lm drop rows with a blank subject or label and report the count; they do not refuse (user, 2026-12-07).
@@ -47,17 +37,27 @@ Take the 1.0.0-rc decisions in Open items, then bucket A in `TRIAGE-1.0.md`. PR 
 - `srun -t 90` on `short`: the limit is 60 min.
 - Agent-launched background sruns: their logs stayed empty; run verification from the main thread.
 
-## Suggested skills
-- `atomic-commits` — split the blocker work into five commits once tests pass.
-- `grilling` — the 1.0.0-rc decisions R1, R2, R6, R25 in `TRIAGE-1.0.md` bucket B.
-
 ## Read first
-- `TRIAGE-1.0.md` — what is mechanical, what needs the user, the suggested order.
-- `REVIEW-1.0.md:15-50` — verdict and blockers; section 3 holds the 32 decisions.
-- `BETTERCODE-PLAN.md` sections 2-3 — 45 changes to adopt, plus D1 and D2.
+- `CHANGELOG.md`, Unreleased.
+- `TRIAGE-1.0.md` bucket B and C; `REVIEW-1.0.md` section 3.
 
 ## Open items
-- 1.0.0-rc decisions R1 (MAST gate as built), R2 (cap question wording), R6 (donor floor 2), R25 (gmres or direct solver) — return after verification; lean (not a decision): confirm R1, R6; keep gmres.
-- Task 07 MOCHA licence note, `eval/TASK-CATALOG.md:55` — before the tag; lean (not a decision): ask the MOCHA authors or drop the data.
-- #3 second reader (`eval/results/second-reader.zip`), #4 fold learned rules — paper work; lean (not a decision): after 1.0.0.
-- Bucket A in `TRIAGE-1.0.md` — after the blocker commit; lean (not a decision): batch by area, test each batch on SLURM.
+- R1: confirm the sc-de MAST gate as built.
+- R2: wording of the `--n-cells-per-donor` question.
+- R6: confirm the donor floor of 2.
+- R25: velocity fate solver: keep gmres (cellrank 2.3.3 default) or offer `direct`.
+- N1: should composition and milo-da refuse a compared level with one donor (issue 63)?
+- N2: pseudobulk-de fits uncompared contrast levels; keep them in the donor gate and `n_donors` (issue 65)? DESeq2 and PyDESeq2 fit every sample given.
+- N3: cells with no `--groupby` label are counted only; refuse or exclude them (issue 67)?
+- N4: should group-tests read `NA` as missing, as the R skills do?
+- N5: past 23 levels sc-embed repeats colours with a warning; sc-annotate, trajectory and velocity still fail there, as before this branch. Which behaviour for all?
+- N6: should clipped figure text fail the run instead of warning?
+- N7: add `coverage` and `hypothesis` to the dev env (BC42, BC43)?
+- N8: checksum `report.md` and `result.json`, and make `commands.sh` paths relative (issue 35)?
+- N9: cap long data labels in summaries (issue 52)?
+- N10: sc-de mast runs with one donor and says so; refuse instead?
+- N11: sc-normalize sparse path moved unchecked log1p diagnostics by up to 3.5e-5; accept?
+- N12: lucid-coder x mycelium-extra: read repo conventions through `mycelium-extra:context` (`migrate`) or keep copying them (`keep`)?
+- Not done: a visible line when a killed SessionStart hook loads nothing (issue 37); nested headless sessions (issue 36).
+- Task 07 MOCHA licence note, `eval/TASK-CATALOG.md:55`, before the tag.
+- #3 second reader, #4 fold learned rules: paper work, after 1.0.0.
