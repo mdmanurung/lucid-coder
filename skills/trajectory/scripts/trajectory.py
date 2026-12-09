@@ -334,6 +334,7 @@ def draw_figures(figures, adata, p, levels, pal, cells, edges_long, trend, genes
 
 
 def analyse(argv, full_argv):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     genes = check_values(p)
     adata, levels = load(p, genes)
@@ -343,6 +344,7 @@ def analyse(argv, full_argv):
     seed_everything(p["seed"])
     sc.settings.n_jobs = 1
 
+    # Fit PAGA, the diffusion map and pseudotime -------------------------------
     # Steps 3-5: PAGA on the groups, diffusion map, DPT from the root cell.
     sc.tl.paga(adata, groups=col)
     sc.tl.diffmap(adata, n_comps=p["n_dcs"], random_state=p["seed"])
@@ -361,6 +363,7 @@ def analyse(argv, full_argv):
         else f"extreme DC1 cell of {p['root_group']}"
     )
 
+    # Write the tables ---------------------------------------------------------
     cells = pd.DataFrame(
         {
             "cell": adata.obs_names,
@@ -389,6 +392,7 @@ def analyse(argv, full_argv):
     )
     adata.write_h5ad(outdir / "data" / "trajectory.h5ad")
 
+    # Draw the figures ---------------------------------------------------------
     pseudotime = adata.obs["dpt_pseudotime"].to_numpy()
     n_unreachable = int((~np.isfinite(pseudotime)).sum())
     # Unreachable (inf) cells leave the box plot and trends; count them per group.
@@ -408,6 +412,7 @@ def analyse(argv, full_argv):
         outdir / "figures", adata, p, levels, pal, cells, edges_long, trend, genes
     )
 
+    # Report text --------------------------------------------------------------
     kept = edges_long[edges_long["above_threshold"]]
     medians = (
         cells[np.isfinite(cells[PSEUDOTIME])]
@@ -449,6 +454,8 @@ def analyse(argv, full_argv):
         + ".",
     ]
     keys = KEYS
+
+    # Write report, result and provenance --------------------------------------
     write_report(
         outdir, f"Trajectory: DPT from {root_group}", p, keys, summary, captions
     )
