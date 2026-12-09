@@ -388,6 +388,7 @@ def draw_figures(figures, counts, props, meta, da, p):
 
 
 def analyse(argv, full_argv):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     terms, fixed, columns = check_values(p)
     seed_everything(p["seed"])
@@ -399,6 +400,7 @@ def analyse(argv, full_argv):
     # A text term with one level has no contrast; dream would stop in R.
     check_levels(ERRORS, meta, terms)
 
+    # Drop rare labels ---------------------------------------------------------
     # Step 3: drop labels with fewer than --min-count cells over all samples.
     totals = counts.sum()
     dropped = sorted(totals.index[totals < p["min_count"]])
@@ -409,11 +411,13 @@ def analyse(argv, full_argv):
     if counts.shape[1] < 2:
         fail(ERRORS, "too_few_labels", n=counts.shape[1], min_count=p["min_count"])
 
+    # Fit the model ------------------------------------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures = outdir / "tables", outdir / "figures"
     with tempfile.TemporaryDirectory() as tmp:
         da, clr, r_versions = run_crumblr(tmp, counts, meta, p)
 
+    # Write the tables ---------------------------------------------------------
     props = counts.div(counts.sum(axis=1), axis=0)
     counts.to_csv(tables / "counts.tsv", sep="\t")
     props.to_csv(tables / "proportions.tsv", sep="\t", float_format="%.6g")
@@ -425,10 +429,12 @@ def analyse(argv, full_argv):
     status_counts = {k: int(v) for k, v in da["status"].value_counts().items()}
     da.to_csv(tables / "da_results.tsv", sep="\t", index=False, float_format="%.6g")
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     tested = da[da["status"] == "tested"]
     captions, pair = draw_figures(figures, counts, props, meta, tested, p)
 
+    # Report text --------------------------------------------------------------
     sig = da[da["significant"].eq(True)]
     signs = {r.label: "up" if r.logFC > 0 else "down" for r in sig.itertuples()}
     summary = [
@@ -441,6 +447,8 @@ def analyse(argv, full_argv):
         + (", ".join(f"{k} {v}" for k, v in signs.items()) or "none")
         + ".",
     ]
+
+    # Write report, result and provenance --------------------------------------
     # A bare "|" in (1|x) would split the markdown table cell.
     shown = {**p, "formula": p["formula"].replace("|", "\\|")}
     write_report(outdir, f"Composition: {p['coef']}", shown, KEYS, summary, captions)
