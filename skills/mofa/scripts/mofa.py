@@ -516,6 +516,7 @@ def draw_figures(figures, p, factors, weights, r2_long, meta, levels, active, as
 
 
 def analyse(argv, argv_as_run):
+    # Read the views and metadata ----------------------------------------------
     p = parse_args(argv)
     views, liks = check_values(p)
     skillkit.seed_everything(p["seed"])
@@ -528,12 +529,14 @@ def analyse(argv, argv_as_run):
     samples = list(meta.index)
     n_nan = {v: int(t.isna().sum().sum()) for v, t in tables.items()}
 
+    # Train the model ----------------------------------------------------------
     outdir = skillkit.make_outdir(p["outdir"])
     (outdir / "data").mkdir()
     model_path = outdir / "data" / "model.hdf5"
     train(p, tables, liks, samples, model_path)
     factors, weights, r2, r2_total = read_model(model_path, list(tables))
 
+    # Variance explained per view ----------------------------------------------
     # Step 6: flag, never drop. A factor explains a view when its R2 there >= threshold.
     thr = p["min_var_explained"]
     r2_long = (
@@ -559,10 +562,13 @@ def analyse(argv, argv_as_run):
     weights = weights.sort_values(["view", "feature", "order"])[
         ["view", "feature", "factor", "weight"]
     ]
+
+    # Factors against the metadata ---------------------------------------------
     assoc, unit = associate(factors, meta, p)
     cols = sorted(p["assoc_cols"].split(","))
     no_value = {c: int(meta[c].isna().sum()) for c in cols}
 
+    # Write the tables ---------------------------------------------------------
     tab = outdir / "tables"
     fmt = {"sep": "\t", "index": False, "float_format": "%.6g"}
     r2_long.to_csv(tab / "variance_explained.tsv", **fmt)
@@ -570,11 +576,13 @@ def analyse(argv, argv_as_run):
     weights.to_csv(tab / "weights.tsv", **fmt)
     assoc.to_csv(tab / "factor_vs_metadata.tsv", **fmt)
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     captions = draw_figures(
         outdir / "figures", p, factors, weights, r2_long, meta, levels, active, assoc
     )
 
+    # Report text --------------------------------------------------------------
     in_group = assoc[assoc["covariate"] == p["group_col"]]
     by_group = in_group.dropna(subset=["padj"]).sort_values(["padj", "factor"])
     family = (
@@ -619,6 +627,8 @@ def analyse(argv, argv_as_run):
         "view": " ".join(p["view"]),
         "donor_col": p["donor_col"] or "none (one row per sample)",
     }
+
+    # Write report, result and provenance --------------------------------------
     skillkit.write_report(
         outdir,
         "MOFA multi-omics factors",
