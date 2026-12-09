@@ -367,11 +367,14 @@ def draw_figures(figures, nhoods, mdata, p):
 
 
 def analyse(argv, argv_run):
+    # Read the input and check the arguments -----------------------------------
     p = parse_args(argv)
     check_values(p)
     seed_everything(p["seed"])
     adata, n_donors = read_input(p)
     outdir = make_outdir(p["outdir"])
+
+    # Fit the model ------------------------------------------------------------
     # One BLAS thread, so sums run in one order. pydeseq2's loky workers still use
     # every CPU (pertpy passes no n_cpus); each nhood is fitted alone, so the
     # result does not depend on the worker count.
@@ -383,6 +386,7 @@ def analyse(argv, argv_run):
             shutil.rmtree(outdir)
             raise
 
+    # Write the tables ---------------------------------------------------------
     data = outdir / "data"
     data.mkdir()
     mdata.write_h5mu(data / "milo.h5mu")
@@ -420,9 +424,11 @@ def analyse(argv, argv_run):
     )
     by_annotation.to_csv(outdir / "tables/da_by_annotation.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     draw_figures(outdir / "figures", nhoods, mdata, p)
 
+    # Report text --------------------------------------------------------------
     n_sig, n_up = int(sig.sum()), int((sig & (nhoods["logFC"] > 0)).sum())
     sig_counts = nhoods.loc[sig, "annotation"].value_counts()
     # Ties go to the alphabetically first label, so the summary is stable.
@@ -459,6 +465,8 @@ def analyse(argv, argv_run):
         f"{n_sig - n_up} down) for {p['model_contrasts']}"
         + (f"; most are {dominant}." if n_sig else "."),
     ]
+
+    # Write report, result and provenance --------------------------------------
     write_report(
         outdir, "Milo differential abundance", p, ANALYSIS_ARGS, summary, captions
     )
