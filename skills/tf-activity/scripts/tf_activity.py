@@ -396,6 +396,7 @@ def draw_contrast(figures, table, top, p):
 
 
 def analyse(argv, full_argv):
+    # Read the network and the input -------------------------------------------
     p = parse_args(argv)
     seed_everything(p["seed"])
     net = load_network(p)
@@ -408,6 +409,8 @@ def analyse(argv, full_argv):
     else:
         mat, n_dropped_genes = load_contrast(p)
         features = mat.columns
+
+    # Prune the network and score the sources ----------------------------------
     # Resource overlap: distinct network targets present in the data.
     targets = net["target"].drop_duplicates()
     n_in_resource, n_matched = len(targets), int(targets.isin(set(features)).sum())
@@ -425,6 +428,8 @@ def analyse(argv, full_argv):
         top = top["source"].head(p["n_top"]).tolist()
     if set(table["source"]) != set(net["source"]):
         raise RuntimeError("decoupler kept different sources than the in-script prune")
+
+    # Add status and source counts ---------------------------------------------
     # Sources under tmin stay in the table as not_tested, with NA statistics.
     reasons = dict.fromkeys(dropped["source"], "not_tested")
     table = with_status(table, n_targets["source"], "source", reasons)
@@ -435,11 +440,13 @@ def analyse(argv, full_argv):
         table.drop_duplicates("source")["status"].value_counts().sort_index().to_dict()
     )
 
+    # Write the tables ---------------------------------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures = outdir / "tables", outdir / "figures"
     table.to_csv(tables / "activity.tsv", sep="\t", index=False)
     dropped.to_csv(tables / "sources_dropped.tsv", sep="\t", index=False)
 
+    # Draw the figures and write the captions ----------------------------------
     plt.switch_backend("Agg")
     n_src = status_counts["tested"]
     if cells:
@@ -485,6 +492,7 @@ def analyse(argv, full_argv):
         ]
         n_units, artifacts = mat.shape[1], "figures/activity_bar.png"
 
+    # Write report, result and provenance --------------------------------------
     keys = [*REQUIRED, *MODE_ARGS[p["input"]]]
     write_report(outdir, "TF and pathway activity", p, keys, summary, captions)
     write_result(
