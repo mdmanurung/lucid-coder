@@ -381,6 +381,7 @@ def draw_figures(figures, mash, posterior, counts, pair, p):
 
 
 def analyse(argv, full_argv):
+    # Read the tables and check the arguments ----------------------------------
     p = parse_args(argv)
     tables = check_values(p)
     seed_everything(p["seed"])
@@ -389,10 +390,13 @@ def analyse(argv, full_argv):
         fail(ERRORS, "fit_n_too_big", fit_n=p["fit_n"], n=len(bhat))
     if Path(p["outdir"]).exists():
         make_outdir(p["outdir"])  # fails fast, before the R run
+
+    # Fit mash -----------------------------------------------------------------
     # Every refusal comes before make_outdir, so a refused run leaves no outdir.
     mash, r_versions = run_mash(bhat, shat, p)
     outdir = make_outdir(p["outdir"])
 
+    # Build the posterior table ------------------------------------------------
     tables_dir, figures = outdir / "tables", outdir / "figures"
     names = list(bhat.columns)
     long = {
@@ -421,6 +425,8 @@ def analyse(argv, full_argv):
     posterior = genes.join(posterior.set_index("key"), how="inner", validate="1:m")
     posterior = posterior.sort_values(["gene_symbol", "cell_type"])
     posterior = posterior.reset_index(drop=True)
+
+    # Write the tables ---------------------------------------------------------
     posterior.to_csv(tables_dir / "posterior.tsv", sep="\t", index=False)
     status_counts = posterior["status"].value_counts().sort_index().to_dict()
     tested = posterior[posterior["status"] == "tested"]
@@ -441,6 +447,7 @@ def analyse(argv, full_argv):
     null_corr = pairs_table(mash["null_corr"].loc[names, names], "v")
     null_corr.to_csv(tables_dir / "null_corr.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     # Scatter pair: highest sharing; a tie goes to the first pair in name order.
     top = sharing.sort_values(
         ["sharing", "cell_type_a", "cell_type_b"], ascending=[False, True, True]
@@ -449,6 +456,7 @@ def analyse(argv, full_argv):
     plt.switch_backend("Agg")
     draw_figures(figures, mash, posterior, counts, pair, p)
 
+    # Report text --------------------------------------------------------------
     k = len(names)
     n_shared = int((n_sig == k).sum())
     n_specific = int((n_sig == 1).sum())
@@ -489,6 +497,8 @@ def analyse(argv, full_argv):
         f"{sharing['sharing'].max():.2f}; raw Spearman rho "
         f"{spearman['rho'].min():.2f}-{spearman['rho'].max():.2f}.",
     ]
+
+    # Write report, result and provenance --------------------------------------
     shown = {**p, "de": " ".join(p["de"])}
     write_report(
         outdir, "mashr cross-cell-type sharing", shown, KEYS, summary, captions
