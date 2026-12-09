@@ -467,6 +467,7 @@ def draw_figures(
 
 
 def analyse(argv, full_argv):
+    # Read the input -----------------------------------------------------------
     p = parse_args(argv)
     seed_everything(p["seed"])
     sc.settings.n_jobs = 1
@@ -475,6 +476,7 @@ def analyse(argv, full_argv):
     groups = list(adata.obs[col].cat.categories)
     n_unlabelled = int(adata.obs[col].isna().sum())
 
+    # Fit the programs ---------------------------------------------------------
     with threadpool_limits(1):
         hvg, x = select_hvg(adata, counts, p)
         spectra, replicate = replicate_spectra(x, p)
@@ -486,6 +488,7 @@ def analyse(argv, full_argv):
         cluster_name = {int(c): programs[i] for i, c in enumerate(rank)}
         scores = gene_scores(counts, usage)
 
+    # Usage per cell -----------------------------------------------------------
     # Active: usage over the program's max across cells (corpus row D-an-24).
     normalised = usage / usage.max(axis=0, keepdims=True)
     usage_long = pd.DataFrame(
@@ -501,6 +504,7 @@ def analyse(argv, full_argv):
     usage_long["program"] = pd.Categorical(usage_long["program"], categories=programs)
     usage_long = usage_long.sort_values(["program", "cell"]).reset_index(drop=True)
 
+    # Gene loadings and top genes ----------------------------------------------
     is_hvg = np.zeros(adata.n_vars, dtype=bool)
     is_hvg[hvg] = True
     loadings = pd.DataFrame(scores.T, index=adata.var_names, columns=programs)
@@ -528,6 +532,7 @@ def analyse(argv, full_argv):
         table.drop_duplicates("gene")["status"].value_counts().astype(int).to_dict()
     )
 
+    # Group summary and replicate stability ------------------------------------
     by_group = summarise_groups(usage_long, col, programs, groups)
 
     members["program"] = pd.Categorical(
@@ -543,6 +548,7 @@ def analyse(argv, full_argv):
         .reset_index()
     )
 
+    # Write the tables ---------------------------------------------------------
     outdir = make_outdir(p["outdir"])
     tables, figures = outdir / "tables", outdir / "figures"
     usage_long.to_csv(tables / "usage.tsv", sep="\t", index=False)
@@ -551,9 +557,11 @@ def analyse(argv, full_argv):
     by_group.to_csv(tables / "program_by_group.tsv", sep="\t", index=False)
     stability.to_csv(tables / "stability.tsv", sep="\t", index=False)
 
+    # Draw the figures ---------------------------------------------------------
     plt.switch_backend("Agg")
     draw_figures(figures, usage_long, by_group, top, loadings, col, programs, groups, p)
 
+    # Save the object for the next skill ---------------------------------------
     (outdir / "data").mkdir()
     adata.obsm["usage"] = pd.DataFrame(usage, index=adata.obs_names, columns=programs)
     adata.varm["gene_scores"] = pd.DataFrame(
@@ -562,6 +570,7 @@ def analyse(argv, full_argv):
     adata.var["highly_variable"] = is_hvg
     adata.write_h5ad(outdir / "data" / "programs.h5ad")
 
+    # Report text --------------------------------------------------------------
     n_kept, n_total = int(kept.sum()), len(kept)
     mean_silhouette = float(members["silhouette"].mean())
     top_genes = {
@@ -612,6 +621,8 @@ def analyse(argv, full_argv):
             f"{n_unlabelled} cells have no {col} label: they are in no group but "
             "count as negatives in every one-vs-rest AUC."
         )
+
+    # Write report, result and provenance --------------------------------------
     write_report(
         outdir,
         f"Gene programs by consensus NMF (k = {p['k']})",
