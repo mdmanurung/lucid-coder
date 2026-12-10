@@ -6,16 +6,21 @@ raised in skill code fails the test. Each ignore names one upstream warning by
 its message and the exact module it is attributed to.
 
 It also fixes numba's thread count for the whole session. A pytest plugin imports
-numba before any skill script, so numba reads no NUMBA_NUM_THREADS and plans one
-thread per CPU. Skill scripts that tests import in-process then set it to 1
-(setdefault), and a later numba compile fails with "Cannot set NUMBA_NUM_THREADS
-to a different value once the threads have been launched". Setting it here, before
-any thread launches, gives every script the same value.
+numba before this file loads, so numba has read no NUMBA_NUM_THREADS and plans one
+thread per CPU. A cached numba function can then start the thread pool with that
+count, and when a skill script that a test imports sets the variable to 1
+(setdefault), the next compile fails with "Cannot set NUMBA_NUM_THREADS to a
+different value once the threads have been launched". Setting the variable here is
+not enough, because numba only re-reads it at its next compile; reload_config()
+makes numba read it now, before any thread launches.
 """
 
 import os
+import sys
 
 os.environ.setdefault("NUMBA_NUM_THREADS", "1")
+if "numba" in sys.modules:
+    sys.modules["numba"].config.reload_config()
 
 # (message prefix, module, why it is upstream). -W fields split on ":" and
 # entries on ",", so a message here holds neither.
