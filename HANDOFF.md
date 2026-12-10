@@ -1,6 +1,6 @@
 # Handoff — lucid-coder 1.0: rc branch ready for your decisions
 
-**Written:** 2026-12-10 · **Branch:** `rc/ready-20261208` (worktree `../wt-rc`), merged into `main` at `fac438f` (fast-forward) · **Status:** CI green on that commit (1312 skill tests in one process); version still 0.5.0, no tag.
+**Written:** 2026-12-10 · **Branch:** `rc/ready-20261208` (worktree `../wt-rc`), merged into `main` at `fac438f`; `main` is at `1215f6c` with the testkit merge · **Status:** CI green on that commit (1312 skill tests in one process); version still 0.5.0, no tag.
 
 ## Check first
 Run `git log --oneline -8 origin/main`, `git log --oneline fa137ff..rc/ready-20261208` and `git status --short`. If any shows work this file does not mention, say so before anything else.
@@ -14,7 +14,8 @@ Answer R1, R2, R6 and R25 in Open items; they shipped as built when the branch m
 ## State
 - The branch holds the review fixes for TRIAGE bucket A and D, the maintainer harness, a refactor pass, a fresh-context review with its fixes, scanpy marker dot plots, and `vnext/integration` (added at the user's request, 2026-12-08). `CHANGELOG.md` lists the behaviour changes.
 - Tests ran on SLURM on the branch head and in CI on `fac438f`; intermediate commits were not tested one by one. CI found a numba thread-count clash that only shows when all skills run in one pytest process; `skills/conftest.py` now fixes it.
-- Not merged: `improve/six-items` (4 commits from 13 November, 20 conflicts, judged superseded by the rc branch) and the uncommitted testkit work in `../wt-lc-testkit`.
+- Not merged: `improve/six-items` (4 commits from 13 November, 20 conflicts, judged superseded by the rc branch).
+- The testkit refactor (one shared `testkit.py` for the skill test suites) merged into `main` on 2026-12-10 at `1215f6c`, after all 23 suites (1,333 tests) passed; it adds one test to each suite. Two conflicts were resolved; the merge also dropped an `import re` that a newer test needed, now restored.
 - Fuzz scripts and test logs: `../lucid-review-data/scratch/rc-20261208/`.
 - Uncommitted elsewhere, untouched: the testkit refactor in `../wt-lc-testkit`; four unmerged commits on `improve/six-items`.
 - mycelium-extra `vnext/integration` is tested but not merged into its `main`.
