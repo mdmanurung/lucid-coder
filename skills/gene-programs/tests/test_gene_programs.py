@@ -5,17 +5,18 @@ see references/maintainer.md "Running and testing".
 """
 
 import json
-import os
-import re
 import shlex
 import subprocess
-import sys
+from functools import partial
 from pathlib import Path
 
 import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+
+import testkit
+from testkit import contract_paths, is_error, run_demo
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "scripts" / "gene_programs.py"
@@ -51,14 +52,7 @@ ARGS = {
 }
 
 
-def run(*argv):
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *argv],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-    )
+run = partial(testkit.run, SCRIPT)
 
 
 def run_with(tmp_path, drop=(), **changes):
@@ -66,30 +60,6 @@ def run_with(tmp_path, drop=(), **changes):
     args = {**ARGS, **{f"--{k.replace('_', '-')}": v for k, v in changes.items()}}
     argv = [x for k, v in args.items() if k not in drop for x in (k, v)]
     return run(*argv, "--outdir", str(tmp_path / "out"))
-
-
-def contract_paths():
-    """File paths listed in the SKILL.md output tree, relative to outdir."""
-    text = (SKILL_DIR / "SKILL.md").read_text()
-    tree = text.split("## Output structure")[1].split("```")[1]
-    paths, stack = [], []
-    for line in tree.splitlines():
-        match = re.search(r"[├└]── (\S+)", line)
-        if not match:
-            continue
-        depth = match.start() // 4
-        stack[depth:] = [match.group(1)]
-        if not match.group(1).endswith("/"):
-            paths.append("".join(stack))
-    return paths
-
-
-def is_error(completed, message):
-    return (
-        completed.returncode == 2
-        and f"ERROR: {message}" in completed.stderr
-        and "Traceback" not in completed.stderr
-    )
 
 
 def edited_demo(tmp_path, edit):
@@ -102,10 +72,7 @@ def edited_demo(tmp_path, edit):
 
 @pytest.fixture(scope="module")
 def demo_out(tmp_path_factory):
-    out = tmp_path_factory.mktemp("demo") / "out"
-    completed = run("--demo", "--outdir", str(out))
-    assert completed.returncode == 0, completed.stderr
-    return out
+    return run_demo(SCRIPT, tmp_path_factory.mktemp("demo") / "out")
 
 
 def test_demo_golden_values(demo_out):
@@ -153,7 +120,7 @@ def test_tables_sorted(demo_out):
 
 
 def test_output_contract(demo_out):
-    paths = contract_paths()
+    paths = contract_paths(SKILL_DIR)
     assert len(paths) == 23
     for rel in paths:
         assert (demo_out / rel).stat().st_size > 0, rel
@@ -329,10 +296,14 @@ def test_zero_cells(tmp_path):
 
 
 @pytest.mark.skipif(not TEMPLATES.is_dir(), reason="no templates/ beside the skill")
-@pytest.mark.parametrize("name", ["skillkit.py", "plots.py", "theme.py", "palettes.py"])
-def test_vendored_copies_match_templates(name):
-    vendored = (SKILL_DIR / "scripts" / name).read_bytes()
-    assert vendored == (TEMPLATES / name).read_bytes()
+@pytest.mark.parametrize(
+    "rel",
+    ["scripts/skillkit.py", "scripts/plots.py", "scripts/theme.py"]
+    + ["scripts/palettes.py", "tests/testkit.py"],
+)
+def test_vendored_copies_match_templates(rel):
+    vendored = (SKILL_DIR / rel).read_bytes()
+    assert vendored == (TEMPLATES / Path(rel).name).read_bytes()
 
 
 @pytest.mark.parametrize(

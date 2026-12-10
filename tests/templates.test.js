@@ -44,7 +44,7 @@ const rTimeout = 120000;
 
 test('template files exist', () => {
   for (const f of ['air.toml', '.lintr', 'ruff.toml', 'palettes.R', 'palettes.py', 'theme.R', 'theme.py',
-    'plots.R', 'plots.py', 'skillkit.py', EXAMPLE_R, EXAMPLE_PY]) {
+    'plots.R', 'plots.py', 'skillkit.py', 'testkit.py', EXAMPLE_R, EXAMPLE_PY]) {
     assert.ok(fs.existsSync(path.join(templates, f)), f);
   }
 });
@@ -116,10 +116,10 @@ test('skillkit.py self-check passes', { timeout: uvTimeout }, (t) => {
 test('pipeline skills vendor the current templates', () => {
   const skills = path.join(root, 'skills');
   for (const s of fs.readdirSync(skills)) {
-    for (const f of ['skillkit.py', 'plots.py', 'theme.py', 'palettes.py']) {
-      const copy = path.join(skills, s, 'scripts', f);
+    for (const f of ['scripts/skillkit.py', 'scripts/plots.py', 'scripts/theme.py', 'scripts/palettes.py', 'tests/testkit.py']) {
+      const copy = path.join(skills, s, f);
       if (!fs.existsSync(copy)) continue;
-      assert.ok(fs.readFileSync(copy).equals(fs.readFileSync(path.join(templates, f))), `${s}/scripts/${f}`);
+      assert.ok(fs.readFileSync(copy).equals(fs.readFileSync(path.join(templates, path.basename(f)))), `${s}/${f}`);
     }
   }
 });

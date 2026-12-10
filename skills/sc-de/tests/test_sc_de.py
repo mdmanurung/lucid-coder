@@ -7,14 +7,16 @@ environment. MAST goldens were set with R 4.5.2, MAST 1.36.0, lme4 2.1.0.
 
 import json
 import os
-import re
 import shutil
 import subprocess
-import sys
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
 import pytest
+
+import testkit
+from testkit import contract_paths, is_error
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "scripts" / "sc_de.py"
@@ -61,14 +63,7 @@ MAST = {
 }
 
 
-def run(*argv, env=None):
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *argv],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", **(env or {})},
-    )
+run = partial(testkit.run, SCRIPT)
 
 
 def run_with(tmp_path, base, drop=(), env=None, **changes):
@@ -82,30 +77,6 @@ def significant(outdir):
     table = pd.read_csv(outdir / "tables" / "de_results.tsv", sep="\t")
     key = "gene_symbol" if "gene_symbol" in table.columns else "feature"
     return set(table.loc[table["significant"], key])
-
-
-def contract_paths():
-    """File paths listed in the SKILL.md output tree, relative to outdir."""
-    text = (SKILL_DIR / "SKILL.md").read_text()
-    tree = text.split("## Output structure")[1].split("```")[1]
-    paths, stack = [], []
-    for line in tree.splitlines():
-        match = re.search(r"[├└]── (\S+)", line)
-        if not match:
-            continue
-        depth = match.start() // 4
-        stack[depth:] = [match.group(1)]
-        if not match.group(1).endswith("/"):
-            paths.append("".join(stack))
-    return paths
-
-
-def is_error(completed, message):
-    return (
-        completed.returncode == 2
-        and f"ERROR: {message}" in completed.stderr
-        and "Traceback" not in completed.stderr
-    )
 
 
 def demo(tmp_path_factory, *mode):
@@ -177,7 +148,7 @@ def test_lm_numeric_term(tmp_path):
 @pytest.mark.parametrize("fixture", ["mast_out", "lm_out"])
 def test_output_contract(fixture, request):
     outdir = request.getfixturevalue(fixture)
-    paths = contract_paths()
+    paths = contract_paths(SKILL_DIR)
     assert len(paths) == 12
     for rel in paths:
         assert (outdir / rel).stat().st_size > 0, rel
@@ -481,10 +452,14 @@ def test_r_failure(tmp_path):
 
 
 @pytest.mark.skipif(not TEMPLATES.is_dir(), reason="no templates/ beside the skill")
-@pytest.mark.parametrize("name", ["skillkit.py", "plots.py", "theme.py", "palettes.py"])
-def test_vendored_copies_match_templates(name):
-    vendored = (SKILL_DIR / "scripts" / name).read_bytes()
-    assert vendored == (TEMPLATES / name).read_bytes()
+@pytest.mark.parametrize(
+    "rel",
+    ["scripts/skillkit.py", "scripts/plots.py", "scripts/theme.py"]
+    + ["scripts/palettes.py", "tests/testkit.py"],
+)
+def test_vendored_copies_match_templates(rel):
+    vendored = (SKILL_DIR / rel).read_bytes()
+    assert vendored == (TEMPLATES / Path(rel).name).read_bytes()
 
 
 NON_FINITE = "non-finite (NaN, Inf or -Inf)"
