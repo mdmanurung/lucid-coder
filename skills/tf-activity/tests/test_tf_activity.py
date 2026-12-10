@@ -5,10 +5,9 @@ see references/maintainer.md "Running and testing".
 """
 
 import json
-import os
 import re
 import subprocess
-import sys
+from functools import partial
 from pathlib import Path
 
 import anndata as ad
@@ -16,6 +15,9 @@ import numpy as np
 import pandas as pd
 import pytest
 from scipy import stats
+
+import testkit
+from testkit import is_error, run_demo
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "scripts" / "tf_activity.py"
@@ -50,14 +52,7 @@ ARGS = {
 }
 
 
-def run(*argv):
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *argv],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-    )
+run = partial(testkit.run, SCRIPT)
 
 
 def run_with(tmp_path, mode="cells", drop=(), **changes):
@@ -88,14 +83,6 @@ def contract_paths(mode):
     return paths
 
 
-def is_error(completed, message):
-    return (
-        completed.returncode == 2
-        and f"ERROR: {message}" in completed.stderr
-        and "Traceback" not in completed.stderr
-    )
-
-
 def written(tmp_path, name, frame):
     path = tmp_path / name
     frame.to_csv(path, sep="\t", index=False)
@@ -104,10 +91,7 @@ def written(tmp_path, name, frame):
 
 @pytest.fixture(scope="module")
 def demo_out(tmp_path_factory):
-    out = tmp_path_factory.mktemp("demo") / "out"
-    completed = run("--demo", "--outdir", str(out))
-    assert completed.returncode == 0, completed.stderr
-    return out
+    return run_demo(SCRIPT, tmp_path_factory.mktemp("demo") / "out")
 
 
 @pytest.fixture(scope="module")
@@ -354,10 +338,14 @@ def test_small_group(tmp_path):
 
 
 @pytest.mark.skipif(not TEMPLATES.is_dir(), reason="no templates/ beside the skill")
-@pytest.mark.parametrize("name", ["skillkit.py", "plots.py", "theme.py", "palettes.py"])
-def test_vendored_copies_match_templates(name):
-    vendored = (SKILL_DIR / "scripts" / name).read_bytes()
-    assert vendored == (TEMPLATES / name).read_bytes()
+@pytest.mark.parametrize(
+    "rel",
+    ["scripts/skillkit.py", "scripts/plots.py", "scripts/theme.py"]
+    + ["scripts/palettes.py", "tests/testkit.py"],
+)
+def test_vendored_copies_match_templates(rel):
+    vendored = (SKILL_DIR / rel).read_bytes()
+    assert vendored == (TEMPLATES / Path(rel).name).read_bytes()
 
 
 NON_FINITE = "non-finite (NaN, Inf or -Inf)"

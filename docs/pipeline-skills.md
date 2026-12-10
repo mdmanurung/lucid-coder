@@ -18,6 +18,7 @@ skills/<name>/
   examples/make_demo.py          # seeded generator of the demo data
   examples/demo.*                # committed demo data, under 1 MB
   tests/test_<name_underscored>.py
+  tests/testkit.py               # vendored, byte-identical to templates/testkit.py
 ```
 
 The folder is self-contained: acumen copies only this folder into the agent sandbox.
