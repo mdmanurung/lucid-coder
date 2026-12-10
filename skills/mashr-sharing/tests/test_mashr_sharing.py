@@ -6,6 +6,7 @@ see references/maintainer.md for the R environment.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from functools import partial
