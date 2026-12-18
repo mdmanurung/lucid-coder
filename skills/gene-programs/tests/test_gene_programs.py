@@ -342,3 +342,23 @@ def test_twelve_groups_finish_with_a_report(tmp_path):
     out = tmp_path / "out"
     assert (out / "report.md").exists()
     assert (out / "reproducibility" / "checksums.sha256").exists()
+
+
+def test_constant_nonzero_genes_excluded_from_hvg(tmp_path):
+    n_var = 20
+
+    def with_constant(adata):
+        x = adata.X.toarray() if hasattr(adata.X, "toarray") else np.asarray(adata.X)
+        x = x.copy()
+        x[:, n_var:] = 1
+        adata.X = x
+
+    path = edited_demo(tmp_path, with_constant)
+    ok = run_with(tmp_path / "ok", adata=path, n_hvg=str(n_var), n_replicates="5")
+    assert ok.returncode == 0, ok.stderr
+    too_many = run_with(
+        tmp_path / "fail", adata=path, n_hvg=str(n_var + 1), n_replicates="5"
+    )
+    assert is_error(
+        too_many, f"--n-hvg {n_var + 1} exceeds the {n_var} expressed genes"
+    )

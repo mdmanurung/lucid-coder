@@ -411,6 +411,7 @@ def test_dreamlet_demo(tmp_path):
     env = (out / "reproducibility" / "environment.txt").read_text()
     assert "dreamlet " in env and "variancePartition " in env
     assert "--engine dreamlet" in (out / "reproducibility" / "commands.sh").read_text()
+    assert "(1\\|" in (out / "report.md").read_text()
 
 
 @pytest.mark.skipif(not TEMPLATES.is_dir(), reason="no templates/ beside the skill")

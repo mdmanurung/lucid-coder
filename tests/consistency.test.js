@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -48,11 +49,14 @@ test('each SKILL.md has a name equal to its directory and a description', () => 
 });
 
 test('every references/ path cited in a SKILL.md exists', () => {
+  let crossSkillContracts = 0;
   const missing = SKILLS.flatMap(file => {
-    const cited = read(file).match(/(?<![\w/.~-])references\/[\w./-]*[\w-]\.\w+/g) || [];
+    const cited = read(file).match(/(?<![\w/.~-])(?:\.\.\/[\w-]+\/)?references\/[\w./-]*[\w-]\.\w+/g) || [];
+    crossSkillContracts += cited.filter(ref => ref === '../lucid-coder/references/contracts.md').length;
     return cited.filter(ref => !exists(path.join(path.dirname(file), ref)))
       .map(ref => `${file}: ${ref}`);
   });
+  assert.ok(crossSkillContracts >= 21, `expected >= 21 cross-skill contracts.md links, found ${crossSkillContracts}`);
   assert.deepEqual(missing, []);
 });
 
@@ -73,4 +77,26 @@ test('every markdown path cited in AGENTS.md exists', () => {
     ...[...text.matchAll(/\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/g)].map(m => m[1]),
   ].filter(p => !/^[a-z]+:\/\//.test(p));
   assert.deepEqual(cited.filter(p => !exists(p)), []);
+});
+
+test('README.md and site/index.qmd list the same /lucid-coder commands', () => {
+  const parseCommands = file => {
+    const section = read(file).split(/^## Commands\s*$/m)[1]?.split(/^## /m)[0] || '';
+    return section.split('\n')
+      .filter(line => line.startsWith('|') && !/^\|\s*(?:Command|-+)\s*\|/.test(line))
+      .map(line => line.split('|')[1].trim());
+  };
+  const readmeCommands = parseCommands('README.md');
+  const siteCommands = parseCommands('site/index.qmd');
+  assert.ok(readmeCommands.length > 0, 'README.md Commands table is empty');
+  assert.deepEqual(siteCommands, readmeCommands);
+});
+
+test('every skill card.yaml validates with contract.js card', () => {
+  const cards = [...SKILL_DIRS].sort().filter(s => exists(path.join('skills', s, 'card.yaml')));
+  assert.ok(cards.length > 0, 'no skills/*/card.yaml found');
+  for (const skill of cards) {
+    const r = spawnSync(process.execPath, ['scripts/contract.js', 'card', skill], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(r.status, 0, `${skill}: ${r.stderr || r.stdout}`);
+  }
 });

@@ -108,10 +108,18 @@ test('lang command writes and removes its flag', () => {
 
 test('mode commands still work', () => {
   const home = setup();
-  assert.strictEqual(run(home, { prompt: '/lucid-coder off' }), 'LUCID-CODER OFF (from the next session start or /clear)');
-  assert.strictEqual(run(home, { prompt: '/lucid-coder status' }), 'LUCID-CODER OFF');
-  assert.strictEqual(run(home, { prompt: '/lucid-coder on' }), 'LUCID-CODER ON (from the next session start or /clear)');
-  assert.strictEqual(run(home, { prompt: '/lucid-coder' }), 'LUCID-CODER ON');
+  const say = p => run(home, { prompt: p, cwd: home });
+  assert.strictEqual(say('/lucid-coder off'), 'LUCID-CODER OFF (from the next session start or /clear)');
+  assert.strictEqual(say('/lucid-coder status'), 'LUCID-CODER OFF · lang: auto (none) · profile: off · nudge: on');
+  assert.strictEqual(say('/lucid-coder on'), 'LUCID-CODER ON (from the next session start or /clear)');
+  assert.strictEqual(say('/lucid-coder'), 'LUCID-CODER ON · lang: auto (none) · profile: off · nudge: on');
+  say('/lucid-coder lang r');
+  say('/lucid-coder profile standard');
+  say('/lucid-coder nudge off');
+  assert.strictEqual(say('/lucid-coder status'), 'LUCID-CODER ON · lang: r · profile: standard · nudge: off');
+  say('/lucid-coder lang auto');
+  fs.writeFileSync(path.join(home, '01_fit.py'), 'x = 1\n');
+  assert.strictEqual(say('/lucid-coder status'), 'LUCID-CODER ON · lang: auto (python) · profile: standard · nudge: off');
 });
 
 test('profile command writes and removes its per-repo flag', () => {

@@ -108,7 +108,7 @@ A pseudobulk-de `tables/de_results.tsv` carries `gene_id`, `gene_symbol`,
 `log2_fc`, `lfc_se` and `status`; pass it as written. A table with a `status`
 column loses every row that is not `tested`, counted per table in `result.json`
 (`rows_dropped_untested`); a table with no tested row stops (`no_tested_rows`).
-A tested row with NA statistics still stops the run (`not_numeric`). A limma or
+A tested row with NA effect or SE (e.g. an unfitted gene) is dropped and counted alongside untested rows; non-numeric strings or Inf still stop the run (`not_numeric`). A limma or
 dreamlet table has no SE column: add `se = logFC / t`, as dreamlet's `run_mash`
 does.
 
@@ -132,7 +132,7 @@ Required checks (docs/pipeline-skills.md, adopted 2026-10-27):
 
 ## Parameters (all required, no defaults)
 
-Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
+Ask these through the analysis contract: `../lucid-coder/references/contracts.md`.
 
 Each row is a grill question. Ask the user; never fill one in.
 

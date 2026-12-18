@@ -1,8 +1,9 @@
 {
   "name": "lucid-coder",
-  "version": "0.5.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "scripts": {
-    "test": "node --test 'tests/*.test.js' 'eval/tests/*.test.js'"
+    "test": "node --test 'tests/*.test.js' 'eval/tests/*.test.js'",
+    "stage:agy": "node scripts/stage-agy.js"
   }
 }

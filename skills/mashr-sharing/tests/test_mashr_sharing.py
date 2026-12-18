@@ -358,6 +358,10 @@ def test_argument_errors(tmp_path, de, changes, message):
             "1 gene symbol(s) map to several gene ids: "
             "G0000 -> ENSG90000000000.1, ENSG90000000001.1",
         ),
+        (
+            lambda t: t.assign(gene_symbol=t["gene_symbol"].where(t.index != 0, "")),
+            "1 rows of the --de table for 'B' have an empty gene_symbol",
+        ),
     ],
 )
 def test_table_errors(tmp_path, edit, message):
@@ -416,5 +420,47 @@ def test_non_finite_refused(tmp_path, bad, column):
     assert is_error(
         completed,
         f"column '{column}' in the --de table for 'B' must be numeric with no "
+        "missing values",
+    )
+
+
+@needs_r
+def test_tested_na_dropped_and_literal_na_symbol_kept(tmp_path):
+    de_args = []
+    for ct in CELL_TYPES:
+        table = pd.read_csv(
+            EXAMPLES / f"demo_{ct}.tsv", sep="\t", dtype=str, keep_default_na=False
+        )
+        table["status"] = "tested"
+        table.loc[0, "gene_symbol"] = "NA"
+        if ct == "B":
+            table.loc[1, "log2_fc"] = "NA"
+            table.loc[2, "lfc_se"] = "NA"
+        de_args.extend(["--de", write_table(tmp_path, ct, table)])
+    completed = run_with(tmp_path, de=de_args)
+    assert completed.returncode == 0, completed.stderr
+    res = json.loads((tmp_path / "out" / "result.json").read_text())
+    assert res["rows_dropped_untested"]["B"] == 2
+    assert res["rows_dropped_untested"]["CD4T"] == 0
+    posterior = pd.read_csv(
+        tmp_path / "out" / "tables" / "posterior.tsv",
+        sep="\t",
+        dtype={"gene_symbol": str},
+        keep_default_na=False,
+    )
+    assert "NA" in set(posterior["gene_symbol"])
+
+
+@pytest.mark.parametrize("bad", ["abc", "Inf"])
+def test_non_numeric_string_refused(tmp_path, bad):
+    table = pd.read_csv(
+        EXAMPLES / "demo_B.tsv", sep="\t", dtype=str, keep_default_na=False
+    )
+    table.loc[0, "log2_fc"] = bad
+    de = ["--de", write_table(tmp_path, "B", table), *DE[2:]]
+    completed = run_with(tmp_path, de=de)
+    assert is_error(
+        completed,
+        "column 'log2_fc' in the --de table for 'B' must be numeric with no "
         "missing values",
     )

@@ -22,7 +22,7 @@ function shell(command, cwd) {
 const rscript = (args, cwd) => shell(`Rscript ${args}`, cwd);
 
 // R_ROOT overrides the default prefix; with no R on either path every gate test skips.
-const hasR = rscript('-e "invisible(1)"', root).status === 0;
+const hasR = fs.existsSync(path.join(R_BIN, 'Rscript')) && rscript('-e "invisible(1)"', root).status === 0;
 
 function fileHashes(dir) {
   const hashes = {};

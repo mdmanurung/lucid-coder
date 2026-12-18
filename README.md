@@ -1,9 +1,9 @@
 # lucid-coder
 
-A Claude Code plugin for readable, reproducible R and Python in computational
-biology. It gives Claude one house style for analysis code and figures, 21
-tested pipeline skills for single-cell and statistics work, and rules learned
-from your own corrections.
+A Claude Code and Antigravity plugin for house-styled, reproducible R and Python
+in computational biology. It gives the agent one house style for analysis code
+and figures, 21 tested pipeline skills for single-cell and statistics work, and
+rules learned from your own corrections.
 
 **Docs:** <https://mdmanurung.github.io/lucid-coder/>
 
@@ -17,6 +17,19 @@ In Claude Code:
 ```
 
 Start a new session. The rules load at session start and into every subagent.
+
+In Antigravity, from a release `.zip`:
+
+```bash
+agy plugin install https://github.com/mdmanurung/lucid-coder/releases/latest/download/lucid-coder-agy.zip
+```
+
+Or from a clone of this repository:
+
+```bash
+node scripts/stage-agy.js /tmp/lucid-agy/lucid-coder
+agy plugin install /tmp/lucid-agy/lucid-coder
+```
 
 ## What is inside
 
@@ -32,8 +45,9 @@ Start a new session. The rules load at session start and into every subagent.
   sc-annotate, sc-markers, pseudobulk-de, sc-de, variance-partition,
   mashr-sharing, composition, milo-da, enrichment, signature-scoring,
   tf-activity, gene-programs, ccc, trajectory, velocity, mofa, group-tests and
-  longitudinal. Each is a tested script with no analysis defaults, fixed
-  errors and a fixed output tree.
+  longitudinal. Each is a tested script with no analysis defaults (package
+  defaults kept fixed are listed per skill under "Fixed method settings"),
+  fixed errors and a fixed output tree.
 - **Strict rewrite** (`/lucid-coder:rewrite`, experimental, off by default):
   runs only when you ask for it by name or ask to refactor code with outputs
   unchanged. It assesses first and may answer no-change. A candidate is
@@ -44,13 +58,13 @@ Start a new session. The rules load at session start and into every subagent.
 
 | Command | Effect |
 |---|---|
-| `/lucid-coder status` | Show whether the persona is on |
+| `/lucid-coder status` | Show persona mode, language tier, review profile and nudge state |
 | `/lucid-coder off`, `/lucid-coder on` | Turn the persona off or on |
 | `/lucid-coder lang r` (`python`, `both`, `auto`) | Choose which language rules load |
 | `/lucid-coder profile standard` (`off`, `lightweight`, `rigorous`) | Choose the review profile for this repo; review stays manual |
 | `/lucid-coder nudge off` | Stop the one-line "save this as a rule?" offer |
 | `/lucid-coder:learn` | Save a correction as a rule |
-| `/lucid-coder:rules` | List, approve, retire or trust rules |
+| `/lucid-coder:rules` | List, approve, retire, import or trust rules |
 | `/lucid-coder:review` | Review code against the house style, with optional scientific, craft, architecture and documentation modes; writes nothing |
 | `/lucid-coder:rewrite` | Experimental: refactor with outputs unchanged; runs only when you ask for it |
 | `/lucid-coder:align` | Install the house configs (air, ruff, lintr, palettes) into a repo, one diff at a time |
@@ -129,6 +143,8 @@ export LUCID_SUBAGENT_MATCHER='^(?!.*(?<![a-z])(review|audit))'
 
 This example still gives the persona to `preview-builder`, and also to a
 reviewer named `code-critic`; add such names to the pattern yourself.
+`LUCID_SUBAGENT_MATCHER` applies in Claude Code only (Antigravity `SessionStart`
+payloads do not carry an `agent_type` field).
 
 ## Troubleshooting
 
@@ -145,6 +161,8 @@ reviewer named `code-critic`; add such names to the pattern yourself.
 
 - The skill tests run synthetic demos and check the command-line contract.
   They do not validate results on your data.
+- Repeat runs on one host and thread count match; results can differ across CPU
+  architectures, BLAS builds or thread counts.
 - The plugin picks no analysis value for you. Each skill lists the package
   defaults it keeps under "Fixed method settings".
 - Review reports and never edits. Rewrite runs only when you ask for it, by
@@ -159,8 +177,22 @@ quarto preview site               # docs site
 ```
 
 GitHub Actions runs `npm test` and `claude plugin validate --strict .` on every push
-(`.github/workflows/test.yml`). A second job, `skills`, runs every pipeline skill's
+(`.github/workflows/test.yml`). Locally, run `claude plugin validate --strict .` in
+a clean checkout without `.pixi/` (a populated `.pixi/` tree exceeds its file-scan
+timeout). For Antigravity, stage and validate with
+`npm run stage:agy -- /tmp/lucid-agy/lucid-coder && agy plugin validate --strict /tmp/lucid-agy/lucid-coder`.
+A second job, `skills`, runs every pipeline skill's
 pytest suite in the pixi `dev` env. Each pipeline skill's test command is in its
 `references/maintainer.md`. Maintainer rules are in `AGENTS.md`. See
 [Develop](https://mdmanurung.github.io/lucid-coder/develop.html) for the full
 guide.
+
+## License and citation
+
+`lucid-coder` is released under the MIT License (`LICENSE`), except
+`eval/tasks/07_repeated-visits/`, `eval/tasks/07b_repeated-visits-na/`, and
+`eval/tasks/07c_repeated-visits-implicit/`, which redistribute subsetted MOCHA
+benchmark tables under GPL-3.0 (`NOTICE.md` and `LICENSE-GPL-3.0.txt` in each
+task directory; excluded from installed plugin bundles).
+
+If you use `lucid-coder` in your work, please cite `CITATION.cff`.

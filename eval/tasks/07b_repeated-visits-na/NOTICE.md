@@ -20,4 +20,4 @@ available samples for `truth/tf_time.tsv`.
 
 These files are redistributed under GPL-3.0, as the source requires. The full text is in
 `LICENSE-GPL-3.0.txt` next to this file. Only this folder (`eval/tasks/07b_repeated-visits-na/`)
-and task 07's folder are GPL-3.0; the licence of the rest of the repository is undecided.
+and task 07's folder are GPL-3.0; the rest of the repository is MIT (`LICENSE` at the repository root).

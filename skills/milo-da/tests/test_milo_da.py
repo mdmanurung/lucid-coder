@@ -354,3 +354,15 @@ def test_blank_label_refused(tmp_path, col, blank):
     n = int((samples == samples.iloc[0]).sum())
     completed = run_with(tmp_path, adata=edited_demo(tmp_path, edit))
     assert is_error(completed, f"column '{col}' has {n} missing label(s)")
+
+
+def test_unused_category_in_contrast_succeeds(tmp_path):
+    def add_unused(adata):
+        levels = list(dict.fromkeys(adata.obs["condition"].astype(str)))
+        adata.obs["condition"] = pd.Categorical(
+            adata.obs["condition"].astype(str),
+            categories=[*levels, "unused"],
+        )
+
+    completed = run_with(tmp_path, adata=edited_demo(tmp_path, add_unused))
+    assert completed.returncode == 0, completed.stderr

@@ -1,0 +1,31 @@
+id: stats.longitudinal-lmer
+version: 0.1.0
+status: candidate
+question: >
+  Model repeated sample-level feature values over visits with covariates and
+  subject-level random effects.
+modalities: [sample_table, olink_npx, clr_frequencies, pseudobulk_normalized]
+designs: [longitudinal, repeated_measures]
+requires:
+  - sample_id
+  - donor_id
+statistical_unit: biological_replicate
+observation_unit: sample_visit
+methods:
+  preferred: [lmerTest_satterthwaite]
+  alternatives: [paired_wilcoxon]
+checks:
+  - unique_feature_subject_time_rows
+  - design_matrix_full_rank
+  - singular_and_unconverged_fits_flagged
+methodology:
+  - doi: 10.18637/jss.v067.i01
+  - doi: 10.18637/jss.v082.i13
+  - doi: 10.18637/jss.v045.i03
+  - doi: 10.1111/j.2517-6161.1995.tb02031.x
+verification:
+  documentation_reviewed: false
+  source_verified: false
+  executed: false
+  simulation_calibrated: false
+  scientifically_approved: false

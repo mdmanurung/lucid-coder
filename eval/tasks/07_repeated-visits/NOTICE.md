@@ -16,4 +16,4 @@ What was taken, from `SuppFig17_ZeroInflatedGLMMs/`:
 `make-inputs.R` in this folder does the subsetting and records how the 30 TFs were picked.
 These files are redistributed under GPL-3.0, as the source requires. The full text is in
 `LICENSE-GPL-3.0.txt` next to this file. Only this folder (`eval/tasks/07_repeated-visits/`) is
-GPL-3.0; the licence of the rest of the repository is undecided.
+GPL-3.0; the rest of the repository is MIT (`LICENSE` at the repository root).

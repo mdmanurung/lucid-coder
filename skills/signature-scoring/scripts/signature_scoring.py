@@ -215,10 +215,11 @@ def load(p):
     if n_groups > len(GROUP_COLOURS):
         fail(ERRORS, "many_groups", col=group, n=n_groups, max=len(GROUP_COLOURS))
 
-    listed = pd.read_csv(p["gene_sets"], sep="\t", dtype=str)
+    listed = pd.read_csv(p["gene_sets"], sep="\t", dtype=str, keep_default_na=False)
     if not {"set", "gene"} <= set(listed.columns):
         fail(ERRORS, "bad_gene_sets", cols=", ".join(listed.columns))
-    listed = listed[["set", "gene"]].dropna().drop_duplicates()
+    listed = listed[["set", "gene"]]
+    listed = listed[(listed["set"] != "") & (listed["gene"] != "")].drop_duplicates()
     listed = listed.sort_values(["set", "gene"])
     # Set names become file names; anything else could escape figures/.
     bad = sorted(n for n in listed["set"].unique() if not re.fullmatch(r"[\w.-]+", n))

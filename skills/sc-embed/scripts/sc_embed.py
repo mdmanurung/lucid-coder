@@ -7,20 +7,30 @@ Notes:   Every analysis argument is required; --demo alone pins the demo values.
          Steps run in a fixed order; see SKILL.md. Bad input: "ERROR: ..." and exit 2.
 """
 
-import argparse
-from pathlib import Path
+import os
 
-import anndata as ad
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-from matplotlib.ticker import MaxNLocator
-from scipy import sparse
-from threadpoolctl import threadpool_limits
+for _var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMBA_NUM_THREADS",
+):
+    os.environ.setdefault(_var, "1")
 
-from palettes import TOL_RAINBOW_INDEX, categorical_palette
-from plots import plot_composition, plot_embedding
-from skillkit import (
+import argparse  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import anndata as ad  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from matplotlib.ticker import MaxNLocator  # noqa: E402
+from scipy import sparse  # noqa: E402
+from threadpoolctl import threadpool_limits  # noqa: E402
+
+from palettes import TOL_RAINBOW_INDEX, categorical_palette  # noqa: E402
+from plots import plot_composition, plot_embedding  # noqa: E402
+from skillkit import (  # noqa: E402
     check_finite,
     check_rules,
     check_unique,
@@ -34,7 +44,7 @@ from skillkit import (
     write_reproducibility,
     write_result,
 )
-from theme import save_panel
+from theme import save_panel  # noqa: E402
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 ANALYSIS_ARGS = [

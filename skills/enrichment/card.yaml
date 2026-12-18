@@ -1,0 +1,31 @@
+id: de.enrichment.fgsea-ora
+version: 0.1.0
+status: candidate
+question: >
+  Test gene sets for enrichment in ranked differential expression statistics
+  (fgsea) or over-representation among significant genes (ORA).
+modalities: [de_tables]
+designs: [contrast_summary]
+requires:
+  - gene_symbol
+statistical_unit: gene_set_within_contrast
+observation_unit: gene_set_contrast_pair
+methods:
+  preferred: [fgsea_preranked, ora_fisher_exact]
+  alternatives: [zenith_dreamlet]
+checks:
+  - unique_genes_per_de_table
+  - stated_universe_and_size_bounds
+  - bh_within_contrast
+methodology:
+  - doi: 10.1101/060012
+  - doi: 10.1073/pnas.0506580102
+  - doi: 10.1016/j.cels.2015.12.004
+  - doi: 10.1038/s41592-019-0686-2
+  - doi: 10.1111/j.2517-6161.1995.tb02031.x
+verification:
+  documentation_reviewed: false
+  source_verified: false
+  executed: false
+  simulation_calibrated: false
+  scientifically_approved: false

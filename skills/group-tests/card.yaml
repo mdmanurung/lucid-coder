@@ -1,0 +1,28 @@
+id: stats.group-tests
+version: 0.1.0
+status: candidate
+question: >
+  Compare sample-level feature values between two groups or test monotonic
+  or linear association with a numeric covariate.
+modalities: [sample_table, olink_npx, cell_frequencies, signature_scores]
+designs: [independent, paired, correlation]
+requires:
+  - sample_id
+statistical_unit: biological_replicate
+observation_unit: sample
+methods:
+  preferred: [wilcoxon_ranksum, wilcoxon_signed_rank, spearman, pearson]
+  alternatives: [lmer_longitudinal]
+checks:
+  - unique_feature_subject_rows
+  - complete_pairs_for_paired_test
+  - finite_values
+methodology:
+  - doi: 10.1038/s41592-019-0686-2
+  - doi: 10.1111/j.2517-6161.1995.tb02031.x
+verification:
+  documentation_reviewed: false
+  source_verified: false
+  executed: false
+  simulation_calibrated: false
+  scientifically_approved: false

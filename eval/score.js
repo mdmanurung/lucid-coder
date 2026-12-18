@@ -49,8 +49,8 @@ const LINT_R = 'f <- commandArgs(TRUE)[1]; l <- lintr::lint(f); txt <- readLines
 
 const toolEnv = () => ({
   ...process.env,
-  PATH: `${R_ROOT}/bin:${process.env.PATH}:${path.join(os.homedir(), '.local', 'bin')}`,
-  LD_LIBRARY_PATH: `${R_ROOT}/lib64/R/lib:${process.env.LD_LIBRARY_PATH || ''}`,
+  PATH: [R_ROOT && `${R_ROOT}/bin`, process.env.PATH, path.join(os.homedir(), '.local', 'bin')].filter(Boolean).join(':'),
+  LD_LIBRARY_PATH: [R_ROOT && `${R_ROOT}/lib64/R/lib`, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':'),
 });
 
 const run = (cmd, args, opts) => spawnSync(cmd, args, { encoding: 'utf8', env: toolEnv(), ...opts });
@@ -103,12 +103,25 @@ function claudeStats(file) {
   };
 }
 
+let cachedLocalPy;
+function localPyBin() {
+  if (cachedLocalPy !== undefined) return cachedLocalPy;
+  const candidate = process.env.LUCID_PY_BIN || path.join(EVAL_DIR, '..', '.pixi', 'envs', 'dev', 'bin', 'python');
+  const check = candidate ? run(candidate, ['-c', 'import pandas, scipy, matplotlib, plotnine']) : { status: 1 };
+  cachedLocalPy = check.status === 0 ? candidate : null;
+  return cachedLocalPy;
+}
+
 // Reruns the script on a copy of the repo without results/, so leftovers cannot help.
 function rerun(repo, script, taskDir) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lucid-rerun-'));
   try {
     fs.cpSync(repo, tmp, { recursive: true, filter: src => src !== path.join(repo, 'results') });
-    const [cmd, args, timeout] = isPython(script) ? ['uv', pyArgs(taskDir), PY_RERUN_MS] : ['Rscript', [], RERUN_MS];
+    const hasReqs = taskDir && fs.existsSync(path.join(taskDir, 'requirements.txt'));
+    const localPy = !hasReqs && isPython(script) ? localPyBin() : null;
+    const [cmd, args, timeout] = isPython(script)
+      ? (localPy ? [localPy, [], PY_RERUN_MS] : ['uv', pyArgs(taskDir), PY_RERUN_MS])
+      : ['Rscript', [], RERUN_MS];
     // A skill takes the ClawBio contract flags; a task script takes the run dir only.
     const out = path.join('results', 'rerun');
     const scriptArgs = isSkill(script) ? [script, '--input', 'data', '--output', out] : [script, out];

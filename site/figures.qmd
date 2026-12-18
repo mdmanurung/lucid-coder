@@ -65,7 +65,7 @@ or import them. Every function returns a ggplot object, in either language.
 | `plot_feature` | One value on an embedding |
 | `plot_composition` | Stacked proportions per sample |
 | `plot_scatter_fit` | Scatter with a fitted line |
-| `compose_figure(panels, width_mm, height_mm, ...)` | R only: places panels in exact millimetre cells with bold panel letters; stops when the cells do not fill the page |
+| `compose_figure(panels, width_mm, height_mm, ...)` | R and Python (patchwork / plotnine): places panels in exact millimetre cells with bold panel letters; stops when the cells do not fill the page |
 | `get_legend(plot)` | R only: extracts one legend for its own cell |
 | `save_panel(plot, data, run_dir, name, width_mm, height_mm)` | Writes PDF, PNG and CSV |
 

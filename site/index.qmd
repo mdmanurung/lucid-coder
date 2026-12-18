@@ -1,13 +1,12 @@
 ---
 title: "lucid-coder"
-subtitle: "Readable, reproducible R and Python for computational biology, as a Claude Code plugin"
+subtitle: "Readable, reproducible R and Python for computational biology, as a Claude Code and Antigravity plugin"
 toc: false
 ---
 
-lucid-coder makes Claude write analysis code the way a careful computational
-biologist does. Every session gets one house style for scripts and figures.
-Standard analyses run through tested scripts instead of fresh code. Your own
-corrections become rules that last.
+lucid-coder gives Claude Code and Antigravity one house style for analysis
+scripts and figures, 21 tested pipeline skills for standard single-cell and
+statistics work, and rules learned from your own corrections.
 
 ## Install
 
@@ -25,6 +24,18 @@ To try a local checkout without installing it:
 
 ```bash
 claude --plugin-dir /path/to/lucid-coder
+```
+
+In Antigravity, from a release `.zip`:
+
+```bash
+agy plugin install https://github.com/mdmanurung/lucid-coder/releases/latest/download/lucid-coder-agy.zip
+```
+
+Or from a clone of this repository:
+
+```bash
+node scripts/stage-agy.js <target-dir>/lucid-coder && agy plugin install <target-dir>/lucid-coder
 ```
 
 ## What you get
@@ -56,13 +67,13 @@ gene-id column. To see a skill work without your data, ask for its demo:
 
 | Command | Effect |
 |---|---|
-| `/lucid-coder status` | Show whether the persona is on |
+| `/lucid-coder status` | Show persona mode, language tier, review profile and nudge state |
 | `/lucid-coder off`, `/lucid-coder on` | Turn the persona off or on |
 | `/lucid-coder lang r` (`python`, `both`, `auto`) | Choose which language rules load |
 | `/lucid-coder profile standard` (`off`, `lightweight`, `rigorous`) | Choose the review profile for this repo; review stays manual |
 | `/lucid-coder nudge off` | Stop the one-line "save this as a rule?" offer |
 | `/lucid-coder:learn` | Save a correction as a rule |
-| `/lucid-coder:rules` | List, approve, retire or trust rules |
+| `/lucid-coder:rules` | List, approve, retire, import or trust rules |
 | `/lucid-coder:review` | Review code against the house style, with optional scientific, craft, architecture and documentation modes; writes nothing |
 | `/lucid-coder:rewrite` | Experimental: refactor with outputs unchanged; runs only when you ask for it |
 | `/lucid-coder:align` | Install the house configs (air, ruff, lintr, palettes) into a repo, one diff at a time |

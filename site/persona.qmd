@@ -4,20 +4,27 @@ title: "Persona and rules"
 
 ## How the rules load
 
-The plugin has three hooks:
+The plugin has three Claude Code hooks:
 
 | Hook | When | What it does |
 |---|---|---|
 | `SessionStart` | start, resume, clear, compact | Injects the core rules, the house rules, your approved learned rules and the language tiers |
 | `SubagentStart` | each subagent | Injects the same rules, so delegated code follows them too |
-| `UserPromptSubmit` | each prompt | Handles `/lucid-coder on/off/status/nudge/lang`; adds at most one nudge line when a prompt reads like a lasting correction |
+| `UserPromptSubmit` | each prompt | Handles `/lucid-coder on/off/status/nudge/lang/profile`; adds at most one nudge line when a prompt reads like a lasting correction |
+
+In Antigravity, `hooks/agy.js` provides hook parity across `SessionStart` (core
+rules, language tiers, environment, review profile and learned rules) and
+`PreInvocation` (handling `/lucid-coder` commands and the correction nudge).
 
 SessionStart and SubagentStart each run twice: once for the core rules and
 language tiers, once for your learned rules. Claude Code caps each hook's text
 at 10,000 characters, so the learned rules get their own budget (about 9,000).
 Approving a rule warns when active rules no longer fit.
 
-Prompt text is never stored. Only the on/off flags are written to disk.
+Prompt text is never stored. Only the on/off flags, language tier, and per-repo
+review profile (`/lucid-coder profile standard` — `off`, `lightweight`,
+`standard` or `rigorous`, taking effect at the next session start) are written
+to disk.
 
 ## The rule files
 
@@ -62,13 +69,17 @@ A correction such as "always use `|>`, never `%>%`" can become a rule:
 3. You approve the wording. The rule loads at every later session start.
 
 Manage rules with `/lucid-coder:rules`: list, approve, reject, supersede or
-retire one. The narrowest scope wins within a topic.
+retire one, or run `import --from-claude` to bring learned rules over from
+Claude Code's store (previewing with `--dry-run --json` first). The narrowest
+scope wins within a topic.
 
-A team can share rules through `lucid-coder.rules.json` at a repository root.
-That file loads only after you trust it. `/lucid-coder:rules trust --show` prints
-the file and its sha256; `trust --sha256 <hash>` trusts exactly that content and
-refuses if the file changed since you read it. Rules that fail the store's checks
-are skipped even when trusted.
+A team can share rules through `lucid-coder.rules.json` at a repository root,
+and point to R and Python environments through `lucid-coder.yaml`. Both files
+load only after you trust them. `/lucid-coder:rules trust --show` prints each
+file and its sha256; `trust --sha256 <hash>` trusts exactly that content and
+refuses if the file changed since you read it. An untrusted `lucid-coder.yaml`
+prompts the hook to ask which R and Python to use; rules that fail the store's
+checks are skipped even when trusted.
 
 ## Biology-core claims
 

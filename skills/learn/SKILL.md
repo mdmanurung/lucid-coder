@@ -22,6 +22,8 @@ The store CLI is:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.js" <command>
 ```
 
+If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root directory (two directories above this SKILL.md).
+
 ## Steps
 
 1. Pick the topic key. Use a key from

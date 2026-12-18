@@ -2,6 +2,7 @@
 // The one writer of the learned-rules store (PLAN.md 5.2). Exit 0 ok,
 // 1 usage or validation error, 2 conflict with an active rule.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { parseArgs } = require('util');
 const { dataDir, repoInfo, langKey, sha256, ruleProblem, STATUSES, readActiveRules, renderLearned, learnedLines, LEARNED_BUDGET,
@@ -17,6 +18,7 @@ const USAGE = `Usage: node scripts/rules.js <command>
   supersede <new-id> <old-id>
   reject <id>
   retire <id>
+  import [<file> | --from-claude] [--dry-run] [--json]
   trust --show | trust --sha256 <hash>
   harvest [--since-last] [--json] | harvest --mark-seen`;
 
@@ -28,6 +30,15 @@ function die(msg, code = 1) {
 const today = () => new Date().toISOString().slice(0, 10);
 const storePath = () => path.join(dataDir(), 'rules.json');
 const scopeKey = s => [s.kind, s.language || s.repo || s.glob || ''].join(':');
+
+function claudeStorePath() {
+  const cfg = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+  try {
+    const pointed = fs.readFileSync(path.join(cfg, '.lucid-coder-data'), 'utf8').trim();
+    if (pointed) return path.join(pointed, 'rules.json');
+  } catch (e) {}
+  return path.join(cfg, 'lucid-coder', 'rules.json');
+}
 
 function scopeText(s) {
   return s.kind === 'global' ? 'global' : `${s.kind}: ${s.language || s.repo || s.glob}`;
@@ -174,6 +185,81 @@ const commands = {
     console.log('Retired ' + id);
   },
 
+  import(store, args, opts) {
+    const fromClaude = Boolean(opts['from-claude']);
+    if ((fromClaude && args.length !== 0) || (!fromClaude && args.length !== 1)) die(USAGE);
+    const srcFile = fromClaude ? claudeStorePath() : path.resolve(args[0]);
+    let srcText;
+    try {
+      srcText = fs.readFileSync(srcFile, 'utf8');
+    } catch (e) {
+      die(`Cannot read ${srcFile}: ${e.message}`);
+    }
+    let src;
+    try { src = JSON.parse(srcText); } catch (e) {}
+    if (!src || !Array.isArray(src.rules)) {
+      die(`${srcFile} is not a valid rules store.`);
+    }
+
+    const incoming = src.rules.filter(r => r && r.status === 'active');
+    const srcKeys = new Set();
+    for (const r of incoming) {
+      const problem = ruleProblem(r);
+      if (problem) die(`Cannot import: ${problem}`);
+      const key = r.topic + '|' + scopeKey(r.scope);
+      if (srcKeys.has(key)) die(`Cannot import: two active rules in ${srcFile} for ${r.topic} (${scopeText(r.scope)})`);
+      srcKeys.add(key);
+    }
+
+    const activeByKey = new Map(
+      store.rules
+        .filter(r => r && r.status === 'active')
+        .map(r => [r.topic + '|' + scopeKey(r.scope), r]),
+    );
+    let last = Math.max(0, ...store.rules.map(r => parseInt(String(r.id).slice(2), 10) || 0));
+    const imported = [];
+    let skipped = 0;
+
+    for (const r of incoming) {
+      const existing = activeByKey.get(r.topic + '|' + scopeKey(r.scope));
+      if (existing) {
+        if (existing.statement === r.statement) {
+          skipped++;
+          continue;
+        }
+        die(`Conflict on ${r.topic} (${scopeText(r.scope)}): active ${existing.id} says "${existing.statement}", incoming says "${r.statement}"`, 2);
+      }
+      imported.push({
+        id: 'r-' + String(++last).padStart(4, '0'),
+        topic: r.topic,
+        scope: r.scope,
+        statement: r.statement,
+        why: r.why,
+        good: r.good || null,
+        bad: r.bad || null,
+        status: 'active',
+        supersedes: null,
+        source: r.source,
+        created: r.created || today(),
+        approved: r.approved || today(),
+      });
+    }
+
+    if (!opts['dry-run'] && imported.length) {
+      store.rules.push(...imported);
+      save(store);
+    }
+
+    if (opts.json) {
+      return console.log(JSON.stringify({ dry_run: Boolean(opts['dry-run']), imported, skipped }, null, 2));
+    }
+    const label = n => `active ${n === 1 ? 'rule' : 'rules'}`;
+    const verb = opts['dry-run'] ? 'Would import' : 'Imported';
+    console.log(`${verb} ${imported.length} ${label(imported.length)} (${skipped} already present).`);
+    for (const r of imported) console.log(show(r));
+    if (!opts['dry-run']) hiddenWarning();
+  },
+
   // Covers the team rules file and lucid-coder.yaml (the env the hook names).
   // --show prints each file present and its hash from one read; --sha256 trusts
   // only the file with that content, so an edit between review and trust is refused.
@@ -225,7 +311,7 @@ function main() {
       allowPositionals: true,
       options: Object.fromEntries(
         ['status', 'topic', 'scope', 'language', 'glob', 'repo', 'statement', 'why', 'good', 'bad', 'source', 'sha256']
-          .map(k => [k, { type: 'string' }]).concat(['json', 'since-last', 'mark-seen', 'show'].map(k => [k, { type: 'boolean' }]))),
+          .map(k => [k, { type: 'string' }]).concat(['json', 'since-last', 'mark-seen', 'show', 'dry-run', 'from-claude'].map(k => [k, { type: 'boolean' }]))),
     });
   } catch (e) {
     die(`${e.message}\n${USAGE}`);
@@ -233,8 +319,12 @@ function main() {
   const [command, ...args] = parsed.positionals;
   if (command === 'harvest') return harvestCommand(parsed.values);
   if (!commands[command]) die(USAGE);
-  const needs = { approve: 1, reject: 1, retire: 1, supersede: 2 }[command] || 0;
-  if (args.length !== needs) die(USAGE);
+  if (command === 'import') {
+    if (args.length > 1) die(USAGE);
+  } else {
+    const needs = { approve: 1, reject: 1, retire: 1, supersede: 2 }[command] || 0;
+    if (args.length !== needs) die(USAGE);
+  }
   commands[command](load(), args, parsed.values);
 }
 

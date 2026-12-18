@@ -398,3 +398,23 @@ def test_non_finite_x_refused(tmp_path, bad):
     assert completed.returncode == 2
     assert "ERROR: X has 1 non-finite (NaN, Inf or -Inf) value(s)" in completed.stderr
     assert "Traceback" not in completed.stderr
+
+
+def test_literal_na_gene_symbol_in_gene_sets(tmp_path):
+    gs = pd.read_csv(DEMO_SETS, sep="\t", dtype=str, keep_default_na=False)
+    first_set = gs.loc[0, "set"]
+    first_gene = gs.loc[0, "gene"]
+    gs.loc[0, "gene"] = "NA"
+    gs_path = tmp_path / "gene_sets.tsv"
+    gs.to_csv(gs_path, sep="\t", index=False)
+
+    adata = ad.read_h5ad(DEMO)
+    adata.var_names = ["NA" if g == first_gene else g for g in adata.var_names]
+    adata_path = tmp_path / "adata.h5ad"
+    adata.write_h5ad(adata_path)
+
+    completed = run_with(tmp_path, adata=str(adata_path), gene_sets=str(gs_path))
+    assert completed.returncode == 0, completed.stderr
+    sets_tbl = pd.read_csv(tmp_path / "out" / "tables" / "genes_found.tsv", sep="\t")
+    row = sets_tbl[sets_tbl["set"] == first_set].iloc[0]
+    assert row["n_found"] == row["n_listed"]

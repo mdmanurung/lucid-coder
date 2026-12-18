@@ -19,8 +19,20 @@ const FALLBACK_CORE = [
   'Add a check only if it stops silent data loss, a silent mislabel or a silent overwrite.',
 ].join('\n');
 
+// Antigravity sets PLUGIN_DATA in hooks and ANTIGRAVITY_APP_DATA_DIR in tool
+// shells (where <appDataDir>/plugin_data/lucid-coder is writable in the sandbox).
+// Explicit CLAUDE_* variables win so Claude Code and its tests stay isolated.
+function agyDataDir() {
+  if (process.env.CLAUDE_CONFIG_DIR || process.env.CLAUDE_PLUGIN_DATA) return null;
+  if (process.env.PLUGIN_DATA) return process.env.PLUGIN_DATA;
+  if (process.env.ANTIGRAVITY_APP_DATA_DIR) {
+    return path.join(process.env.ANTIGRAVITY_APP_DATA_DIR, 'plugin_data', 'lucid-coder');
+  }
+  return null;
+}
+
 function stateDir() {
-  return process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+  return process.env.CLAUDE_CONFIG_DIR || agyDataDir() || path.join(os.homedir(), '.claude');
 }
 
 function flagPath() {
@@ -35,6 +47,8 @@ function pointerPath() {
 // to the dir the plugin really uses.
 function dataDir() {
   if (process.env.CLAUDE_PLUGIN_DATA) return process.env.CLAUDE_PLUGIN_DATA;
+  const agy = agyDataDir();
+  if (agy) return agy;
   try {
     const pointed = fs.readFileSync(pointerPath(), 'utf8').trim();
     if (pointed) return pointed;
@@ -115,17 +129,24 @@ function setMode(mode) {
   try { fs.unlinkSync(flagPath()); } catch (e) {}
 }
 
+// Antigravity reserves <plugin_root>/rules/ for frontmatter-triggered static
+// rules, so stage-agy.js places the hook tier fragments in hooks/rules/.
+function rulesDir() {
+  const bundled = path.join(__dirname, 'rules');
+  return fs.existsSync(bundled) ? bundled : path.join(__dirname, '..', 'rules');
+}
+
 // core.md is the persona (judgement, with its why); house.md is the user-decided
 // conventions as flat rules. Both are injected together, before the language tiers.
 function readCore() {
   let core;
   try {
-    core = fs.readFileSync(path.join(__dirname, '..', 'rules', 'core.md'), 'utf8').trim();
+    core = fs.readFileSync(path.join(rulesDir(), 'core.md'), 'utf8').trim();
   } catch (e) {
     return FALLBACK_CORE;
   }
   try {
-    core += '\n\n' + fs.readFileSync(path.join(__dirname, '..', 'rules', 'house.md'), 'utf8').trim();
+    core += '\n\n' + fs.readFileSync(path.join(rulesDir(), 'house.md'), 'utf8').trim();
   } catch (e) {}
   return core;
 }
@@ -135,13 +156,13 @@ function readCore() {
 function readTiers(langs) {
   const tiers = [];
   for (const lang of langs) {
-    try { tiers.push(fs.readFileSync(path.join(__dirname, '..', 'rules', `${lang}.md`), 'utf8').trim()); } catch (e) {}
+    try { tiers.push(fs.readFileSync(path.join(rulesDir(), `${lang}.md`), 'utf8').trim()); } catch (e) {}
   }
   return tiers;
 }
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'renv', '.venv', '__pycache__', 'results',
-  'data', '.pixi', '.snakemake', 'work', '.claude']);
+  'data', '.pixi', '.snakemake', 'work', '.claude', '.agents', '.agent', '.gemini']);
 const LANG_EXT = { '.r': 'r', '.rmd': 'r', '.qmd': 'r', '.py': 'python', '.ipynb': 'python' };
 const DETECT_DEPTH = 3;
 // SessionStart has a 30 s timeout, but a loaded node can spend most of it
@@ -180,6 +201,77 @@ function detectLanguages(cwd, { budgetMs = SCAN_MS, maxEntries = SCAN_ENTRIES } 
   };
   walk(cwd, 0);
   return found;
+}
+
+function globToRegExp(glob) {
+  if (typeof glob !== 'string' || !glob) return null;
+  const g = glob.replace(/\\/g, '/').replace(/^\.\//, '');
+  let re = '^';
+  for (let i = 0; i < g.length; i++) {
+    if (g[i] === '*' && g[i + 1] === '*') {
+      if (g[i + 2] === '/') {
+        re += '(?:.+/)?';
+        i += 2;
+      } else {
+        re += '.*';
+        i += 1;
+      }
+    } else if (g[i] === '*') {
+      re += '[^/]*';
+    } else if (g[i] === '?') {
+      re += '[^/]';
+    } else if ('.\\^$+()[]{}|'.includes(g[i])) {
+      re += '\\' + g[i];
+    } else {
+      re += g[i];
+    }
+  }
+  return new RegExp(re + '$');
+}
+
+function scanWorkspaceFiles(cwd, { budgetMs = SCAN_MS, maxEntries = SCAN_ENTRIES } = {}) {
+  const files = [];
+  const deadline = Date.now() + budgetMs;
+  let entries = 0;
+  let complete = true;
+  const walk = (dir, relDir, depth) => {
+    if (depth > DETECT_DEPTH) return;
+    let handle;
+    try { handle = fs.opendirSync(dir); } catch (e) { complete = false; return; }
+    try {
+      for (let entry; (entry = handle.readSync()) !== null;) {
+        if (++entries > maxEntries || Date.now() >= deadline) {
+          complete = false;
+          return;
+        }
+        const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          if (!SKIP_DIRS.has(entry.name)) walk(path.join(dir, entry.name), rel, depth + 1);
+          if (!complete) return;
+          continue;
+        }
+        files.push(rel);
+      }
+    } catch (e) {
+      complete = false;
+    } finally {
+      try { handle.closeSync(); } catch (e) {}
+    }
+  };
+  walk(cwd, '', 0);
+  return { files, complete };
+}
+
+function matchesWorkspace(glob, files) {
+  let re;
+  try {
+    re = globToRegExp(glob);
+  } catch (e) {
+    return true;
+  }
+  if (!re) return true;
+  const hasSlash = String(glob).replace(/\\/g, '/').replace(/^\.\//, '').includes('/');
+  return files.some(f => re.test(hasSlash ? f : path.posix.basename(f)));
 }
 
 const LANG_VALUES = { r: ['r'], python: ['python'], both: ['r', 'python'] };
@@ -343,15 +435,26 @@ function isTrusted(store, key, file, hash) {
 // Returns the active rules that apply here. A repo file whose hash is not
 // trusted sets rules.notice instead of loading, so render can say so.
 // langs, when given, drops language-scoped rules for languages not in use.
-function readActiveRules(langs) {
+function readActiveRules(langs, cwd = process.cwd()) {
   const store = readStore();
   let repo = null;
-  try { repo = repoInfo(process.cwd()); } catch (e) {}
+  try { repo = repoInfo(cwd); } catch (e) {}
   const applies = s => !s ||
     !(s.kind === 'repo' && !(repo && s.repo === repo.id)) &&
     !(s.kind === 'language' && langs && !langs.includes(s.language));
   const rules = (Array.isArray(store.rules) ? store.rules : []).filter(r =>
     r && r.status === 'active' && applies(r.scope));
+  if (rules.some(r => r.scope && r.scope.kind === 'file-glob')) {
+    const scan = scanWorkspaceFiles(cwd);
+    if (scan.complete && scan.files.length > 0) {
+      for (let i = rules.length - 1; i >= 0; i--) {
+        const s = rules[i].scope;
+        if (s && s.kind === 'file-glob' && !matchesWorkspace(s.glob, scan.files)) {
+          rules.splice(i, 1);
+        }
+      }
+    }
+  }
   if (!repo) return rules;
   try {
     const text = fs.readFileSync(path.join(repo.root, RULES_FILE));
@@ -546,8 +649,8 @@ function readStdin(cb) {
 
 module.exports = {
   FALLBACK_CORE, readMode, setMode, readCore, readActiveRules,
-  readTiers, detectLanguages, readLang, setLang, languages, readProfile, setProfile, profileBlock,
+  readTiers, detectLanguages, globToRegExp, scanWorkspaceFiles, readLang, setLang, languages, readProfile, setProfile, profileBlock,
   escapeRule, render, renderCore, renderLearned, learnedLines, writeOutput, readStdin, readEnv,
-  dataDir, rememberDataDir, repoInfo, langKey, sha256, RULE_MAX, RULES_FILE, ENV_FILE,
+  dataDir, rememberDataDir, stateDir, agyDataDir, repoInfo, langKey, sha256, RULE_MAX, RULES_FILE, ENV_FILE,
   ruleProblem, writeAtomic, STATUSES, SOURCES, LEARNED_BUDGET,
 };

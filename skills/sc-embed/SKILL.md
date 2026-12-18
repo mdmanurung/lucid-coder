@@ -109,7 +109,7 @@ colours repeat, the run prints a `WARNING: palette:` line and finishes, and
 
 ## Parameters (all required, no defaults)
 
-Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
+Ask these through the analysis contract: `../lucid-coder/references/contracts.md`.
 
 Each row is a grill question. Ask the user; never fill one in.
 
@@ -164,7 +164,7 @@ analysis argument is an error.
 9. **Leiden**: `flavor="igraph"`, `n_iterations=--leiden-n-iterations`, undirected, `--resolution`,
    seeded, into `obs["leiden"]`, levels in numeric order.
 
-BLAS and numba run on one thread (`threadpoolctl`, `sc.settings.n_jobs = 1`).
+BLAS and numba are pinned to one thread (`OMP_NUM_THREADS=1`, `NUMBA_NUM_THREADS=1`, `threadpoolctl`, `sc.settings.n_jobs = 1`); repeat runs match on the same host and CPU allocation.
 
 ## Layer contract
 

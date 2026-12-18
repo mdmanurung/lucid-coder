@@ -19,6 +19,7 @@ has already judged. Exact values and their sources are the `fig.*` rows in
 `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/house-style.md`; the
 drawing code is `${CLAUDE_PLUGIN_ROOT}/templates/plots.R` and `plots.py`
 (source `theme.*` and `palettes.*` first; copy all four into the project).
+If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root directory (two directories above this SKILL.md).
 
 ## The reader
 

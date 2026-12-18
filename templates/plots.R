@@ -52,6 +52,21 @@ check_cols <- function(data, cols, fn) {
 # Factor in palette order; palette_for() stops first on any label the palette lacks.
 factor_by_pal <- function(x, pal) {
   palette_for(x, pal)
+  shown <- intersect(names(pal), unique(as.character(x)))
+  if (anyDuplicated(pal[shown])) {
+    cols <- pal[shown]
+    dup <- names(cols)[duplicated(cols)][[1]]
+    col <- cols[[dup]]
+    first <- names(cols)[match(col, cols)]
+    message(sprintf(
+      "WARNING: palette: %d of %d levels reuse a colour (%s and %s share %s); the figure cannot tell them apart",
+      sum(duplicated(cols)),
+      length(shown),
+      first,
+      dup,
+      col
+    ))
+  }
   factor(x, levels = names(pal))
 }
 
@@ -100,7 +115,10 @@ plot_volcano <- function(
   title = NULL
 ) {
   check_cols(data, c(lfc, padj, label), "plot_volcano")
-  significant <- data[[padj]] < padj_max & abs(data[[lfc]]) > lfc_min
+  significant <- !is.na(data[[padj]]) &
+    !is.na(data[[lfc]]) &
+    data[[padj]] < padj_max &
+    abs(data[[lfc]]) > lfc_min
   data$direction <- ifelse(significant, ifelse(data[[lfc]] > 0, "up", "down"), "ns")
   p <- ggplot(data, aes(.data[[lfc]], -log10(.data[[padj]]), colour = direction)) +
     geom_point(size = 0.5) +
@@ -614,5 +632,10 @@ if (sys.nframe() == 0) {
     ),
     "try-error"
   ))
+  de_na <- rbind(de, data.frame(gene = "UNDEF", log2_fc = 4.0, q_value = NA_real_))
+  p_na <- plot_volcano(de_na, "log2_fc", "q_value", 0.05, 1, label = "gene", n_label = 1)
+  built_na <- ggplot_build(p_na)
+  label_data <- built_na$plot$layers[[4]]$data
+  stopifnot(nrow(label_data) > 0, !"UNDEF" %in% label_data$gene, !anyNA(label_data$gene))
   invisible(dev.off())
 }

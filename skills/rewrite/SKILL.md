@@ -30,6 +30,7 @@ The driver is `${CLAUDE_PLUGIN_ROOT}/skills/rewrite/scripts/rewrite.py`
 (standard library, Python 3.11 or newer). Its JSON formats are in
 `references/formats.md`. Every action prints JSON; exit 0 means pass,
 `no-change` or `candidate`.
+If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root directory (two directories above this SKILL.md).
 
 ## Pick the mode first
 

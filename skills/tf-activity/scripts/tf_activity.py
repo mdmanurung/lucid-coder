@@ -179,12 +179,15 @@ def existing(path):
 def load_network(p):
     """Step 1: read the network; decoupler asserts on these, so check them here."""
     path = existing(p["network"])
-    net = pd.read_csv(path, sep="\t")
+    net = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
     missing = [c for c in ("source", "target", "weight") if c not in net.columns]
     if missing:
         fail(ERRORS, "bad_network", path=path, why="missing " + ", ".join(missing))
-    net = net[["source", "target", "weight"]].astype({"source": str, "target": str})
-    net["weight"] = pd.to_numeric(net["weight"], errors="coerce")
+    net = net[["source", "target", "weight"]].copy()
+    if (net["source"] == "").any() or (net["target"] == "").any():
+        fail(ERRORS, "bad_network", path=path, why="empty source or target")
+    missing_w = net["weight"].isin(["", "NA", "NaN", "nan"])
+    net["weight"] = pd.to_numeric(net["weight"].mask(missing_w), errors="coerce")
     if net["weight"].isna().any():
         fail(ERRORS, "bad_network", path=path, why="non-numeric or empty weight")
     # NaN weights were refused just above; Inf and -Inf are refused here.
@@ -232,12 +235,28 @@ def load_cells(p):
 def load_contrast(p):
     """Step 2 (contrast): one row of gene statistics; NA rows are dropped, counted."""
     path = existing(p["de_table"])
-    de = pd.read_csv(path, sep="\t")
-    for col in ("gene", p["stat_col"]):
-        if col not in de.columns:
-            fail(ERRORS, "missing_column", what="DE table", col=col)
-    check_unique(de["gene"], "gene names in the DE table")
-    stat = pd.to_numeric(de[p["stat_col"]], errors="coerce")
+    de = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
+    gene_col = (
+        "gene_symbol"
+        if "gene_symbol" in de.columns
+        else ("gene" if "gene" in de.columns else None)
+    )
+    if gene_col is None:
+        fail(ERRORS, "missing_column", what="DE table", col="gene_symbol")
+    if (de[gene_col] == "").any():
+        fail(ERRORS, "bad_de", path=path, why="empty gene name")
+    if p["stat_col"] not in de.columns:
+        fail(ERRORS, "missing_column", what="DE table", col=p["stat_col"])
+    check_unique(de[gene_col], "gene names in the DE table")
+    missing = de[p["stat_col"]].isin(["", "NA", "NaN", "nan"])
+    stat = pd.to_numeric(de[p["stat_col"]].mask(missing), errors="coerce")
+    if (stat.isna() & ~missing).any():
+        fail(
+            ERRORS,
+            "bad_de",
+            path=path,
+            why=f"non-numeric value in column {p['stat_col']!r}",
+        )
     # NaN is a missing stat: the gene is dropped and counted. Inf is refused.
     check_finite(stat, f"column {p['stat_col']!r} of the DE table", allow_nan=True)
     keep = np.isfinite(stat)
@@ -247,7 +266,7 @@ def load_contrast(p):
     if stat[keep].nunique() == 1:
         fail(ERRORS, "bad_de", path=path, why=f"column {p['stat_col']} is constant")
     mat = pd.DataFrame(
-        [stat[keep].to_numpy()], index=[p["contrast"]], columns=de["gene"][keep]
+        [stat[keep].to_numpy()], index=[p["contrast"]], columns=de[gene_col][keep]
     )
     return mat, int((~keep).sum())
 

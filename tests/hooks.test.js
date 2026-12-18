@@ -271,10 +271,10 @@ test('prompt commands switch and report the mode', () => {
 
   assert.strictEqual(say('/lucid-coder off'), 'LUCID-CODER OFF (from the next session start or /clear)');
   assert.strictEqual(fs.readFileSync(flag, 'utf8'), 'off');
-  assert.strictEqual(say('/lucid-coder status'), 'LUCID-CODER OFF');
+  assert.strictEqual(say('/lucid-coder status'), 'LUCID-CODER OFF · lang: auto (none) · profile: off · nudge: on');
   assert.strictEqual(say('/lucid-coder:lucid-coder on'), 'LUCID-CODER ON (from the next session start or /clear)');
   assert.ok(!fs.existsSync(flag));
-  assert.strictEqual(say('/lucid-coder'), 'LUCID-CODER ON');
+  assert.strictEqual(say('/lucid-coder'), 'LUCID-CODER ON · lang: auto (none) · profile: off · nudge: on');
   assert.strictEqual(say('turn lucid-coder off please'), '');
 });
 
@@ -655,4 +655,31 @@ test('/lucid-coder off says so when the flag cannot be written', () => {
   const r = run('prompt.js', home, { input: JSON.stringify({ prompt: '/lucid-coder off' }), env: { CLAUDE_CONFIG_DIR: notDir } });
   assert.strictEqual(r.status, 0);
   assert.match(r.stdout, /^LUCID-CODER: could not write the mode flag \(\w+\); mode unchanged$/);
+});
+
+test('file-glob rules filter against populated repos and fail open when empty or cap-exceeded', () => {
+  const home = setup();
+  const rules = [
+    { id: 'r-0001', topic: 'r.rmd', scope: { kind: 'file-glob', glob: '*.Rmd' }, status: 'active', statement: 'RMD_RULE' },
+    { id: 'r-0002', topic: 'python.py', scope: { kind: 'file-glob', glob: '*.py' }, status: 'active', statement: 'PY_RULE' },
+    { id: 'r-0003', topic: 'python.scripts', scope: { kind: 'file-glob', glob: 'scripts/*.py' }, status: 'active', statement: 'SCRIPTS_PY_RULE' },
+  ];
+  writeStore(home, JSON.stringify({ rules }));
+
+  const pyRepo = langTree(home, ['scripts/01_fit.py', 'README.md']);
+  const pyOut = run('activate.js', home, { cwd: pyRepo, args: ['learned'] }).stdout;
+  assert.doesNotMatch(pyOut, /RMD_RULE/);
+  assert.match(pyOut, /PY_RULE/);
+  assert.match(pyOut, /SCRIPTS_PY_RULE/);
+
+  const emptyRepo = langTree(home, []);
+  const emptyOut = run('activate.js', home, { cwd: emptyRepo, args: ['learned'] }).stdout;
+  assert.match(emptyOut, /RMD_RULE/);
+  assert.match(emptyOut, /PY_RULE/);
+
+  const bigRepo = fs.mkdtempSync(path.join(home, 'big-glob-'));
+  for (let i = 0; i < 20005; i++) fs.writeFileSync(path.join(bigRepo, `f${i}.txt`), '');
+  const bigOut = run('activate.js', home, { cwd: bigRepo, args: ['learned'] }).stdout;
+  assert.match(bigOut, /RMD_RULE/);
+  assert.match(bigOut, /PY_RULE/);
 });

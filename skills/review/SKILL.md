@@ -52,6 +52,7 @@ problem. They are not drop-in fixes and carry no proof of equivalence.
    Label uncommitted code `<sha>+worktree`.
 3. The defaults and topic keys in
    `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/house-style.md`.
+   If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root directory (two directories above this SKILL.md).
 4. The user's active rules:
 
    ```bash

@@ -69,7 +69,7 @@ from plotnine import (
 )
 
 from palettes import palette_for
-from theme import FONT_PT
+from theme import FONT_PT, PAGE_MM
 
 # Matplotlib colormaps for skills that still draw their own matplotlib panels.
 diverging = LinearSegmentedColormap.from_list(
@@ -591,6 +591,63 @@ def plot_scatter_fit(data, x, y, label=None, *, title=None, x_label=None, y_labe
     return p + geom_text(aes(label="label"), va="bottom", size=FONT_PT["small"])
 
 
+def compose_figure(
+    panels, height_mm, width_mm=PAGE_MM["double"], widths_mm=None, heights_mm=None
+):
+    """fig.layout: panels on a fixed page, lettered a, b, c in bold at FONT_PT['large'].
+
+    `widths_mm` and `heights_mm` must add up to `width_mm` and `height_mm`; save with
+    the same width_mm and height_mm. Non-ggplot items (spacers) get no letter.
+    """
+    from plotnine.composition import Beside, Stack, plot_spacer
+
+    widths_mm = (
+        [width_mm]
+        if widths_mm is None
+        else ([widths_mm] if isinstance(widths_mm, (int, float)) else list(widths_mm))
+    )
+    heights_mm = (
+        [height_mm]
+        if heights_mm is None
+        else (
+            [heights_mm] if isinstance(heights_mm, (int, float)) else list(heights_mm)
+        )
+    )
+    if not (
+        np.isclose(sum(widths_mm), width_mm) and np.isclose(sum(heights_mm), height_mm)
+    ):
+        raise ValueError(
+            f"compose_figure: cells add up to {sum(widths_mm):g} x "
+            f"{sum(heights_mm):g} mm, the page is {width_mm:g} x {height_mm:g} mm"
+        )
+    ncol, nrow = len(widths_mm), len(heights_mm)
+    if len(panels) > ncol * nrow:
+        raise ValueError(
+            f"compose_figure: {len(panels)} panels do not fit in {ncol} x {nrow} grid"
+        )
+    tagged = []
+    idx = 0
+    for panel in panels:
+        if isinstance(panel, ggplot):
+            tagged.append(
+                panel
+                + labs(tag=chr(ord("a") + idx))
+                + theme(plot_tag=element_text(size=FONT_PT["large"], weight="bold"))
+            )
+            idx += 1
+        else:
+            tagged.append(panel)
+    cells = tagged + [plot_spacer()] * (ncol * nrow - len(tagged))
+    rows = [
+        Beside(cells[r * ncol : (r + 1) * ncol]) if ncol > 1 else cells[r]
+        for r in range(nrow)
+    ]
+    composed = Stack(rows) if nrow > 1 else (rows[0] if ncol > 1 else Beside(rows))
+    return composed + theme(
+        figure_size=(width_mm / 25.4, height_mm / 25.4), plot_margin=0
+    )
+
+
 if __name__ == "__main__":
     import tempfile
     from pathlib import Path
@@ -761,10 +818,21 @@ if __name__ == "__main__":
         for name, (plot, data) in figures.items():
             save_panel(plot, data, run_dir, name, 89, 60)
             assert (Path(run_dir) / f"{name}.pdf").exists(), name
+        figure = compose_figure(
+            [figures["embedding"][0], figures["composition"][0]],
+            height_mm=60,
+            widths_mm=[91.5, 91.5],
+        )
+        figure_data = pd.concat({"a": cells, "b": counts}, names=["panel"]).reset_index(
+            level=0
+        )
+        save_panel(figure, figure_data, run_dir, "figure", PAGE_MM["double"], 60)
+        assert (Path(run_dir) / "figure.pdf").exists()
     for bad_call in (
         lambda: plot_volcano(genes, "lfc", "padj", padj_max=0.1, lfc_min=0.5),
         lambda: plot_box(donors, "condition", "score", **{**box, "pal": pal_cell_type}),
         lambda: plot_box(donors, "condition", "score", test="t.test", **box),
+        lambda: compose_figure([figures["box"][0]], 60, widths_mm=89),
     ):
         try:
             bad_call()

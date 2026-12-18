@@ -11,6 +11,7 @@ agreed analysis before any code runs. Its fields are `skill`, `engine`,
 `approved` block holds `date`, `by` and `sha256`.
 
 The CLI is `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.js" <command>`:
+If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root directory (three directories above this file).
 
 | Command | Does |
 |---|---|
@@ -21,6 +22,7 @@ The CLI is `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.js" <command>`:
 | `mycelium <file> --table <path> [--sample-col <col>] [--counts <h5ad>]` | prints a mycelium-extra `data_contract.v1` JSON |
 | `card <skill>` | validates and summarises the skill's `card.yaml` |
 | `gates <file>` | prints the card and variant report gates as a checklist |
+| `argv <file> [--outdir <dir>] [--json]` | compiles an approved contract to skill CLI flags |
 
 ## Procedure
 
@@ -43,7 +45,11 @@ The CLI is `node "${CLAUDE_PLUGIN_ROOT}/scripts/contract.js" <command>`:
 3. **Approve.** Show the user the full contract. Ask for approval in words.
    On a yes, run `approve <file> --by <name>` with the name the user gives.
 4. **Run only when approved.** Run `status` before the skill's script. Run the
-   script only when it prints `approved`. A `--demo` run needs no contract and
+   script only when it prints `approved`. Invoke the skill's script by its path
+   in the plugin (`<plugin_root>/skills/<skill>/scripts/<script>.py`) from the
+   project root using the project's `lucid-coder.yaml` Python; never `cd` into
+   the plugin directory, which breaks relative `--adata`, `--outdir` and
+   `inputs.sha256` paths. A `--demo` run needs no contract and
    takes nothing from one. A stale status means the file
    changed after approval: show the user what changed (`git diff` on the
    file, or the fields you edited), then repeat step 3. An approval the user

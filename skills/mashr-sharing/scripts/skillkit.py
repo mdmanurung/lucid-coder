@@ -150,6 +150,8 @@ def package_versions(packages):
 def provenance(script):
     """environment.txt lines naming the plugin release, commit, lock file and cpus."""
     root = Path(script).resolve().parents[3]
+    prov_file = root / "hooks" / "provenance.json"
+    prov = json.loads(prov_file.read_text()) if prov_file.is_file() else {}
     try:
         git = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
@@ -157,29 +159,66 @@ def provenance(script):
             text=True,
             check=False,
         )
-        commit = git.stdout.strip() if git.returncode == 0 else "not a repo"
+        commit = (
+            git.stdout.strip()
+            if git.returncode == 0
+            else prov.get("git_commit", "not a repo")
+        )
     except FileNotFoundError:
-        commit = "not installed"
+        commit = prov.get("git_commit", "not installed")
     # sched_getaffinity counts the cpus this process may use; macOS lacks it.
     cpus = (
         len(os.sched_getaffinity(0))
         if hasattr(os, "sched_getaffinity")
         else os.cpu_count()
     )
-    manifest = root / ".claude-plugin" / "plugin.json"
-    release = (
-        json.loads(manifest.read_text())["version"] if manifest.is_file() else None
-    )
+    release = None
+    for manifest in (root / ".claude-plugin" / "plugin.json", root / "plugin.json"):
+        if manifest.is_file():
+            release = json.loads(manifest.read_text())["version"]
+            break
+    if release is None:
+        release = prov.get("version")
     lock = root / "pixi.lock"
+    if lock.is_file():
+        lock_line = f"pixi.lock sha256 {sha256(lock)}"
+    elif prov.get("pixi_lock_sha256"):
+        lock_line = f"pixi.lock sha256 {prov['pixi_lock_sha256']}"
+    else:
+        lock_line = "pixi.lock not found"
     return [
         f"git {commit}",
         f"lucid-coder {release or 'unknown'}",
-        f"pixi.lock sha256 {sha256(lock)}" if lock.is_file() else "pixi.lock not found",
+        lock_line,
         f"cpus {cpus}",
     ]
 
 
-def write_reproducibility(outdir, script, params, keys, argv, packages, extra=()):
+FILE_KEYS = frozenset(
+    {
+        "adata",
+        "counts",
+        "de",
+        "de_table",
+        "empty_droplets",
+        "gene_sets",
+        "input",
+        "markers",
+        "meta",
+        "metadata",
+        "model",
+        "network",
+        "query",
+        "reference_adata",
+        "resource",
+        "view",
+    }
+)
+
+
+def write_reproducibility(
+    outdir, script, params, keys, argv, packages, extra=(), *, input_keys=None
+):
     """Write commands.sh (resolved argv), environment.txt, inputs.sha256 and
     checksums.sha256.
 
@@ -205,8 +244,13 @@ def write_reproducibility(outdir, script, params, keys, argv, packages, extra=()
     env = package_versions(packages) + list(extra) + provenance(script)
     (repro / "environment.txt").write_text("\n".join(env) + "\n")
     inputs = []
-    for key in keys:
+    checked_keys = (
+        [k for k in keys if k in FILE_KEYS] if input_keys is None else list(input_keys)
+    )
+    for key in checked_keys:
         value = params.get(key)
+        if value is None:
+            continue
         for item in value if isinstance(value, (list, tuple)) else [value]:
             # Free text (--context) may be too long for a file name: not a file.
             paths = [str(item)] + str(item).split("=", 1)[1:]
@@ -226,14 +270,20 @@ def write_report(outdir, title, params, keys, summary, captions):
     Captions follow house-style fig.text: open with what is shown, <= 60 words.
     `params["context"]` (the required --context) opens the report.
     """
-    rows = "\n".join(f"| `{flag(k)}` | `{params.get(k)}` |" for k in keys)
+    rows = "\n".join(
+        f"| `{flag(k)}` | `{val}` |"
+        for k in keys
+        for val in [
+            printable(str(params.get(k))).replace("\\|", "|").replace("|", "\\|")
+        ]
+    )
     figures = "\n\n".join(
         f"![{name}](figures/{name}.png)\n\n{caption}"
         for name, caption in captions.items()
     )
     bullets = "\n".join(f"- {printable(line)}" for line in summary)
     (Path(outdir) / "report.md").write_text(
-        f"# {title}\n\nContext: {params['context']}\n\n"
+        f"# {printable(str(title))}\n\nContext: {printable(str(params['context']))}\n\n"
         f"| parameter | value |\n|---|---|\n{rows}\n\n{bullets}\n\n"
         f"## Figures\n\n{figures}\n"
     )
@@ -304,14 +354,25 @@ def check_labels(frame, columns):
             )
 
 
+def _drop_unused_categories(frame, columns):
+    import pandas as pd
+
+    out = frame[list(columns)].copy()
+    for col in out.columns:
+        if isinstance(out[col].dtype, pd.CategoricalDtype):
+            out[col] = out[col].cat.remove_unused_categories()
+    return out
+
+
 def check_levels(errors, frame, columns):
     """Stop on the first text column with one level, with the skill's `one_level`
     message: such a term has no contrast. Numeric columns are not checked."""
     import pandas as pd
 
+    checked = _drop_unused_categories(frame, columns)
     for col in columns:
-        levels = frame[col].unique()
-        if not pd.api.types.is_numeric_dtype(frame[col]) and len(levels) < 2:
+        levels = checked[col].unique()
+        if not pd.api.types.is_numeric_dtype(checked[col]) and len(levels) < 2:
             fail(errors, "one_level", col=col, level=levels[0])
 
 
@@ -323,7 +384,9 @@ def check_design_rank(meta, terms):
     """
     import pandas as pd
 
-    design = pd.get_dummies(meta[list(terms)], drop_first=True, dtype=float)
+    design = pd.get_dummies(
+        _drop_unused_categories(meta, terms), drop_first=True, dtype=float
+    )
     design.insert(0, "intercept", 1.0)
     rank = np.linalg.matrix_rank(design.to_numpy())
     if rank < design.shape[1]:
@@ -676,3 +739,80 @@ if __name__ == "__main__":
         write_result(tmp, {}, ["x"], [], context="human PBMC, IFN-b, Kang 2018")
         res = json.loads((Path(tmp) / "result.json").read_text())
         assert res["chat_summary_lines"][0] == "Context: human PBMC, IFN-b, Kang 2018"
+    # (a) Unused 3rd category on pd.Categorical does not make check_design_rank fail,
+    # while confounded columns still raise SkillError.
+    cat_meta = pd.DataFrame(
+        {
+            "cond": pd.Categorical(
+                ["a", "a", "b", "b"], categories=["a", "b", "unused"]
+            ),
+            "batch": ["x", "y", "x", "y"],
+        }
+    )
+    check_design_rank(cat_meta, ["cond", "batch"])
+    try:
+        check_design_rank(
+            cat_meta.assign(batch=["x", "x", "y", "y"]), ["cond", "batch"]
+        )
+    except SkillError as exc:
+        assert "rank-deficient" in str(exc)
+    else:
+        raise SystemExit("check_design_rank accepted confounded categorical terms")
+    # (b) write_report escapes (1|donor) without double-escaping (1\|donor).
+    with tempfile.TemporaryDirectory() as tmp:
+        out = make_outdir(Path(tmp) / "run")
+        write_report(
+            out,
+            "Test\nTitle",
+            {"context": "ctx\nline", "formula": "(1|donor)", "escaped": r"(1\|donor)"},
+            ["formula", "escaped"],
+            ["summary"],
+            {},
+        )
+        report = (out / "report.md").read_text()
+        assert r"`(1\|donor)`" in report
+        assert r"\\|" not in report
+        assert "# Test Title\n\nContext: ctx line\n" in report
+    # (c) write_reproducibility ignores CWD ./r for non-file keys and None, while
+    # hashing real files under FILE_KEYS or explicit input_keys.
+    with tempfile.TemporaryDirectory() as tmp:
+        old_cwd = Path.cwd()
+        try:
+            os.chdir(tmp)
+            Path("r").write_text("not an input\n")
+            Path("real.h5ad").write_text("h5ad\n")
+            Path("ctx.txt").write_text("ctx\n")
+            out = make_outdir(Path(tmp) / "run")
+            write_reproducibility(
+                out,
+                __file__,
+                {"engine": "r", "adata": None},
+                ["engine", "adata"],
+                [],
+                [],
+            )
+            assert (out / "reproducibility" / "inputs.sha256").read_text() == ""
+            out2 = make_outdir(Path(tmp) / "run2")
+            write_reproducibility(
+                out2,
+                __file__,
+                {"engine": "r", "adata": "real.h5ad"},
+                ["engine", "adata"],
+                [],
+                [],
+            )
+            hashed = (out2 / "reproducibility" / "inputs.sha256").read_text()
+            assert "real.h5ad" in hashed and "  r\n" not in hashed
+            out3 = make_outdir(Path(tmp) / "run3")
+            write_reproducibility(
+                out3,
+                __file__,
+                {"ctx": "ctx.txt"},
+                ["ctx"],
+                [],
+                [],
+                input_keys=["ctx"],
+            )
+            assert "ctx.txt" in (out3 / "reproducibility" / "inputs.sha256").read_text()
+        finally:
+            os.chdir(old_cwd)

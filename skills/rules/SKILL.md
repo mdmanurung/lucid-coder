@@ -6,7 +6,7 @@ description: >-
   lucid-coder.yaml. Use when the user asks "what rules have you learned",
   "show my rules", "drop that rule", "approve rule r-0003", or to trust a
   repo's team rules or env file.
-argument-hint: "[list|approve|reject|supersede|retire|trust] [id]"
+argument-hint: "[list|approve|reject|supersede|retire|import|trust] [id|path]"
 ---
 
 # Manage learned rules
@@ -16,6 +16,8 @@ The store CLI is:
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.js" <command>
 ```
+
+If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root directory (two directories above this SKILL.md).
 
 Exit code 0 means done. Exit code 1 means a validation error; the message says the
 fix. Exit code 2 means a conflict; the output names the conflicting rule.
@@ -51,6 +53,14 @@ For several ids, go through them one by one.
 
 Takes `<new-id> <old-id>`. Show both rules side by side and say the old one
 stops being injected. Ask, then run `supersede <new-id> <old-id>`.
+
+## import
+
+Import active rules from another client's store (for example, between Claude Code and Antigravity):
+
+1. Preview first without writing: `import <path> --dry-run --json`, or `import --from-claude --dry-run --json` to read Claude Code's store (in Antigravity's sandbox, `~/.claude` may require running outside the sandbox).
+2. Show the candidate rules as a table (topic, scope, statement, why, source) and the skipped count. Never import without the user's explicit yes.
+3. On yes, run `import <path>` (or `import --from-claude`). On exit 2 (conflict), show both rules side by side so the user can choose. `import` never copies `trusted` repository hashes; run `trust` separately per repository.
 
 ## trust
 

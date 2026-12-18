@@ -175,3 +175,99 @@ test('list shows the active characters against the budget and warns past it', ()
   // --json stays parseable.
   assert.strictEqual(JSON.parse(cli(ctx, 'list', '--json').stdout).length, 40);
 });
+
+test('import previews with --dry-run, imports active rules idempotently, and never copies trusted hashes', () => {
+  const ctx = setup();
+  assert.strictEqual(propose(ctx, { topic: 'user.existing', statement: 'Existing rule.' }).status, 0);
+  assert.strictEqual(cli(ctx, 'approve', 'r-0001').status, 0);
+
+  const srcFile = path.join(ctx.home, 'source-rules.json');
+  fs.writeFileSync(srcFile, JSON.stringify({
+    version: 1,
+    rules: [
+      { id: 'r-0001', topic: 'user.existing', scope: { kind: 'global' }, status: 'active', statement: 'Existing rule.', why: 'Same.', source: 'user-preference' },
+      { id: 'r-0002', topic: 'r.pipe', scope: { kind: 'language', language: 'r' }, status: 'active', statement: 'Use |> always.', why: 'Base R.', source: 'user-correction' },
+      { id: 'r-0003', topic: 'user.draft', scope: { kind: 'global' }, status: 'proposed', statement: 'Draft.', why: 'Not active.', source: 'user-preference' },
+      { id: 'r-0004', topic: 'user.old', scope: { kind: 'global' }, status: 'retired', statement: 'Old.', why: 'Retired.', source: 'user-preference' },
+    ],
+    trusted: [{ repo: 'github.com/lab/atlas', file: 'lucid-coder.rules.json', sha256: 'a'.repeat(64) }],
+  }));
+
+  const dry = cli(ctx, 'import', srcFile, '--dry-run', '--json');
+  assert.strictEqual(dry.status, 0, dry.stderr);
+  const dryParsed = JSON.parse(dry.stdout);
+  assert.strictEqual(dryParsed.dry_run, true);
+  assert.strictEqual(dryParsed.skipped, 1);
+  assert.strictEqual(dryParsed.imported.length, 1);
+  assert.strictEqual(JSON.parse(cli(ctx, 'list', '--json').stdout).length, 1);
+
+  const run = cli(ctx, 'import', srcFile);
+  assert.strictEqual(run.status, 0, run.stderr);
+  assert.match(run.stdout, /Imported 1 active rule \(1 already present\)\./);
+  const stored = JSON.parse(fs.readFileSync(ctx.store, 'utf8'));
+  assert.strictEqual(stored.rules.length, 2);
+  assert.strictEqual(stored.rules[1].id, 'r-0002');
+  assert.strictEqual(stored.rules[1].topic, 'r.pipe');
+  assert.deepStrictEqual(stored.trusted, []);
+
+  const again = cli(ctx, 'import', srcFile);
+  assert.strictEqual(again.status, 0, again.stderr);
+  assert.match(again.stdout, /Imported 0 active rules \(2 already present\)\./);
+});
+
+test('import exits 2 on conflict and exits 1 on invalid rule without modifying store', () => {
+  const ctx = setup();
+  assert.strictEqual(propose(ctx, { topic: 'r.pipe', statement: 'Use |> always.' }).status, 0);
+  assert.strictEqual(cli(ctx, 'approve', 'r-0001').status, 0);
+  const before = fs.readFileSync(ctx.store, 'utf8');
+
+  const conflictFile = path.join(ctx.home, 'conflict.json');
+  fs.writeFileSync(conflictFile, JSON.stringify({
+    rules: [{ id: 'r-0009', topic: 'r.pipe', scope: { kind: 'global' }, status: 'active', statement: 'Use %>% instead.', why: 'Old.', source: 'user-preference' }],
+  }));
+  const conflict = cli(ctx, 'import', conflictFile);
+  assert.strictEqual(conflict.status, 2);
+  assert.match(conflict.stderr, /Conflict on r\.pipe/);
+  assert.strictEqual(fs.readFileSync(ctx.store, 'utf8'), before);
+
+  const badFile = path.join(ctx.home, 'bad.json');
+  fs.writeFileSync(badFile, JSON.stringify({
+    rules: [{ id: 'r-0010', topic: 'user.bad', scope: { kind: 'global' }, status: 'active', statement: 'Send Bearer abc123', why: 'Bad.', source: 'user-preference' }],
+  }));
+  const bad = cli(ctx, 'import', badFile);
+  assert.strictEqual(bad.status, 1);
+  assert.match(bad.stderr, /Cannot import:/);
+  assert.strictEqual(fs.readFileSync(ctx.store, 'utf8'), before);
+});
+
+test('import --from-claude reads .lucid-coder-data into Antigravity store', () => {
+  const ctx = setup();
+  const claudeCfg = path.join(ctx.home, 'claude-cfg');
+  const claudeData = path.join(ctx.home, 'claude-data');
+  const agyApp = path.join(ctx.home, 'agy-app');
+  fs.mkdirSync(claudeCfg, { recursive: true });
+  fs.mkdirSync(claudeData, { recursive: true });
+  fs.writeFileSync(path.join(claudeCfg, '.lucid-coder-data'), claudeData);
+  fs.writeFileSync(path.join(claudeData, 'rules.json'), JSON.stringify({
+    version: 1,
+    rules: [{ id: 'r-0001', topic: 'user.from_claude', scope: { kind: 'global' }, status: 'active', statement: 'Keep donor order.', why: 'Repro.', source: 'user-preference' }],
+    trusted: [],
+  }));
+
+  const env = { ...process.env, HOME: ctx.home, CLAUDE_CONFIG_DIR: claudeCfg, ANTIGRAVITY_APP_DATA_DIR: agyApp };
+  delete env.CLAUDE_PLUGIN_DATA;
+  // When CLAUDE_CONFIG_DIR is unset, rules.js writes to ANTIGRAVITY_APP_DATA_DIR; here test --from-claude with explicit dest via PLUGIN_DATA.
+  const agyEnv = { ...process.env, HOME: ctx.home, CLAUDE_CONFIG_DIR: claudeCfg, PLUGIN_DATA: path.join(agyApp, 'plugin_data', 'lucid-coder') };
+  // Use a clean env without CLAUDE_CONFIG_DIR for destination? No: --from-claude reads CLAUDE_CONFIG_DIR while dataDir() also reads CLAUDE_CONFIG_DIR unless CLAUDE_PLUGIN_DATA is set.
+  // So set CLAUDE_PLUGIN_DATA to Antigravity's plugin_data dir to verify --from-claude reads claudeCfg/.lucid-coder-data independently.
+  const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'rules.js'), 'import', '--from-claude'], {
+    cwd: ctx.repo,
+    env: { ...env, CLAUDE_PLUGIN_DATA: path.join(agyApp, 'plugin_data', 'lucid-coder') },
+    encoding: 'utf8',
+  });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Imported 1 active rule/);
+  const agyStore = JSON.parse(fs.readFileSync(path.join(agyApp, 'plugin_data', 'lucid-coder', 'rules.json'), 'utf8'));
+  assert.strictEqual(agyStore.rules.length, 1);
+  assert.strictEqual(agyStore.rules[0].topic, 'user.from_claude');
+});

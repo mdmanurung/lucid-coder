@@ -3,7 +3,21 @@
 Versions follow the `version` field in `package.json` and `.claude-plugin/plugin.json`.
 Dated entries record what changed on `main` between versions.
 
-## Unreleased
+## 1.0.0-rc.1 (2026-12-18)
+
+### 2026-12-18: Antigravity support, contract compiler, figure parity and handoff fixes
+
+Plugin and Antigravity:
+- Added native Antigravity plugin support: `hooks/agy.js` (`SessionStart` / `PreInvocation` protojson) and `scripts/stage-agy.js` (`npm run stage:agy`) staging `hooks/rules/*.md` and `hooks/provenance.json`, plus `.github/workflows/release-agy.yml`.
+- Added `scripts/rules.js import [<file> | --from-claude] [--dry-run] [--json]`, richer `/lucid-coder status` output, workspace-aware `file-glob` learned-rule filtering, and Antigravity `transcript.jsonl` edit-turn nudge detection.
+- Added plugin icons (`assets/logo.svg` for Antigravity, `.claude-plugin/icon.png` for Claude Code) and clarified MIT vs Task 07 GPL-3.0 licence boundaries.
+- Confirmed `1.0.0-rc.1` analysis decisions (`R1`, `R2`, `R6`, `R25`).
+
+Contracts and pipeline skills:
+- Added `scripts/contract.js argv <file> [--outdir DIR] [--json]` to compile approved contracts into CLI flags, plus validated `card.yaml` definitions for `composition`, `enrichment`, `group-tests`, `longitudinal`, `mashr-sharing`, `milo-da`, `sc-de`, and `variance-partition` (9 cards total).
+- Fixed shared runtime helpers in `templates/skillkit.py` (vendored to all 21 skills): unused `pd.Categorical` categories stripped in `check_levels()`/`check_design_rank()`, Markdown table pipe escaping in `write_report()`, `FILE_KEYS`-scoped `inputs.sha256` hashing, and `hooks/provenance.json` fallback in installed bundles.
+- Fixed pipeline handoffs and edge cases: `tf-activity` `gene_symbol` contrast lookup + non-numeric `--stat-col` refusal; `mashr-sharing` `status == "tested"` `NA` effect/SE filtering + `gene_id` text masking; `gene-programs` `select_hvg()` zero-variance guard; `ccc`, `sc-annotate`, `signature-scoring` `keep_default_na=False` for literal `"NA"` symbols; `sc-embed` thread-env pinning before imports; `rewrite` `env` inheritance and read-only check cleanup; `eval/score.js` `R_ROOT` and pixi Python fallbacks.
+- Implemented Python `compose_figure()` in `templates/plots.py` (`plotnine.composition`) and updated `templates/examples/01_fit-contrasts.{R,py}` and Quarto site docs.
 
 ### 2026-12-08: release-candidate fixes, review modes and rewrite
 

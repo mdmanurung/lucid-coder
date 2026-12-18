@@ -110,7 +110,7 @@ run the script: return the open questions to the parent, which asks the user.
 | `--network` | TSV | columns `source`, `target`, numeric `weight`; no duplicate source-target pair; other columns ignored | `collectri_human.tsv`; `examples/demo_network.tsv` |
 | `--adata` (cells) | `.h5ad` | log-normalised `X` (`normalize_total` + `log1p`); not raw counts, not scaled | sc-embed's `data/embedded.h5ad`; `examples/demo.h5ad` |
 | `--groupby` (cells) | obs column | at least 2 groups, each with at least 2 cells | `leiden`, `cell_type`; demo `group` |
-| `--de-table` (contrast) | TSV | column `gene`, unique, and the `--stat-col` column; one contrast per file | pseudobulk-de's `tables/de_results.tsv`; `examples/demo_de.tsv` |
+| `--de-table` (contrast) | TSV | column `gene_symbol` (or `gene`), unique, and the `--stat-col` column; one contrast per file | pseudobulk-de's `tables/de_results.tsv`; `examples/demo_de.tsv` |
 
 NaN, Inf and -Inf in `X` or in the network `weight` are refused (`skillkit.check_finite`), naming the entry and the count. In the DE table Inf and -Inf in the stat are refused; NaN is a missing stat.
 
@@ -138,7 +138,7 @@ dc.op.progeny(organism="human", top=500, thr_padj=0.05, license="academic").to_c
 
 ## Parameters (all required, no defaults)
 
-Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
+Ask these through the analysis contract: `../lucid-coder/references/contracts.md`.
 
 Each row is a grill question. Ask the user; never fill one in.
 

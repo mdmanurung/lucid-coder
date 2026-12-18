@@ -90,6 +90,9 @@ ERRORS = {
     "no_tested_rows": "the --de table for {name!r} has no tested rows",
     "no_gene_cols": "the --de table for {name!r} needs gene_id and gene_symbol "
     "columns; write gene_id as NA when the source has no ids",
+    "empty_gene_symbol": (
+        "{n} rows of the --de table for {name!r} have an empty gene_symbol"
+    ),
     "partial_ids": "{n} rows of the --de table for {name!r} have no gene_id; "
     "give an id for every gene or for none",
     "duplicate_gene": "{n} genes repeat in the --de table for {name!r}, e.g. {gene!r}",
@@ -173,16 +176,27 @@ def read_de(name, path, p):
     the number of rows dropped as untested)."""
     if not path.is_file():
         fail(ERRORS, "missing_file", path=path)
-    de = pd.read_csv(path, sep="\t", dtype={"gene_id": str, "gene_symbol": str})
+    de = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
     if not {"gene_id", "gene_symbol"} <= set(de.columns):
         fail(ERRORS, "no_gene_cols", name=name)
     cols = [p["effect_col"], p["se_col"]]
     for col in cols:
         if col not in de.columns:
             fail(ERRORS, "missing_column", col=col, name=name)
+    de["gene_id"] = de["gene_id"].mask(
+        de["gene_id"].isin(["", "NA", "NaN", "nan", "None", "<NA>"])
+    )
+    if (de["gene_symbol"] == "").any():
+        fail(
+            ERRORS,
+            "empty_gene_symbol",
+            n=int((de["gene_symbol"] == "").sum()),
+            name=name,
+        )
     # A row the DE skill did not test (status column) has NA statistics: drop it.
-    untested = de.get("status", pd.Series("tested", index=de.index)) != "tested"
-    de = de[~untested]
+    untested_status = de.get("status", pd.Series("tested", index=de.index)) != "tested"
+    de = de[~untested_status].copy()
+    n_dropped = int(untested_status.sum())
     if de.empty:
         fail(ERRORS, "no_tested_rows", name=name)
     n_na = int(de["gene_id"].isna().sum())
@@ -199,11 +213,23 @@ def read_de(name, path, p):
             name=name,
             gene=repeated.iloc[0],
         )
+    has_status = "status" in de.columns
     for col in cols:
-        values = pd.to_numeric(de[col], errors="coerce")
-        if not np.isfinite(values).all():
+        missing = de[col].isin(["", "NA", "NaN", "nan"])
+        if not has_status and missing.any():
+            fail(ERRORS, "not_numeric", col=col, name=name)
+        values = pd.to_numeric(de[col].mask(missing), errors="coerce")
+        if (values.isna() & ~missing).any() or np.isinf(
+            values.to_numpy(dtype=float, na_value=np.nan)
+        ).any():
             fail(ERRORS, "not_numeric", col=col, name=name)
         de[col] = values
+    if has_status:
+        unfitted = de[cols].isna().any(axis=1)
+        n_dropped += int(unfitted.sum())
+        de = de[~unfitted]
+        if de.empty:
+            fail(ERRORS, "no_tested_rows", name=name)
     if (de[p["se_col"]] <= 0).any():
         fail(
             ERRORS, "bad_se", n=(de[p["se_col"]] <= 0).sum(), col=p["se_col"], name=name
@@ -212,7 +238,7 @@ def read_de(name, path, p):
     frame = de.set_index(de[key].rename("key"))[
         ["gene_id", "gene_symbol", "effect", "se"]
     ]
-    return frame, int(untested.sum())
+    return frame, n_dropped
 
 
 def align(tables, p):

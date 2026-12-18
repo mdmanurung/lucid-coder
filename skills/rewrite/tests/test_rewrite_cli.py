@@ -607,6 +607,76 @@ class Bypasses(RewriteCli):
         self.assertEqual(gates["3-behavior-scope"], "fail")
         self.assertEqual(gates["2-execution"], "pass")
 
+    def test_check_command_uses_custom_path_from_run_env(self):
+        custom_bin = self.tmp / "custom-bin"
+        custom_bin.mkdir()
+        tool = custom_bin / "my-truth-check"
+        tool.write_text(
+            "#!/bin/sh\n"
+            '[ "$(cat outputs/total.tsv)" = "6" ] && '
+            '[ "$(cat outputs/n.tsv)" = "3" ]\n'
+        )
+        tool.chmod(0o755)
+        self.files["run"] = self.edit_run(
+            "run-custom-path.json",
+            lambda s: (
+                s["checks"].__setitem__("independent-truth", ["my-truth-check"]),
+                s.__setitem__(
+                    "env",
+                    {"PATH": f"{custom_bin}:{os.environ.get('PATH', os.defpath)}"},
+                ),
+            ),
+        )
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        code, out = self.verify()
+        self.assertEqual((code, out["status"]), (0, "pass"), out)
+
+    def test_missing_check_binary_records_gate4_failure_in_evidence(self):
+        self.files["run"] = self.edit_run(
+            "run-missing-bin.json",
+            lambda s: s["checks"].__setitem__(
+                "public-behavior", ["no-such-binary-lucid-test"]
+            ),
+        )
+        candidate = self.stage()
+        (candidate / "code/main.py").write_text(CANDIDATE)
+        code, out = self.verify()
+        self.assertEqual((code, out["status"]), (1, "blocked"), out)
+        self.assertEqual(out["gates"]["4-science"], "fail")
+        evidence_file = self.stage_dir / "evidence.json"
+        self.assertTrue(evidence_file.is_file())
+        evidence = json.loads(evidence_file.read_text())
+        failed = [
+            c
+            for c in evidence["observations"]["checks"]
+            if c["kind"] == "public-behavior" and c["exit_code"] == 1
+        ]
+        self.assertTrue(failed)
+
+    def test_discard_deletes_readonly_frozen_checks_and_missing_checks_dir(self):
+        self.stage()
+        frozen_files = list((self.stage_dir / "checks").rglob("*"))
+        self.assertTrue(any(f.is_file() for f in frozen_files))
+        for f in frozen_files:
+            if f.is_file():
+                f.chmod(0o444)
+        code, out = run("discard", "--stage-dir", self.stage_dir)
+        self.assertEqual((code, out["status"]), (0, "discarded"), out)
+        self.assertFalse(self.stage_dir.exists())
+
+        self.stage()
+        checks_dir = self.stage_dir / "checks"
+        checks_dir.chmod(0o755)
+        for p in checks_dir.rglob("*"):
+            p.chmod(0o755 if p.is_dir() else 0o644)
+        import shutil
+
+        shutil.rmtree(checks_dir)
+        code, out = run("discard", "--stage-dir", self.stage_dir)
+        self.assertEqual((code, out["status"]), (0, "discarded"), out)
+        self.assertFalse(self.stage_dir.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

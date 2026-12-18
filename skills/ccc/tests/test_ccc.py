@@ -346,3 +346,19 @@ def test_non_finite_x_refused(tmp_path, bad):
     assert completed.returncode == 2
     assert "ERROR: X has 1 non-finite (NaN, Inf or -Inf) value(s)" in completed.stderr
     assert "Traceback" not in completed.stderr
+
+
+def test_literal_na_gene_symbol_in_resource(tmp_path):
+    res_df = pd.read_csv(RESOURCE, sep="\t", dtype=str, keep_default_na=False)
+    first_lig = res_df.loc[0, "ligand"]
+    res_df.loc[0, "ligand"] = "NA"
+    res_path = tmp_path / "resource.tsv"
+    res_df.to_csv(res_path, sep="\t", index=False)
+
+    adata = ad.read_h5ad(DEMO)
+    adata.var_names = ["NA" if g == first_lig else g for g in adata.var_names]
+    adata_path = tmp_path / "adata.h5ad"
+    adata.write_h5ad(adata_path)
+
+    completed = run_with(tmp_path, adata=str(adata_path), resource=str(res_path))
+    assert completed.returncode == 0, completed.stderr

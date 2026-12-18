@@ -127,7 +127,7 @@ level are refused too.
 
 ## Parameters (all required, no defaults)
 
-Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
+Ask these through the analysis contract: `../lucid-coder/references/contracts.md`.
 
 Each row is a grill question. Ask the user; never fill one in.
 

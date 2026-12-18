@@ -375,3 +375,20 @@ def test_non_finite_query_x_refused(tmp_path, bad):
     completed = run_with(tmp_path, query=write_h5ad(tmp_path, QUERY, plant))
     message = "X of the query has 1 non-finite (NaN, Inf or -Inf) value(s)"
     assert is_error(completed, message)
+
+
+def test_read_markers_preserves_literal_na_and_refuses_empty(tmp_path):
+    sys.path.insert(0, str(SCRIPT.parent))
+    from sc_annotate import read_markers
+
+    import skillkit as kit
+
+    ok_path = tmp_path / "ok.tsv"
+    ok_path.write_text("label\tgene\nT\tNA\n")
+    markers = read_markers(ok_path, ["T"], ["NA"])
+    assert markers["gene"].tolist() == ["NA"]
+
+    bad_path = tmp_path / "bad.tsv"
+    bad_path.write_text("label\tgene\nT\t\n")
+    with pytest.raises(kit.SkillError, match="markers"):
+        read_markers(bad_path, ["T"], ["NA"])

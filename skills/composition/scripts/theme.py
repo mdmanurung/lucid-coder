@@ -7,6 +7,7 @@ import matplotlib
 import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 from matplotlib.text import Text
 from plotnine import ggplot, theme, theme_classic, theme_set
 
@@ -60,9 +61,10 @@ def clipped_text(fig):
 def save_panel(plot, data, run_dir, name, width_mm, height_mm):
     """Write <run_dir>/<name>.pdf (vector), .png (review) and .csv (source data).
 
-    `plot` is a plotnine ggplot or a matplotlib Figure. `data` is the same frame
-    the panel was drawn from, so the table and the panel cannot drift apart.
-    Text that runs off the canvas prints a WARNING line naming it.
+    `plot` is a plotnine ggplot, a plotnine_extra composition, or a matplotlib
+    Figure. `data` is the same frame the panel was drawn from, so the table and
+    the panel cannot drift apart. Text that runs off the canvas prints a WARNING
+    line naming it.
     """
     run_dir = Path(run_dir)
     if not run_dir.is_dir():
@@ -80,11 +82,20 @@ def save_panel(plot, data, run_dir, name, width_mm, height_mm):
         clipped = clipped_text(fig)
         plt.close(fig)
         np.random.set_state(state)
-    else:
+    elif isinstance(plot, Figure):
         plot.set_size_inches(width_mm / 25.4, height_mm / 25.4)
         plot.savefig(run_dir / f"{name}.pdf")
         plot.savefig(run_dir / f"{name}.png", dpi=300)
         clipped = clipped_text(plot)
+    else:
+        state = np.random.get_state()
+        sized = plot + theme(figure_size=(width_mm / 25.4, height_mm / 25.4))
+        fig = sized.draw()
+        fig.savefig(run_dir / f"{name}.pdf")
+        fig.savefig(run_dir / f"{name}.png", dpi=300)
+        clipped = clipped_text(fig)
+        plt.close(fig)
+        np.random.set_state(state)
     if clipped:
         print(
             f"WARNING: figure {name}: text runs off the canvas: "

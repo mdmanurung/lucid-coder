@@ -1,0 +1,34 @@
+id: scrna.varpart.pseudobulk
+version: 0.1.0
+status: candidate
+question: >
+  Quantify the fraction of pseudobulk expression variance explained by each
+  sample covariate and residual noise.
+modalities: [scrna, bulk_rna, pseudobulk]
+designs: [independent, paired, longitudinal]
+requires:
+  - sample_id
+  - donor_id
+statistical_unit: biological_replicate
+observation_unit: pseudobulk_sample
+methods:
+  preferred: [variancePartition_voom]
+  alternatives: [variancePartition_cpm]
+checks:
+  - sample_donor_mapping_valid
+  - minimum_replication
+  - design_matrix_full_rank
+  - collinearity_cancor_checked
+methodology:
+  - doi: 10.1186/s12859-016-1323-z
+  - doi: 10.1093/bioinformatics/btaa687
+  - doi: 10.1186/gb-2014-15-2-r29
+  - doi: 10.1186/gb-2010-11-3-r25
+  - doi: 10.1093/nar/gkaf018
+  - doi: 10.18637/jss.v067.i01
+verification:
+  documentation_reviewed: false
+  source_verified: false
+  executed: false
+  simulation_calibrated: false
+  scientifically_approved: false

@@ -145,7 +145,7 @@ features are proteins or assays named by the input, so lm takes no gene ids.
 
 ## Parameters (all required, no defaults)
 
-Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
+Ask these through the analysis contract: `../lucid-coder/references/contracts.md`.
 
 Each row is a grill question. Ask the user; never fill one in.
 
@@ -166,7 +166,7 @@ Each row is a grill question. Ask the user; never fill one in.
 | `--log-base` (mast) | Is the expression natural log (`e`, scanpy `log1p`) or `2`? | `e` |
 | `--cell-type-col`, `--cell-type` (mast) | Which obs column and which cell type? | `cell_type`, `T` |
 | `--donor-col` (mast) | Which obs column names the donor? | `donor` |
-| `--n-cells-per-donor` (mast) | Downsample to how many cells per donor (per term level), or `all`? (tut: 15 kai notebooks sample a data frame with no seed, and 58 call `np.random.choice` with no seed; this script always seeds with `--seed`.) | `50` |
+| `--n-cells-per-donor` (mast) | Downsample to how many cells per donor (per term level), or `all`? (tut: 15 kai notebooks sample a data frame with no seed, and 58 call `np.random.choice` with no seed; this script always seeds with `--seed`.) Under cell-level pseudoreplication (`--cell-level-p accept`), this cap changes p-values and false-hit counts directly (0, 119 and 496 false hits at caps 25, 100 and 400 on one null donor split). | `50` |
 | `--min-frac` (mast) | In what fraction of the kept cells must a gene be detected? (tut: kai's MAST tutorials drop only all-zero genes; the fraction is yours.) | `0.1` |
 | `--cdr` (mast) | Add the cellular detection rate (`cngeneson`) as a covariate, `yes` or `no`? (tut: kai's only MAST tutorials, 3 notebooks in one repo, include it: `~treatment + ngeneson`.) | `yes` |
 | `--input`, (lm) | Which long TSV holds the values? | `examples/demo_npx.tsv` |

@@ -45,13 +45,18 @@ outdir/
 ├── figures/<name>.{pdf,png,csv}
 └── reproducibility/
     ├── commands.sh        # the resolved command, every argument
-    ├── environment.txt    # package versions
+    ├── environment.txt    # package versions, git commit, plugin release, pixi.lock sha256, cpu count
+    ├── inputs.sha256      # sha256 of every input file
     └── checksums.sha256   # sha256sum -c from outdir
 ```
 
 ## Catalogue
 
-Each skill hands off to the next through its output tables or h5ad.
+Skills hand off through their output tables or h5ad where their input contracts
+match (for example `sc-qc` to `sc-embed` to downstream log-normalised skills,
+and `pseudobulk-de` to `enrichment`, `tf-activity` or `mashr-sharing`;
+`sc-normalize` writes standalone normalised matrices and does not feed
+`sc-embed`).
 
 ### Single-cell preprocessing
 

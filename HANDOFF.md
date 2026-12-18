@@ -1,6 +1,6 @@
-# Handoff — lucid-coder 1.0: rc branch ready for your decisions
+# Handoff — lucid-coder 1.0.0-rc.1 ready for 1.0.0 tagging
 
-**Written:** 2026-12-10 · **Branch:** `rc/ready-20261208` (worktree `../wt-rc`), merged into `main` at `fac438f`; `main` is at `1215f6c` with the testkit merge · **Status:** CI green on that commit (1312 skill tests in one process); version still 0.5.0, no tag.
+**Written:** 2026-12-18 · **Branch:** `main` (`1.0.0-rc.1`, staged from `49e54e4`) · **Status:** `1.0.0-rc.1` RC decisions (`R1`, `R2`, `R6`, `R25`) and Task 07 licence notes settled; Antigravity support, `contract.js argv`, `compose_figure` Python parity, and workstream fixes applied; no `v1.0.0` tag yet.
 
 ## Check first
 Run `git log --oneline -8 origin/main`, `git log --oneline fa137ff..rc/ready-20261208` and `git status --short`. If any shows work this file does not mention, say so before anything else.
@@ -9,7 +9,7 @@ Run `git log --oneline -8 origin/main`, `git log --oneline fa137ff..rc/ready-202
 Release lucid-coder 1.0.0 (REVIEW-1.0.md section 6 exit criteria), then a software note.
 
 ## Next action
-Answer R1, R2, R6 and R25 in Open items; they shipped as built when the branch merged. Then decide on the 1.0.0 bump and tag. Plugin users get the merge on their next install or update, so reinstall locally to refresh the stale cache.
+Push `1.0.0-rc.1` when ready, confirm CI (`test` and `skills` jobs) passes on GitHub, and decide when to bump to `1.0.0` and tag `v1.0.0`. Reinstall locally in Claude Code / Antigravity after pulling.
 
 ## State
 - The branch holds the review fixes for TRIAGE bucket A and D, the maintainer harness, a refactor pass, a fresh-context review with its fixes, scanpy marker dot plots, and `vnext/integration` (added at the user's request, 2026-12-08). `CHANGELOG.md` lists the behaviour changes.
@@ -44,10 +44,7 @@ Answer R1, R2, R6 and R25 in Open items; they shipped as built when the branch m
 - `TRIAGE-1.0.md` bucket B and C; `REVIEW-1.0.md` section 3.
 
 ## Open items
-- R1: confirm the sc-de MAST gate as built.
-- R2: wording of the `--n-cells-per-donor` question.
-- R6: confirm the donor floor of 2.
-- R25: velocity fate solver: keep gmres (cellrank 2.3.3 default) or offer `direct`.
+- Resolved in `1.0.0-rc.1` (2026-12-18): R1 (MAST donor gate confirmed), R2 (`--n-cells-per-donor` cell-cap warning added), R6 (2-donor floor confirmed), R25 (`velocity` `gmres` default confirmed), Task 07 MOCHA GPL-3.0 / repo MIT licence notes settled.
 - N1: should composition and milo-da refuse a compared level with one donor (issue 63)?
 - N2: pseudobulk-de fits uncompared contrast levels; keep them in the donor gate and `n_donors` (issue 65)? DESeq2 and PyDESeq2 fit every sample given.
 - N3: cells with no `--groupby` label are counted only; refuse or exclude them (issue 67)?
@@ -62,5 +59,4 @@ Answer R1, R2, R6 and R25 in Open items; they shipped as built when the branch m
 - N12: lucid-coder x mycelium-extra: read repo conventions through `mycelium-extra:context` (`migrate`) or keep copying them (`keep`)?
 - N13: issue 36's acceptance step, three nested headless sessions, is not run: they cost money. Run them?
 - N14: issue 37 also asks for a visible line when the core text did not load. A killed hook cannot print; a second hook could report it. Build that?
-- Task 07 MOCHA licence note, `eval/TASK-CATALOG.md:55`, before the tag.
-- #3 second reader, #4 fold learned rules: paper work, after 1.0.0.
+- Remaining pre-1.0.0 / paper work: `#3` second reader, `#4` fold learned rules, and CI `1.0.0-rc.1` green check before tagging `v1.0.0`.

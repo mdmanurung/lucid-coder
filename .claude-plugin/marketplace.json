@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "lucid-coder",
-      "description": "House style for R/Python analysis code and figures, plus 21 deterministic single-cell and statistics pipeline skills.",
+      "description": "House style for R/Python analysis code and figures, plus 21 tested single-cell and statistics pipeline skills.",
       "source": "./",
       "category": "development"
     }

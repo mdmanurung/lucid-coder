@@ -57,6 +57,6 @@ save_panel <- function(p, data, run_dir, name, width_mm, height_mm) {
     units = "mm",
     dpi = 300
   )
-  write.csv(data, paste0(stem, ".csv"), row.names = FALSE)
+  write.csv(data, paste0(stem, ".csv"), row.names = FALSE, na = "")
   invisible(stem)
 }

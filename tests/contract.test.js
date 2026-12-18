@@ -187,3 +187,68 @@ test('review fixes: unit is no column, paired from formula, bad skill, null and 
   assert.deepStrictEqual(cli('asks', contract(answered.replace('test: ', 'test: >\n  ask\n#'))).stdout.trim().split('\n'), ['test']);
   assert.strictEqual(cli('constructor', contract()).status, 1);
 });
+
+test('argv requires approved status and compiles pseudobulk-de flags in shell and json modes', () => {
+  const unapproved = contract(answered);
+  assert.strictEqual(cli('argv', unapproved).status, 2);
+
+  const file = contract(answered);
+  assert.strictEqual(cli('approve', file, '--by', 'Ann').status, 0);
+
+  const jsonRun = cli('argv', file, '--outdir', 'results/run1', '--json');
+  assert.strictEqual(jsonRun.status, 0, jsonRun.stderr);
+  assert.deepStrictEqual(JSON.parse(jsonRun.stdout), [
+    '--engine', 'dreamlet',
+    '--design', '~ condition + (1 | donor)',
+    '--contrast', 'condition: disease - healthy',
+    '--padj-max', '0.05',
+    '--lfc-min', '1',
+    '--sample-col', 'sample',
+    '--donor-col', 'donor',
+    '--cell-type-col', 'cell_type',
+    '--layer', 'counts',
+    '--seed', '1',
+    '--min-cells', '10',
+    '--outdir', 'results/run1',
+  ]);
+
+  const shellRun = cli('argv', file, '--outdir', 'results/run1');
+  assert.strictEqual(shellRun.status, 0, shellRun.stderr);
+  assert.match(shellRun.stdout.trim(), /^--engine dreamlet --design '~ condition \+ \(1 \| donor\)'/);
+  assert.match(shellRun.stdout.trim(), /--outdir results\/run1$/);
+
+  const arrayContract = contract(answered.replace('min_cells: 10', 'min_cells: 10\n  cell_type: [CD4T, Mono]'));
+  assert.strictEqual(cli('approve', arrayContract, '--by', 'Ann').status, 0);
+  const arrayRun = cli('argv', arrayContract, '--json');
+  assert.strictEqual(arrayRun.status, 0, arrayRun.stderr);
+  const parsedArray = JSON.parse(arrayRun.stdout);
+  assert.deepStrictEqual(parsedArray.slice(-4), ['--cell-type', 'CD4T', '--cell-type', 'Mono']);
+
+  const badParam = contract(answered.replace('min_cells: 10', 'no_such_flag: 1'));
+  assert.strictEqual(cli('approve', badParam, '--by', 'Ann').status, 0);
+  const badParamRun = cli('argv', badParam);
+  assert.strictEqual(badParamRun.status, 1);
+  assert.match(badParamRun.stderr, /params\.no_such_flag/);
+
+  const badThresh = contract(answered.replace('lfc_min: 1', 'no_such_thresh: 1'));
+  assert.strictEqual(cli('approve', badThresh, '--by', 'Ann').status, 0);
+  const badThreshRun = cli('argv', badThresh);
+  assert.strictEqual(badThreshRun.status, 1);
+  assert.match(badThreshRun.stderr, /thresholds\.no_such_thresh/);
+
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('# experimental unit', '# edited'));
+  assert.strictEqual(cli('argv', file).status, 3);
+});
+
+test('all 9 method cards validate cleanly', () => {
+  const skills = [
+    'pseudobulk-de', 'sc-de', 'composition', 'milo-da',
+    'variance-partition', 'mashr-sharing', 'group-tests',
+    'longitudinal', 'enrichment',
+  ];
+  for (const skill of skills) {
+    const r = cli('card', skill);
+    assert.strictEqual(r.status, 0, `${skill}: ${r.stderr}`);
+    assert.match(r.stdout, /0\.1\.0 \(candidate\)/, skill);
+  }
+});

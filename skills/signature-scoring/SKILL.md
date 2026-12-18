@@ -120,7 +120,7 @@ Gene names and cell ids must be unique (`skillkit.check_unique`).
 
 ## Parameters (all required, no defaults)
 
-Ask these through the analysis contract: `${CLAUDE_PLUGIN_ROOT}/skills/lucid-coder/references/contracts.md`.
+Ask these through the analysis contract: `../lucid-coder/references/contracts.md`.
 
 Each row is a grill question. Ask the user; never fill one in.
 
@@ -135,7 +135,7 @@ Each row is a grill question. Ask the user; never fill one in.
 | `--n-bins` | expression bins for score_genes controls and for the random-set control | How many expression bins? Recommended `25` (scanpy 1.12.4 `score_genes` default, after Tirosh et al. 2016). | `25` |
 | `--n-up` | aucell only: top-ranked genes per cell in the AUC | How many top-ranked genes per cell count for the AUC? (decoupler's hidden default is 5% of genes) | not used |
 | `--min-genes` | genes a set must have in the data | How many of a set's genes must be in the data to score it? | `5` |
-| `--n-random` | random sets per signature | How many size- and expression-matched random gene sets per signature? | `50` |
+| `--n-random` | random sets per signature | How many size- and expression-matched random gene sets per signature? The minimum attainable `p_empirical` is `1 / (n_random + 1)` (0.0196 at 50, 0.000999 at 1000). | `50` |
 | `--reference` | genome build and annotation release of the gene names | Which genome build and annotation were the genes counted against (e.g. `GRCh38, GENCODE 44`)? | `synthetic demo genes, no genome build` |
 | `--seed` | seed | Which seed? Fixes score_genes control genes, random sets and jitter. | `0` |
 | `--context` | what the data are; opens the report and `chat_summary_lines` | Species, tissue or cell type, condition and dataset? | `synthetic demo: 8 samples, healthy vs disease, no real tissue` |
@@ -205,7 +205,10 @@ python scripts/signature_scoring.py --demo --outdir demo_out
    them with the same engine and arguments, and summarise them the same way.
    The statistic is the spread of group means of sample means (max minus min
    group mean). A set **beats random** when its spread exceeds every random
-   set's; `p_empirical = (1 + n random >= observed) / (n_random + 1)`.
+   set's; `p_empirical = (1 + n random >= observed) / (n_random + 1)` (so the
+   minimum attainable p is `1 / (n_random + 1)`). `tables/sample_scores.tsv`
+   hands off directly to `group-tests` (`wilcoxon` or `paired-wilcoxon`) for
+   donor-level group comparisons.
 6. **Write** `data/scored.h5ad` (obs `<method>_<set>`), the tables, figures,
    report, result and reproducibility bundle.
 

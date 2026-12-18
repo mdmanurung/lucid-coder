@@ -4,7 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { dataDir, repoInfo, sha256 } = require('./lib');
+const { dataDir, repoInfo, sha256, stateDir } = require('./lib');
 
 const configDir = () => process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const seenPath = () => path.join(dataDir(), 'memory-seen.json');
@@ -13,7 +13,7 @@ const encode = name => name.replace(/[^A-Za-z0-9]/g, '-');
 // Same flag file prompt.js writes with `nudge off`; absent means on.
 function nudgeOn() {
   try {
-    return fs.readFileSync(path.join(configDir(), '.lucid-coder-nudge'), 'utf8').trim() !== 'off';
+    return fs.readFileSync(path.join(stateDir(), '.lucid-coder-nudge'), 'utf8').trim() !== 'off';
   } catch (e) {
     return true;
   }

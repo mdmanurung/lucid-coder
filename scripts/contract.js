@@ -18,7 +18,9 @@ const USAGE = `Usage: node scripts/contract.js <command> <file>
                                   prints a mycelium-extra.data_contract.v1 JSON to stdout;
                                   card checks with no matching kind are listed on stderr
   card <skill>                    validates and summarises skills/<skill>/card.yaml
-  gates <file>                    prints the card and variant report gates as a checklist`;
+  gates <file>                    prints the card and variant report gates as a checklist
+  argv <file> [--outdir DIR] [--json]
+                                  compiles an approved contract to skill CLI flags`;
 
 const ASK = 'ask';
 const str = v => typeof v === 'string' && v.trim() !== '';
@@ -349,6 +351,101 @@ const commands = {
       .flatMap(m => (m.block_before_report || []).map(g => `- [ ] ${g} (${m.id})`));
     console.log(lines.length ? `Before reporting ${doc.analysis}:\n${lines.join('\n')}` : `No report gates for ${doc.analysis}.`);
   },
+
+  argv(file, opts) {
+    const { text, doc } = read(file);
+    validOrDie(doc, file, '');
+    const [statusMsg, statusCode] = status(text, doc);
+    if (statusCode !== 0) die(statusMsg, statusCode);
+    if (!str(doc.skill) || doc.skill === ASK) die('contract has no skill');
+
+    const scriptsDir = path.join(__dirname, '..', 'skills', doc.skill, 'scripts');
+    const skip = new Set(['skillkit.py', 'plots.py', 'theme.py', 'palettes.py']);
+    let mainPy;
+    try {
+      mainPy = fs.readdirSync(scriptsDir).filter(f => f.endsWith('.py') && !skip.has(f)).sort()[0];
+    } catch (e) {}
+    if (!mainPy) die(`No main script found in ${scriptsDir}`);
+    const src = fs.readFileSync(path.join(scriptsDir, mainPy), 'utf8');
+    const accepted = new Set(['--outdir']);
+    for (const m of src.matchAll(/\.add_argument\(([^()\n]+)/g)) {
+      for (const f of m[1].matchAll(/['"](--[a-z0-9-]+)['"]/g)) accepted.add(f[1]);
+    }
+
+    const toFlag = k => `--${String(k).replace(/_/g, '-')}`;
+    const params = map(doc.params) ? doc.params : {};
+    const outdir = opts.outdir || (str(params.outdir) ? params.outdir : null);
+    const paramFlags = new Set(Object.keys(params).map(toFlag));
+    if (outdir) paramFlags.add('--outdir');
+
+    const args = [];
+    const emitted = new Set();
+    const push = (flag, val) => {
+      emitted.add(flag);
+      args.push(flag, String(val));
+    };
+    const pushIfNew = (flag, val) => {
+      if (accepted.has(flag) && !paramFlags.has(flag) && !emitted.has(flag)) push(flag, val);
+    };
+    const pickFirst = (candidates, val) => {
+      const flag = candidates.find(f => accepted.has(f));
+      if (flag) pushIfNew(flag, val);
+    };
+
+    if (str(doc.engine) && doc.engine !== ASK) pickFirst(['--engine', '--mode'], doc.engine);
+    if (map(doc.design) && str(doc.design.formula) && doc.design.formula !== ASK) {
+      pickFirst(['--formula', '--design'], doc.design.formula);
+    }
+    const firstContrast = map(doc.contrasts) ? Object.values(doc.contrasts)[0] : null;
+    if (str(firstContrast) && firstContrast !== ASK) {
+      pickFirst(['--contrast', '--model-contrasts', '--contrast-term', '--term', '--coef'], firstContrast);
+    }
+    if (map(doc.multiple_testing) && str(doc.multiple_testing.method) && doc.multiple_testing.method !== ASK) {
+      pushIfNew('--adjust', doc.multiple_testing.method.toLowerCase());
+    }
+    for (const [k, v] of Object.entries(map(doc.thresholds) ? doc.thresholds : {})) {
+      if (v === ASK || v == null) continue;
+      const flag = toFlag(k);
+      if (!accepted.has(flag)) die(`thresholds.${k} (${flag}) is not accepted by ${doc.skill}`);
+      pushIfNew(flag, v);
+    }
+    for (const f of Array.isArray(doc.filters) ? doc.filters : []) {
+      for (const [k, v] of Object.entries(map(f) ? f : {})) {
+        if (k === 'step' || v === ASK || v == null) continue;
+        pushIfNew(toFlag(k), v);
+      }
+    }
+    const cols = map(doc.columns) ? doc.columns : {};
+    for (const [k, flag] of [['sample_id', '--sample-col'], ['donor_id', '--donor-col'],
+      ['cell_type', '--cell-type-col'], ['condition', '--group-col']]) {
+      if (str(cols[k]) && cols[k] !== ASK) pushIfNew(flag, cols[k]);
+    }
+    if (str(cols.raw_integer_counts) && cols.raw_integer_counts.startsWith('layers/')) {
+      pushIfNew('--layer', cols.raw_integer_counts.slice('layers/'.length));
+    }
+    if (Number.isInteger(doc.seed)) pushIfNew('--seed', doc.seed);
+
+    for (const [k, v] of Object.entries(params)) {
+      if (k === 'outdir' || v === ASK || v == null) continue;
+      const flag = toFlag(k);
+      if (!accepted.has(flag)) die(`params.${k} (${flag}) is not accepted by ${doc.skill}`);
+      if (Array.isArray(v)) {
+        for (const item of v) args.push(flag, String(item));
+      } else if (typeof v === 'boolean') {
+        if (v) args.push(flag);
+      } else {
+        args.push(flag, String(v));
+      }
+    }
+    if (outdir) args.push('--outdir', outdir);
+
+    if (opts.json) {
+      console.log(JSON.stringify(args));
+      return;
+    }
+    const shQuote = s => /^[A-Za-z0-9_./:=+-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`;
+    console.log(args.map(shQuote).join(' '));
+  },
 };
 
 function main() {
@@ -356,7 +453,10 @@ function main() {
   try {
     parsed = parseArgs({
       allowPositionals: true,
-      options: Object.fromEntries(['by', 'table', 'sample-col', 'counts'].map(k => [k, { type: 'string' }])),
+      options: {
+        ...Object.fromEntries(['by', 'table', 'sample-col', 'counts', 'outdir'].map(k => [k, { type: 'string' }])),
+        json: { type: 'boolean' },
+      },
     });
   } catch (e) {
     die(`${e.message}\n${USAGE}`);

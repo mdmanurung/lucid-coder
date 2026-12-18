@@ -244,10 +244,10 @@ def log_normalise(adata):
 
 def read_markers(path, labels, genes):
     try:
-        markers = pd.read_csv(path, sep="\t", dtype=str)
+        markers = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
     except (pd.errors.ParserError, pd.errors.EmptyDataError):
         kit.fail(ERRORS, "bad_markers")
-    if list(markers.columns) != ["label", "gene"] or markers.isna().any().any():
+    if list(markers.columns) != ["label", "gene"] or markers.eq("").any().any():
         kit.fail(ERRORS, "bad_markers")
     if markers.empty:
         kit.fail(ERRORS, "no_markers")

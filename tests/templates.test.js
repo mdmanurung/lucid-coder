@@ -5,6 +5,8 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+const { codeMeasures } = require('../eval/measures');
+
 const root = path.join(__dirname, '..');
 const templates = path.join(root, 'templates');
 const examples = path.join(templates, 'examples');
@@ -13,11 +15,24 @@ const examples = path.join(templates, 'examples');
 const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PATH: `${path.join(os.homedir(), '.local', 'bin')}:${process.env.PATH}` };
 const R_MODULE = 'module load statistical/R/4.5.2/gcc.8.5.0';
 
+const pixiRscript = path.join(root, '.pixi', 'envs', 'dev', 'bin', 'Rscript');
+const hasPixiR = (() => {
+  try {
+    fs.accessSync(pixiRscript, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
 function sh(cmd, args, cwd = templates) {
   return spawnSync(cmd, args, { cwd, env, encoding: 'utf8' });
 }
 
 function rscript(args, cwd = templates) {
+  if (hasPixiR) {
+    return sh('bash', ['-lc', `"${pixiRscript}" ${args}`], cwd);
+  }
   return sh('bash', ['-lc', `${R_MODULE} && Rscript ${args}`], cwd);
 }
 
@@ -92,22 +107,29 @@ test('R example runs into a new run dir', { timeout: rTimeout }, (t) => {
 
 const uvTimeout = 600000; // first call downloads a Python and the wheels
 const uvPython = ['run', '--python', '3.12', '--with', 'plotnine-extra,pandas,scipy', 'python'];
+const pixiPython = path.join(root, '.pixi', 'envs', 'dev', 'bin', 'python');
+const hasPixiPython = fs.existsSync(pixiPython) &&
+  sh(pixiPython, ['-c', 'import pandas, scipy, plotnine_extra']).status === 0;
+
+function runPython(args) {
+  return hasPixiPython ? sh(pixiPython, args) : sh('uv', [...uvPython, ...args]);
+}
 
 test('palettes.py self-check passes', { timeout: uvTimeout }, (t) => {
-  if (!has('uv')) return t.skip('uv not installed');
-  const r = sh('uv', [...uvPython, 'palettes.py']);
+  if (!hasPixiPython && !has('uv')) return t.skip('uv not installed');
+  const r = runPython(['palettes.py']);
   assert.strictEqual(r.status, 0, r.stderr);
 });
 
 test('plots.py self-check draws every form', { timeout: uvTimeout }, (t) => {
-  if (!has('uv')) return t.skip('uv not installed');
-  const r = sh('uv', [...uvPython, 'plots.py']);
+  if (!hasPixiPython && !has('uv')) return t.skip('uv not installed');
+  const r = runPython(['plots.py']);
   assert.strictEqual(r.status, 0, r.stderr);
 });
 
 test('skillkit.py self-check passes', { timeout: uvTimeout }, (t) => {
-  if (!has('uv')) return t.skip('uv not installed');
-  const r = sh('uv', [...uvPython, 'skillkit.py']);
+  if (!hasPixiPython && !has('uv')) return t.skip('uv not installed');
+  const r = runPython(['skillkit.py']);
   assert.strictEqual(r.status, 0, r.stderr);
 });
 
@@ -125,12 +147,12 @@ test('pipeline skills vendor the current templates', () => {
 });
 
 test('Python example runs into a new run dir', { timeout: uvTimeout }, (t) => {
-  if (!has('uv')) return t.skip('uv not installed');
+  if (!hasPixiPython && !has('uv')) return t.skip('uv not installed');
   const runDir = newRunDir();
-  const r = sh('uv', [...uvPython, EXAMPLE_PY, runDir]);
+  const r = runPython([EXAMPLE_PY, runDir]);
   assert.strictEqual(r.status, 0, r.stderr);
   assertRunOutputs(runDir);
-  assert.notStrictEqual(sh('uv', [...uvPython, EXAMPLE_PY, runDir]).status, 0, 'existing run dir must be refused');
+  assert.notStrictEqual(runPython([EXAMPLE_PY, runDir]).status, 0, 'existing run dir must be refused');
 });
 
 // PLAN.md phase 2 done-when: after align copies the configs into a repo, the
@@ -158,4 +180,31 @@ test('copied configs are picked up by ruff and air with no flags', (t) => {
     checked++;
   }
   if (checked === 0) t.skip('neither ruff nor air installed');
+});
+
+test('example scripts pass house checks (codeMeasures, shebang, 80-col dividers)', () => {
+  const rSrc = fs.readFileSync(path.join(templates, EXAMPLE_R), 'utf8');
+  const pySrc = fs.readFileSync(path.join(templates, EXAMPLE_PY), 'utf8');
+
+  assert.ok(rSrc.startsWith('#!/usr/bin/env Rscript\n'), 'R shebang');
+  assert.ok(pySrc.startsWith('#!/usr/bin/env python3\n'), 'Python shebang');
+
+  for (const [name, src] of [[EXAMPLE_R, rSrc], [EXAMPLE_PY, pySrc]]) {
+    const dividers = src.split('\n').filter(l => /^\s*# [A-Z][A-Za-z ]+ -+$/.test(l));
+    assert.ok(dividers.length >= 5, `${name}: expected 80-col section dividers`);
+    for (const d of dividers) {
+      assert.strictEqual(d.length, 80, `${name}: divider not 80 cols: ${d}`);
+    }
+  }
+
+  const mR = codeMeasures(rSrc, false);
+  assert.strictEqual(mR.functions_under3, 0, 'R functions_under3');
+  assert.strictEqual(mR.warning_suppress, 0, 'R warning_suppress');
+  assert.strictEqual(mR.late_loads, 0, 'R late_loads');
+
+  const mPy = codeMeasures(pySrc, true);
+  assert.strictEqual(mPy.warning_suppress, 0, 'Python warning_suppress');
+  // codeMeasures counts def main() as <3 uses and local imports after sys.path.insert as late_loads.
+  assert.ok(mPy.functions_under3 <= 1, `Python functions_under3=${mPy.functions_under3}`);
+  assert.ok(mPy.late_loads <= 3, `Python late_loads=${mPy.late_loads}`);
 });

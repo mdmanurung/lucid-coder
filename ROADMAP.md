@@ -1,6 +1,6 @@
 # Roadmap
 
-Status on 2026-12-08 (v0.5.0, working towards 1.0.0): **the plugin is in real use; phases 1 to 3 are mostly done.** The 1.0 release blockers are fixed; the version is not bumped and no tag exists. Open: #3 (second reader) and #4 (learned rules) wait on people. Changes since v0.5.0 are in `CHANGELOG.md`. Tracking lives in GitHub issues under the roadmap issue; this file is the plan they come from.
+Status on 2026-12-18 (v1.0.0-rc.1, preparing 1.0.0): **the plugin is in real use across Claude Code and Antigravity; phases 1 to 3 are mostly done.** The 1.0 release blockers and rc decisions (`R1`, `R2`, `R6`, `R25`, Task 07 licence notes) are settled in `1.0.0-rc.1`; no `v1.0.0` tag exists yet. Open: #3 (second reader) and #4 (learned rules) wait on people. Changes since v0.5.0 are in `CHANGELOG.md`. Tracking lives in GitHub issues under the roadmap issue; this file is the plan they come from.
 
 ## Where things stand (v0.5.0)
 
@@ -37,6 +37,14 @@ Phase 2, harness fixes. Done:
 Phase 3, new eval tasks. Done: all ten catalog tasks are built as 07 to 16, plus 07b, 07c, 08b, 09b and 15b (`eval/TASK-CATALOG.md`). Arms A and D passed the gates of 07 to 16 almost everywhere, so the gates sit at the ceiling. Next: harder variants with fewer hints, then the catalog's next tier.
 
 Phase 4, skill evidence from the kai notebook corpus (#19): mine how 2,845 scverse tutorials call each pipeline skill's method, then propose gotchas and grill-question values for the user to approve (#20).
+
+## Decisions recorded 2026-12-18
+
+From the `1.0.0-rc.1` release-candidate decisions:
+- **R1 (`sc-de` MAST):** Confirmed as shipped — refuse a donor-level contrast unless `(1|donor)` is in the formula or `--cell-level-p accept` is passed.
+- **R2 (`--n-cells-per-donor`):** Documented in `skills/sc-de/SKILL.md` that under `--cell-level-p accept`, the cell cap shifts p-values and false-hit counts directly.
+- **R6 (donor floor):** Confirmed 2 donors per compared contrast level as shipped.
+- **R25 (`velocity` fate solver):** Keep CellRank 2.3.3 default `solver="gmres"` with clean `ERROR:` exit-2 refusal on solver failure.
 
 ## Decisions recorded 2026-11-24
 

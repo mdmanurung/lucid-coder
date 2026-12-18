@@ -195,7 +195,7 @@ def load(p):
     ids = None if id_col == "none" else adata.var[id_col].astype(str).tolist()
     gene_ids = check_gene_ids(ids, adata.var_names.tolist())
     check_unique(adata.obs_names, "cell ids")
-    resource = pd.read_csv(p["resource"], sep="\t")
+    resource = pd.read_csv(p["resource"], sep="\t", dtype=str, keep_default_na=False)
     for col in ("ligand", "receptor"):
         if col not in resource.columns:
             fail(ERRORS, "missing_column", what="resource", col=col)

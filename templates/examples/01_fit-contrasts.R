@@ -1,3 +1,4 @@
+#!/usr/bin/env Rscript
 # Purpose: fit the planned disease-vs-healthy contrast per gene on donor-level expression.
 # Run:     Rscript scripts/01_fit-contrasts.R results/2026-10-26_contrasts
 # Inputs:
@@ -10,20 +11,29 @@
 # Notes:   [Stochastic] none. Inference unit: donor.
 
 # Setup ------------------------------------------------------------------------
-library(dplyr)
-library(forcats)
-library(ggplot2)
-library(purrr)
-library(tidyr)
-# align copies palettes.R and theme.R to the project root.
+options(warn = 1)
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(forcats)
+  library(ggplot2)
+  library(purrr)
+  library(readr)
+  library(tidyr)
+})
+# align copies palettes.R, theme.R and plots.R to the project root.
 source(here::here("palettes.R"))
 source(here::here("theme.R"))
+source(here::here("plots.R"))
 
 # Parameters -------------------------------------------------------------------
 # Reference = healthy, so log2_fc reads as disease minus healthy.
 CONDITION_LEVELS <- c("healthy", "disease")
 # Multiple-testing family: every gene tested in this script, adjusted together.
 P_ADJUST_METHOD <- "BH"
+# Horizontal spread (in box widths) for donor points in the top-gene plot.
+JITTER_WIDTH <- 0.15
+# Seed fixing the horizontal jitter so reruns draw the same panel.
+PLOT_SEED <- 1
 
 # Parse arguments --------------------------------------------------------------
 args <- commandArgs(trailingOnly = TRUE)
@@ -62,21 +72,20 @@ de_results <- expression |>
 # Donor points, because the inference unit is the donor.
 top_gene <- de_results$gene[[1]]
 top_gene_expression <- filter(expression, gene == top_gene)
-p_top_gene <- ggplot(top_gene_expression, aes(condition, log2_expr, colour = condition)) +
-  geom_point() +
-  scale_colour_manual(values = palette_for(CONDITION_LEVELS, pal_condition)) +
-  labs(title = top_gene, y = "log2 expression (one point per donor)") +
-  theme(legend.position = "none")
+p_top_gene <- plot_box(
+  top_gene_expression,
+  "condition",
+  "log2_expr",
+  pal_condition,
+  JITTER_WIDTH,
+  PLOT_SEED,
+  "log2 expression (a.u.)",
+  title = top_gene
+)
 
 # Write outputs ----------------------------------------------------------------
-write.table(
-  de_results,
-  file.path(run_dir, "contrasts.tsv"),
-  sep = "\t",
-  quote = FALSE,
-  row.names = FALSE
-)
-save_panel(p_top_gene, top_gene_expression, run_dir, "top-gene_by-condition", 45, 45)
+write_tsv(de_results, file.path(run_dir, "contrasts.tsv"))
+save_panel(p_top_gene, top_gene_expression, run_dir, "top-gene_by-condition", 89, 60)
 
 # Session info -----------------------------------------------------------------
 writeLines(capture.output(sessionInfo()), file.path(run_dir, "session_info.txt"))

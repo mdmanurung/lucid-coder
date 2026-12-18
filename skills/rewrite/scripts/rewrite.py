@@ -318,7 +318,7 @@ def stage(args):
 # verify -----------------------------------------------------------------------
 
 
-def command_check(check_argv, streams, timeout):
+def command_check(check_argv, streams, timeout, base_env=None):
     """A check callable for run_fixture: the command passes when it exits 0."""
 
     def check(root, completed):
@@ -327,7 +327,18 @@ def command_check(check_argv, streams, timeout):
         for name in ("stdout", "stderr"):
             (streams / name).write_bytes(getattr(completed, name))
         (streams / "exit_code").write_text(str(completed.returncode))
-        env = {"PATH": "/usr/bin:/bin", "LC_REWRITE_STREAMS": str(streams)}
+        env = (
+            dict(base_env)
+            if base_env is not None
+            else {
+                "PATH": os.environ.get("PATH", os.defpath),
+                "PYTHONHASHSEED": "0",
+                "TZ": "UTC",
+                "LC_ALL": "C",
+                "PYTHONNOUSERSITE": "1",
+            }
+        )
+        env["LC_REWRITE_STREAMS"] = str(streams)
         try:
             done = subprocess.run(
                 check_argv,
@@ -337,7 +348,7 @@ def command_check(check_argv, streams, timeout):
                 check=False,
                 timeout=timeout,
             )
-        except subprocess.TimeoutExpired:
+        except (subprocess.TimeoutExpired, OSError):
             return False
         return done.returncode == 0
 
@@ -387,10 +398,16 @@ def verify(args):
                 stage_dir / "candidate",
                 stage_dir / "inputs",
                 command_check(
-                    definition["checks"]["independent-truth"], streams, spec["timeout"]
+                    definition["checks"]["independent-truth"],
+                    streams,
+                    spec["timeout"],
+                    base_env=spec["env"],
                 ),
                 command_check(
-                    definition["checks"]["public-behavior"], streams, spec["timeout"]
+                    definition["checks"]["public-behavior"],
+                    streams,
+                    spec["timeout"],
+                    base_env=spec["env"],
                 ),
                 argv=spec["argv"],
                 env=spec["env"],
@@ -514,7 +531,13 @@ def discard(args):
         load_stage(stage_dir)
     except (OSError, ValueError, KeyError):
         return emit({"status": "blocked", "reason": "not a rewrite stage dir"}, False)
-    (stage_dir / "checks").chmod(0o755)
+    checks_dir = stage_dir / "checks"
+    if checks_dir.exists():
+        checks_dir.chmod(0o755)
+        for dirpath, _, filenames in os.walk(checks_dir):
+            Path(dirpath).chmod(0o755)
+            for name in filenames:
+                (Path(dirpath) / name).chmod(0o644)
     shutil.rmtree(stage_dir)
     return emit({"status": "discarded", "note": "checkout untouched"}, True)
 

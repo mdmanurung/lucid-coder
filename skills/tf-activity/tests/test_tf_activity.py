@@ -396,3 +396,30 @@ def test_non_finite_stat_nan_is_missing(tmp_path):
     res = result(tmp_path / "out")
     assert res["n_genes"] == 299
     assert "1 genes dropped for a missing stat" in res["chat_summary_lines"][1]
+
+
+def test_contrast_pseudobulk_format_and_literal_na(tmp_path):
+    de = pd.read_csv(
+        EXAMPLES / "demo_de.tsv", sep="\t", dtype=str, keep_default_na=False
+    )
+    de = de.rename(columns={"gene": "gene_symbol"})
+    de.insert(0, "gene_id", [f"ENSG{i:06d}" for i in range(len(de))])
+    de["status"] = "tested"
+    de.loc[0, "stat"] = "NA"
+    de.loc[1, "gene_symbol"] = "NA"
+    path = written(tmp_path, "pb_de.tsv", de)
+    completed = run_with(tmp_path, "contrast", de_table=path)
+    assert completed.returncode == 0, completed.stderr
+    res = result(tmp_path / "out")
+    assert res["n_genes"] == len(de) - 1
+    assert "1 genes dropped for a missing stat" in res["chat_summary_lines"][1]
+
+
+def test_contrast_non_numeric_stat_refused(tmp_path):
+    de = pd.read_csv(
+        EXAMPLES / "demo_de.tsv", sep="\t", dtype=str, keep_default_na=False
+    )
+    de.loc[0, "stat"] = "abc"
+    path = written(tmp_path, "bad_stat.tsv", de)
+    completed = run_with(tmp_path, "contrast", de_table=path)
+    assert is_error(completed, f"DE table {path}: non-numeric value in column 'stat'")

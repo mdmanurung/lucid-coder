@@ -5,7 +5,7 @@ description: >-
   debugging or reviewing data-analysis code for bioinformatics,
   computational biology, genomics or statistics: any script, notebook,
   Rmd/Quarto, Snakemake rule or figure that computes a result or plot
-  from experimental or omics data. Prevents the silent bugs that most
+  from experimental or omics data. Checks for the silent bugs that most
   often change the final number (ad hoc recodes and cutoffs, positional
   joins, unseeded randomness, AnnData view/copy mistakes, double-filtering
   a method that already filters) and applies the house style, the check

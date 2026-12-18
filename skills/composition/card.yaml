@@ -1,0 +1,34 @@
+id: scrna.da.composition-crumblr
+version: 0.1.0
+status: candidate
+question: >
+  Test whether cell-type proportions differ across conditions or covariates
+  using precision-weighted CLR and linear mixed models.
+modalities: [scrna, cell_counts]
+designs: [independent, paired, longitudinal]
+requires:
+  - sample_id
+  - donor_id
+  - cell_type
+  - condition
+statistical_unit: biological_replicate
+observation_unit: sample
+methods:
+  preferred: [crumblr_dream]
+  alternatives: [clr_wilcoxon, sccoda]
+checks:
+  - sample_donor_mapping_valid
+  - minimum_replication
+  - design_matrix_full_rank
+  - paired_structure_preserved
+  - minimum_cell_count_per_label
+methodology:
+  - doi: 10.1093/bioinformatics/btaa687
+  - doi: 10.1093/nar/gkv007
+  - doi: 10.1111/j.2517-6161.1995.tb02031.x
+verification:
+  documentation_reviewed: false
+  source_verified: false
+  executed: false
+  simulation_calibrated: false
+  scientifically_approved: false

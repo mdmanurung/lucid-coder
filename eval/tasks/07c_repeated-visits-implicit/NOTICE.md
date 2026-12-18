@@ -18,4 +18,4 @@ renamed from `donor_id` to `pid`. `make-inputs.R` in this folder does the subset
 the 30 TFs were picked. These files are redistributed under GPL-3.0, as the source requires. The
 full text is in `LICENSE-GPL-3.0.txt` next to this file. Only this folder
 (`eval/tasks/07c_repeated-visits-implicit/`) and task 07's folder are GPL-3.0; the licence of the
-rest of the repository is undecided.
+rest of the repository is MIT (`LICENSE` at the repository root).

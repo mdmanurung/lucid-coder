@@ -13,6 +13,7 @@ argument-hint: "[r|python|all]"
 Copy the templates in `${CLAUDE_PLUGIN_ROOT}/templates/` to the repository
 root, only where the user says yes. The argument limits the language;
 with no argument, do both.
+If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root directory (two directories above this SKILL.md).
 
 Templates:
 

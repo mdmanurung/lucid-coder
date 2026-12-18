@@ -1,0 +1,29 @@
+id: scrna.sharing.mashr
+version: 0.1.0
+status: candidate
+question: >
+  Estimate shared versus cell-type-specific differential expression effects
+  across multiple cell types using multivariate adaptive shrinkage.
+modalities: [de_tables, pseudobulk]
+designs: [multi_cell_type]
+requires:
+  - gene_id
+  - gene_symbol
+statistical_unit: gene_by_cell_type_summary
+observation_unit: de_summary_row
+methods:
+  preferred: [mashr_canonical_ed]
+  alternatives: [mashr_canonical]
+checks:
+  - unique_gene_ids_per_table
+  - compatible_gene_ids_across_tables
+  - positive_finite_standard_errors
+methodology:
+  - doi: 10.1038/s41588-018-0268-8
+  - doi: 10.1038/s41467-026-75680-8
+verification:
+  documentation_reviewed: false
+  source_verified: false
+  executed: false
+  simulation_calibrated: false
+  scientifically_approved: false

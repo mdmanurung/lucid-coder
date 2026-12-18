@@ -599,11 +599,9 @@ def analyse(argv, full_argv):
             f"are in no cell type, so not in {p['cell_type']}."
         )
     title = f"Pseudobulk DE: {p['cell_type']}, {p['contrast']}"
-    # A bare "|" in (1|x) would split the markdown table cell.
     shown = {
         **p,
         "layer": p["layer"] or "X (none)",
-        "design": p["design"].replace("|", "\\|"),
     }
 
     # Write report, result and provenance --------------------------------------

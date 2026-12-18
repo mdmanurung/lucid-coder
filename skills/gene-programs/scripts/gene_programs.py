@@ -232,7 +232,12 @@ def load(p):
 
 def select_hvg(adata, counts, p):
     """Step 2: top --n-hvg expressed genes by Seurat dispersion (log-normalised)."""
-    expressed = np.asarray(counts.sum(axis=0)).ravel() > 0
+    totals = np.asarray(counts.sum(axis=0)).ravel()
+    mean_all = np.asarray(counts.mean(axis=0)).ravel()
+    var_all = np.maximum(
+        0.0, np.asarray(counts.power(2).mean(axis=0)).ravel() - mean_all**2
+    )
+    expressed = (totals > 0) & (var_all > 1e-12 * np.maximum(1.0, mean_all**2))
     if p["n_hvg"] > expressed.sum():
         fail(ERRORS, "too_many_hvg", n_hvg=p["n_hvg"], n_expressed=int(expressed.sum()))
     lognorm = ad.AnnData(counts[:, expressed].copy())
@@ -246,7 +251,9 @@ def select_hvg(adata, counts, p):
         fail(ERRORS, "zero_cells", n=int(zero.sum()), n_hvg=len(hvg))
     # cNMF input: HVG counts scaled to unit variance per gene, not centred.
     mean = np.asarray(hvg_counts.mean(axis=0)).ravel()
-    sd = np.sqrt(np.asarray(hvg_counts.power(2).mean(axis=0)).ravel() - mean**2)
+    sd = np.sqrt(
+        np.maximum(0.0, np.asarray(hvg_counts.power(2).mean(axis=0)).ravel() - mean**2)
+    )
     return hvg, sparse.csr_matrix(hvg_counts.multiply(1 / sd))
 
 
