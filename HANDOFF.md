@@ -1,6 +1,6 @@
 # Handoff — lucid-coder 1.0.0-rc.1 ready for 1.0.0 tagging
 
-**Written:** 2026-12-18 · **Branch:** `main` (`1.0.0-rc.1`, staged from `49e54e4`) · **Status:** `1.0.0-rc.1` RC decisions (`R1`, `R2`, `R6`, `R25`) and Task 07 licence notes settled; Antigravity support, `contract.js argv`, `compose_figure` Python parity, and workstream fixes applied; no `v1.0.0` tag yet.
+**Written:** 2026-12-18 · **Branch:** `main` (`1.0.0-rc.1` at `d9c4121`, ahead of `49e54e4`) · **Status:** `1.0.0-rc.1` RC decisions (`R1`, `R2`, `R6`, `R25`) and Task 07 licence notes settled; Antigravity support, `contract.js argv`, `compose_figure` Python parity, and workstream fixes committed; no `v1.0.0` tag yet.
 
 ## Check first
 Run `git log --oneline -8 origin/main`, `git log --oneline fa137ff..rc/ready-20261208` and `git status --short`. If any shows work this file does not mention, say so before anything else.
