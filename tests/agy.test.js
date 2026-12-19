@@ -19,7 +19,13 @@ function tmpDir(prefix = 'lucid-agy-') {
 
 function cleanEnv(extra = {}) {
   const env = { ...process.env, ...extra };
-  for (const k of ['CLAUDE_CONFIG_DIR', 'CLAUDE_PLUGIN_DATA', 'PLUGIN_DATA', 'ANTIGRAVITY_APP_DATA_DIR', 'LUCID_SUBAGENT_MATCHER']) {
+  for (const k of [
+    'CLAUDE_CONFIG_DIR',
+    'CLAUDE_PLUGIN_DATA',
+    'PLUGIN_DATA',
+    'ANTIGRAVITY_APP_DATA_DIR',
+    'LUCID_SUBAGENT_MATCHER',
+  ]) {
     if (!Object.hasOwn(extra, k)) delete env[k];
   }
   return env;
@@ -103,7 +109,8 @@ test('stageAgy validates target name and existence, and builds a clean Antigravi
     );
   }
 
-  const expectedSkills = fs.readdirSync(path.join(ROOT, 'skills'), { withFileTypes: true })
+  const expectedSkills = fs
+    .readdirSync(path.join(ROOT, 'skills'), { withFileTypes: true })
     .filter(e => e.isDirectory() && fs.existsSync(path.join(ROOT, 'skills', e.name, 'SKILL.md')))
     .map(e => e.name);
   assert.strictEqual(expectedSkills.length, 28);
@@ -114,11 +121,18 @@ test('stageAgy validates target name and existence, and builds a clean Antigravi
   const zipBase = tmpDir('lucid-agy-zip-');
   const zipPath = path.join(zipBase, 'lucid-coder-agy.zip');
   stageAgy(path.join(zipBase, 'lucid-coder'), { zipPath });
-  assert.throws(() => stageAgy(path.join(zipBase, 'dup', 'lucid-coder'), { zipPath }), /already exists/);
+  assert.throws(
+    () => stageAgy(path.join(zipBase, 'dup', 'lucid-coder'), { zipPath }),
+    /already exists/,
+  );
   const listed = spawnSync('python3', ['-m', 'zipfile', '-l', zipPath], { encoding: 'utf8' });
   assert.strictEqual(listed.status, 0, listed.stderr);
   for (const entry of ['plugin.json', 'hooks.json', 'hooks/agy.js', 'hooks/rules/core.md']) {
-    assert.match(listed.stdout, new RegExp(`^${entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s`, 'm'), entry);
+    assert.match(
+      listed.stdout,
+      new RegExp(`^${entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s`, 'm'),
+      entry,
+    );
   }
 });
 
@@ -129,13 +143,26 @@ test('staged hooks/agy.js session uses workspacePaths over hook cwd and loads tr
   const repo = fakeRepo(home, 'r-only');
   fs.mkdirSync(path.join(repo, 'scripts'));
   fs.writeFileSync(path.join(repo, 'scripts', '01_fit.R'), 'x <- 1\n');
-  fs.writeFileSync(path.join(repo, 'lucid-coder.yaml'), 'version: 1\nenv:\n  manager: system\n  r: /usr/bin/Rscript\n');
-  fs.writeFileSync(path.join(repo, 'lucid-coder.rules.json'), JSON.stringify({
-    rules: [{
-      id: 'r-0009', topic: 'user.team', scope: { kind: 'global' }, status: 'active',
-      statement: 'TEAM AGY RULE', why: 'Team choice.', source: 'repo-review',
-    }],
-  }));
+  fs.writeFileSync(
+    path.join(repo, 'lucid-coder.yaml'),
+    'version: 1\nenv:\n  manager: system\n  r: /usr/bin/Rscript\n',
+  );
+  fs.writeFileSync(
+    path.join(repo, 'lucid-coder.rules.json'),
+    JSON.stringify({
+      rules: [
+        {
+          id: 'r-0009',
+          topic: 'user.team',
+          scope: { kind: 'global' },
+          status: 'active',
+          statement: 'TEAM AGY RULE',
+          why: 'Team choice.',
+          source: 'repo-review',
+        },
+      ],
+    }),
+  );
 
   for (const file of ['lucid-coder.yaml', 'lucid-coder.rules.json']) {
     const shown = runNode(path.join(staged, 'scripts', 'rules.js'), {
@@ -205,7 +232,17 @@ test('ANTIGRAVITY_APP_DATA_DIR shares store with PLUGIN_DATA, and CLAUDE_CONFIG_
   const proposed = runNode(path.join(staged, 'scripts', 'rules.js'), {
     cwd: repo,
     env: { HOME: home, ANTIGRAVITY_APP_DATA_DIR: appData },
-    args: ['propose', '--topic', 'user.agy_rule', '--scope', 'global', '--statement', 'SHARED RULE', '--why', 'Shared store.'],
+    args: [
+      'propose',
+      '--topic',
+      'user.agy_rule',
+      '--scope',
+      'global',
+      '--statement',
+      'SHARED RULE',
+      '--why',
+      'Shared store.',
+    ],
   });
   assert.strictEqual(proposed.status, 0, proposed.stderr);
   const id = JSON.parse(proposed.stdout).id;
@@ -242,34 +279,56 @@ test('staged hooks/agy.js prompt gates on invocationNum, handles commands, and d
   const home = tmpDir('lucid-agy-prompt-');
   const pluginData = path.join(home, 'plugin_data');
   const repo = fakeRepo(home, 'proj');
-  const runPrompt = payload => runNode(path.join(staged, 'hooks', 'agy.js'), {
-    cwd: staged,
-    env: { HOME: home, PLUGIN_DATA: pluginData },
-    input: JSON.stringify({ workspacePaths: [repo], ...payload }),
-    args: ['prompt'],
-  });
+  const runPrompt = payload =>
+    runNode(path.join(staged, 'hooks', 'agy.js'), {
+      cwd: staged,
+      env: { HOME: home, PLUGIN_DATA: pluginData },
+      input: JSON.stringify({ workspacePaths: [repo], ...payload }),
+      args: ['prompt'],
+    });
 
   // invocationNum > 0 is ignored without mutating flags.
-  const skipped = runPrompt({ invocationNum: 1, lastUserInput: '<USER_REQUEST>\n/lucid-coder off\n</USER_REQUEST>' });
+  const skipped = runPrompt({
+    invocationNum: 1,
+    lastUserInput: '<USER_REQUEST>\n/lucid-coder off\n</USER_REQUEST>',
+  });
   assert.strictEqual(skipped.status, 0);
   assert.strictEqual(skipped.stdout, '{}');
   assert.strictEqual(fs.existsSync(path.join(pluginData, '.lucid-coder-active')), false);
 
   // Mode, nudge, lang, and profile commands work at invocationNum: 0 and when omitted.
-  const off = runPrompt({ invocationNum: 0, lastUserInput: '<USER_REQUEST>\n/lucid-coder off\n</USER_REQUEST>' });
-  assert.strictEqual(parseInjected(off.stdout), 'LUCID-CODER OFF (from the next session start or /clear)');
+  const off = runPrompt({
+    invocationNum: 0,
+    lastUserInput: '<USER_REQUEST>\n/lucid-coder off\n</USER_REQUEST>',
+  });
+  assert.strictEqual(
+    parseInjected(off.stdout),
+    'LUCID-CODER OFF (from the next session start or /clear)',
+  );
   const on = runPrompt({ lastUserInput: '/lucid-coder on' });
-  assert.strictEqual(parseInjected(on.stdout), 'LUCID-CODER ON (from the next session start or /clear)');
+  assert.strictEqual(
+    parseInjected(on.stdout),
+    'LUCID-CODER ON (from the next session start or /clear)',
+  );
   const lang = runPrompt({ invocationNum: 0, lastUserInput: '/lucid-coder lang r' });
-  assert.strictEqual(parseInjected(lang.stdout), 'LUCID-CODER LANG R (this repo, from the next session start or /clear)');
+  assert.strictEqual(
+    parseInjected(lang.stdout),
+    'LUCID-CODER LANG R (this repo, from the next session start or /clear)',
+  );
   const prof = runPrompt({ invocationNum: 0, lastUserInput: '/lucid-coder profile standard' });
-  assert.strictEqual(parseInjected(prof.stdout), 'LUCID-CODER PROFILE STANDARD (this repo, from the next session start or /clear)');
+  assert.strictEqual(
+    parseInjected(prof.stdout),
+    'LUCID-CODER PROFILE STANDARD (this repo, from the next session start or /clear)',
+  );
   const nudgeOff = runPrompt({ invocationNum: 0, lastUserInput: '/lucid-coder nudge off' });
   assert.strictEqual(parseInjected(nudgeOff.stdout), 'LUCID-CODER NUDGE OFF');
   const nudgeOn = runPrompt({ invocationNum: 0, lastUserInput: '/lucid-coder nudge on' });
   assert.strictEqual(parseInjected(nudgeOn.stdout), 'LUCID-CODER NUDGE ON');
   const status = runPrompt({ invocationNum: 0, lastUserInput: '/lucid-coder status' });
-  assert.strictEqual(parseInjected(status.stdout), 'LUCID-CODER ON · lang: r · profile: standard · nudge: on');
+  assert.strictEqual(
+    parseInjected(status.stdout),
+    'LUCID-CODER ON · lang: r · profile: standard · nudge: on',
+  );
 
   // Antigravity transcript.jsonl: MODEL edit_file triggers nudge; read-only or planner turns do not.
   const transcript = path.join(home, 'transcript.jsonl');
@@ -286,12 +345,15 @@ test('staged hooks/agy.js prompt gates on invocationNum, handles commands, and d
   });
   const toolResult = () => ({ type: 'GENERIC', source: 'MODEL', content: 'ok' });
 
-  const writeTranscript = entries => fs.writeFileSync(transcript, entries.map(e => JSON.stringify(e)).join('\n') + '\n');
+  const writeTranscript = entries =>
+    fs.writeFileSync(transcript, entries.map(e => JSON.stringify(e)).join('\n') + '\n');
 
   writeTranscript([
     userStep('<USER_REQUEST>\nfix the script\n</USER_REQUEST>'),
-    modelTools('read_file'), toolResult(),
-    modelTools('edit_file'), toolResult(),
+    modelTools('read_file'),
+    toolResult(),
+    modelTools('edit_file'),
+    toolResult(),
   ]);
   const nudged = runPrompt({
     invocationNum: 0,
@@ -302,7 +364,8 @@ test('staged hooks/agy.js prompt gates on invocationNum, handles commands, and d
 
   writeTranscript([
     userStep('<USER_REQUEST>\nexplain this\n</USER_REQUEST>'),
-    modelTools('read_file'), toolResult(),
+    modelTools('read_file'),
+    toolResult(),
   ]);
   const noEdit = runPrompt({
     invocationNum: 0,
@@ -313,9 +376,11 @@ test('staged hooks/agy.js prompt gates on invocationNum, handles commands, and d
 
   writeTranscript([
     userStep('<USER_REQUEST>\nfix\n</USER_REQUEST>'),
-    modelTools('edit_file'), toolResult(),
+    modelTools('edit_file'),
+    toolResult(),
     userStep('<USER_REQUEST>\nplan next\n</USER_REQUEST>'),
-    plannerExit(), toolResult(),
+    plannerExit(),
+    toolResult(),
   ]);
   const afterPlan = runPrompt({
     invocationNum: 0,
@@ -325,7 +390,7 @@ test('staged hooks/agy.js prompt gates on invocationNum, handles commands, and d
   assert.strictEqual(afterPlan.stdout, '{}');
 });
 
-test('staged hooks/provenance.json passes agy validate --strict and feeds skillkit.provenance()', (t) => {
+test('staged hooks/provenance.json passes agy validate --strict and feeds skillkit.provenance()', t => {
   const staged = getStaged();
   const prov = JSON.parse(fs.readFileSync(path.join(staged, 'hooks', 'provenance.json'), 'utf8'));
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -346,12 +411,23 @@ test('staged hooks/provenance.json passes agy validate --strict and feeds skillk
   const pyBin = fs.existsSync(pixiPy) ? pixiPy : 'python3';
   const pyRes = spawnSync(
     pyBin,
-    ['-c', `import sys; sys.path.insert(0, sys.argv[1]); import skillkit; print("\\n".join(skillkit.provenance(sys.argv[2])))`, path.join(copy, 'templates'), fakeScript],
+    [
+      '-c',
+      `import sys; sys.path.insert(0, sys.argv[1]); import skillkit; print("\\n".join(skillkit.provenance(sys.argv[2])))`,
+      path.join(copy, 'templates'),
+      fakeScript,
+    ],
     { encoding: 'utf8', env: cleanEnv({ PYTHONDONTWRITEBYTECODE: '1' }) },
   );
   assert.strictEqual(pyRes.status, 0, pyRes.stderr);
-  assert.match(pyRes.stdout, new RegExp(`^git ${prov.git_commit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
-  assert.match(pyRes.stdout, new RegExp(`^lucid-coder ${pkg.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
+  assert.match(
+    pyRes.stdout,
+    new RegExp(`^git ${prov.git_commit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'),
+  );
+  assert.match(
+    pyRes.stdout,
+    new RegExp(`^lucid-coder ${pkg.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'),
+  );
   assert.match(pyRes.stdout, new RegExp(`^pixi\\.lock sha256 ${expectedLockSha}$`, 'm'));
 
   const agyBin = path.join(os.homedir(), '.local', 'bin', 'agy');

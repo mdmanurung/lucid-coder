@@ -7,11 +7,13 @@ const path = require('node:path');
 const { extract, score, commands } = require('../triggers/triggers');
 
 const SAMPLES = path.join(__dirname, '..', 'triggers', 'samples');
-const sample = (name) => extract(fs.readFileSync(path.join(SAMPLES, `${name}.jsonl`), 'utf8'));
-const prompts = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'triggers', 'prompts.json'), 'utf8'));
+const sample = name => extract(fs.readFileSync(path.join(SAMPLES, `${name}.jsonl`), 'utf8'));
+const prompts = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', 'triggers', 'prompts.json'), 'utf8'),
+);
 
 test('every sample is marked synthetic', () => {
-  for (const file of fs.readdirSync(SAMPLES).filter((f) => f.endsWith('.jsonl'))) {
+  for (const file of fs.readdirSync(SAMPLES).filter(f => f.endsWith('.jsonl'))) {
     assert.ok(extract(fs.readFileSync(path.join(SAMPLES, file), 'utf8')).synthetic, file);
   }
 });
@@ -20,7 +22,10 @@ test('a launched skill is counted from the tool result, hooks are kept, a trunca
   const log = sample('launched-review');
   assert.deepStrictEqual(log.launches, { 'lucid-coder:review': 1 });
   assert.strictEqual(log.skill_calls[0].outcome, 'launched');
-  assert.deepStrictEqual(log.hooks.map((h) => h.event), ['SessionStart', 'Stop']);
+  assert.deepStrictEqual(
+    log.hooks.map(h => h.event),
+    ['SessionStart', 'Stop'],
+  );
   assert.strictEqual(log.malformed_lines, 1);
   assert.ok(log.skills_available.includes('lucid-coder:review'));
 });
@@ -84,7 +89,7 @@ test('score gives TP, FP, FN, TN, repeats, refusals, ambiguous and unknown', () 
   assert.strictEqual(s.repeat_activations, 1);
   assert.strictEqual(s.refused_user_only, 1);
   assert.deepStrictEqual(s.ambiguous, { n: 1, activated: 1 });
-  assert.strictEqual(s.rows.find((r) => r.id === 'user-only').cell, 'TN');
+  assert.strictEqual(s.rows.find(r => r.id === 'user-only').cell, 'TN');
 });
 
 test('precision is undefined, not 100%, when nothing triggers', () => {
@@ -101,21 +106,31 @@ test('precision is undefined, not 100%, when nothing triggers', () => {
 test('the prompt manifest covers every Stage 1 category with valid rows', () => {
   assert.match(prompts.status, /awaiting user approval/);
   assert.match(prompts.approval, /not approved/);
-  const categories = new Set(prompts.prompts.map((p) => p.category));
-  for (const c of ['positive', 'paraphrase', 'adjacent-negative', 'ambiguous', 'no-code-chat', 'user-only', 'context-unavailable']) {
+  const categories = new Set(prompts.prompts.map(p => p.category));
+  for (const c of [
+    'positive',
+    'paraphrase',
+    'adjacent-negative',
+    'ambiguous',
+    'no-code-chat',
+    'user-only',
+    'context-unavailable',
+  ]) {
     assert.ok(categories.has(c), c);
   }
-  const ids = prompts.prompts.map((p) => p.id);
+  const ids = prompts.prompts.map(p => p.id);
   assert.strictEqual(new Set(ids).size, ids.length);
   for (const p of prompts.prompts) {
     assert.ok(['activate', 'none', 'either'].includes(p.expect), p.id);
     assert.ok(p.prompt && p.target && p.plugins.length > 0, p.id);
-    if (['user-only', 'context-unavailable', 'adjacent-negative', 'no-code-chat'].includes(p.category)) {
+    if (
+      ['user-only', 'context-unavailable', 'adjacent-negative', 'no-code-chat'].includes(p.category)
+    ) {
       assert.strictEqual(p.expect, 'none', p.id);
     }
   }
-  const unavailable = prompts.prompts.filter((p) => p.category === 'context-unavailable');
-  assert.ok(unavailable.every((p) => !p.plugins.includes(p.target.split(':')[0])));
+  const unavailable = prompts.prompts.filter(p => p.category === 'context-unavailable');
+  assert.ok(unavailable.every(p => !p.plugins.includes(p.target.split(':')[0])));
 });
 
 test('commands only print lines: plugins on, hook events on, never safe mode', () => {
@@ -127,11 +142,18 @@ test('commands only print lines: plugins on, hook events on, never safe mode', (
     assert.match(line, /--max-budget-usd 0\.5 /);
     assert.doesNotMatch(line, /--safe-mode/);
   }
-  assert.throws(() => commands(prompts, { lc: '/x/lc', out: '/x/logs', budget: '0.5' }), /needs --mx/);
+  assert.throws(
+    () => commands(prompts, { lc: '/x/lc', out: '/x/logs', budget: '0.5' }),
+    /needs --mx/,
+  );
 });
 
 test('commands refuse to print without an explicit, positive budget', () => {
   for (const budget of [undefined, '', '0', '-1', 'abc']) {
-    assert.throws(() => commands(prompts, { lc: '/x/lc', mx: '/x/mx', out: '/x/logs', budget }), /needs --budget/, String(budget));
+    assert.throws(
+      () => commands(prompts, { lc: '/x/lc', mx: '/x/mx', out: '/x/logs', budget }),
+      /needs --budget/,
+      String(budget),
+    );
   }
 });

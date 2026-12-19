@@ -66,7 +66,10 @@ function rememberDataDir() {
 
 // 'git@host:owner/repo.git' and 'https://host/owner/repo' both become 'host/owner/repo'.
 function normaliseRemote(url) {
-  const u = url.trim().replace(/\/+$/, '').replace(/\.git$/, '');
+  const u = url
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\.git$/, '');
   const full = u.match(/^[a-z+]+:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+)$/i);
   if (full) return full[1].toLowerCase() + '/' + full[2];
   const scp = u.match(/^(?:[^@/]+@)?([^/:]+):(.+)$/);
@@ -97,7 +100,12 @@ function repoInfo(cwd) {
     if (gitdir) {
       // Worktrees keep config in the common dir.
       let configDir = gitdir;
-      try { configDir = path.resolve(gitdir, fs.readFileSync(path.join(gitdir, 'commondir'), 'utf8').trim()); } catch (e) {}
+      try {
+        configDir = path.resolve(
+          gitdir,
+          fs.readFileSync(path.join(gitdir, 'commondir'), 'utf8').trim(),
+        );
+      } catch (e) {}
       let id = dir;
       try {
         const config = fs.readFileSync(path.join(configDir, 'config'), 'utf8');
@@ -126,7 +134,9 @@ function setMode(mode) {
     fs.writeFileSync(flagPath(), 'off');
     return;
   }
-  try { fs.unlinkSync(flagPath()); } catch (e) {}
+  try {
+    fs.unlinkSync(flagPath());
+  } catch (e) {}
 }
 
 // Antigravity reserves <plugin_root>/rules/ for frontmatter-triggered static
@@ -156,13 +166,29 @@ function readCore() {
 function readTiers(langs) {
   const tiers = [];
   for (const lang of langs) {
-    try { tiers.push(fs.readFileSync(path.join(rulesDir(), `${lang}.md`), 'utf8').trim()); } catch (e) {}
+    try {
+      tiers.push(fs.readFileSync(path.join(rulesDir(), `${lang}.md`), 'utf8').trim());
+    } catch (e) {}
   }
   return tiers;
 }
 
-const SKIP_DIRS = new Set(['.git', 'node_modules', 'renv', '.venv', '__pycache__', 'results',
-  'data', '.pixi', '.snakemake', 'work', '.claude', '.agents', '.agent', '.gemini']);
+const SKIP_DIRS = new Set([
+  '.git',
+  'node_modules',
+  'renv',
+  '.venv',
+  '__pycache__',
+  'results',
+  'data',
+  '.pixi',
+  '.snakemake',
+  'work',
+  '.claude',
+  '.agents',
+  '.agent',
+  '.gemini',
+]);
 const LANG_EXT = { '.r': 'r', '.rmd': 'r', '.qmd': 'r', '.py': 'python', '.ipynb': 'python' };
 const DETECT_DEPTH = 3;
 // SessionStart has a 30 s timeout, but a loaded node can spend most of it
@@ -181,7 +207,11 @@ function detectLanguages(cwd, { budgetMs = SCAN_MS, maxEntries = SCAN_ENTRIES } 
   const walk = (dir, depth) => {
     if (depth > DETECT_DEPTH) return;
     let handle;
-    try { handle = fs.opendirSync(dir); } catch (e) { return; }
+    try {
+      handle = fs.opendirSync(dir);
+    } catch (e) {
+      return;
+    }
     try {
       // opendir reads in chunks, so a huge directory is cut off at the cap.
       for (let entry; (entry = handle.readSync()) !== null;) {
@@ -196,7 +226,9 @@ function detectLanguages(cwd, { budgetMs = SCAN_MS, maxEntries = SCAN_ENTRIES } 
     } catch (e) {
       // an fs error leaves what was found so far
     } finally {
-      try { handle.closeSync(); } catch (e) {}
+      try {
+        handle.closeSync();
+      } catch (e) {}
     }
   };
   walk(cwd, 0);
@@ -237,7 +269,12 @@ function scanWorkspaceFiles(cwd, { budgetMs = SCAN_MS, maxEntries = SCAN_ENTRIES
   const walk = (dir, relDir, depth) => {
     if (depth > DETECT_DEPTH) return;
     let handle;
-    try { handle = fs.opendirSync(dir); } catch (e) { complete = false; return; }
+    try {
+      handle = fs.opendirSync(dir);
+    } catch (e) {
+      complete = false;
+      return;
+    }
     try {
       for (let entry; (entry = handle.readSync()) !== null;) {
         if (++entries > maxEntries || Date.now() >= deadline) {
@@ -255,7 +292,9 @@ function scanWorkspaceFiles(cwd, { budgetMs = SCAN_MS, maxEntries = SCAN_ENTRIES
     } catch (e) {
       complete = false;
     } finally {
-      try { handle.closeSync(); } catch (e) {}
+      try {
+        handle.closeSync();
+      } catch (e) {}
     }
   };
   walk(cwd, '', 0);
@@ -285,7 +324,9 @@ function langPath() {
 // an old plain-text flag, means auto-detect.
 function langKey(cwd) {
   let dir = path.resolve(cwd);
-  try { dir = fs.realpathSync(dir); } catch (e) {}
+  try {
+    dir = fs.realpathSync(dir);
+  } catch (e) {}
   const repo = repoInfo(dir);
   return repo ? repo.id : dir;
 }
@@ -325,8 +366,10 @@ function setLang(value, cwd = process.cwd()) {
 // gates never depend on it.
 const PROFILES = {
   lightweight: 'Self-check your own change; review only when asked.',
-  standard: 'After a substantive change, offer one structured review; flag complexity or change-locality problems you saw.',
-  rigorous: 'After a consequential change, offer one independent read-only review; keep extra diagnostics bounded.',
+  standard:
+    'After a substantive change, offer one structured review; flag complexity or change-locality problems you saw.',
+  rigorous:
+    'After a consequential change, offer one independent read-only review; keep extra diagnostics bounded.',
 };
 
 function profilePath() {
@@ -353,9 +396,11 @@ function setProfile(value, cwd = process.cwd()) {
 // The profile block for the core part; '' when off, so the default text is unchanged.
 function profileBlock(profile) {
   if (!Object.hasOwn(PROFILES, profile)) return '';
-  return `## Review profile: ${profile}\n${PROFILES[profile]} ` +
+  return (
+    `## Review profile: ${profile}\n${PROFILES[profile]} ` +
     'Review runs only when the user invokes /lucid-coder:review. ' +
-    'Mandatory gates and checks apply in every profile.';
+    'Mandatory gates and checks apply in every profile.'
+  );
 }
 
 // Temp file plus rename, so a crash never leaves a half-written file.
@@ -366,7 +411,9 @@ function writeAtomic(file, text) {
     fs.writeFileSync(tmp, text);
     fs.renameSync(tmp, file);
   } catch (e) {
-    try { fs.unlinkSync(tmp); } catch (e2) {}
+    try {
+      fs.unlinkSync(tmp);
+    } catch (e2) {}
     throw e;
   }
 }
@@ -382,19 +429,23 @@ const STATUSES = ['proposed', 'active', 'rejected', 'superseded', 'retired'];
 const SOURCES = ['user-correction', 'user-preference', 'repo-review'];
 const MEMORY_SOURCE = /^user-memory:(?!\.\.?\/)[^\s/]+\/[^\s/]+\.md$/;
 const TOPIC = /^[a-z]+(\.[a-z0-9_]+)+$/;
-const SECRET = /Bearer\s|AKIA[0-9A-Z]{16}|ghp_|sk-[A-Za-z0-9]{20,}|-----BEGIN|(secret|password|token)\s*=/i;
+const SECRET =
+  /Bearer\s|AKIA[0-9A-Z]{16}|ghp_|sk-[A-Za-z0-9]{20,}|-----BEGIN|(secret|password|token)\s*=/i;
 const ABS_PATH = /\/home\/|\/Users\/|\b[A-Za-z]:\\/;
 
 // Returns the first problem with a rule, or null.
 function ruleProblem(r) {
   if (!r || typeof r !== 'object') return 'a rule is not an object';
   if (!/^r-\d{4,}$/.test(r.id || '')) return `bad id ${r.id}`;
-  if (!TOPIC.test(r.topic || '')) return `${r.id}: topic "${r.topic}" must look like r.pipe or user.my_topic`;
+  if (!TOPIC.test(r.topic || ''))
+    return `${r.id}: topic "${r.topic}" must look like r.pipe or user.my_topic`;
   const s = r.scope || {};
-  if (s.kind === 'language' && !['r', 'python'].includes(s.language)) return `${r.id}: language scope needs --language r or python`;
+  if (s.kind === 'language' && !['r', 'python'].includes(s.language))
+    return `${r.id}: language scope needs --language r or python`;
   if (s.kind === 'file-glob' && !s.glob) return `${r.id}: file-glob scope needs --glob`;
   if (s.kind === 'repo' && !s.repo) return `${r.id}: repo scope needs a repo id`;
-  if (!['global', 'language', 'repo', 'file-glob'].includes(s.kind)) return `${r.id}: scope must be global, language, repo or file-glob`;
+  if (!['global', 'language', 'repo', 'file-glob'].includes(s.kind))
+    return `${r.id}: scope must be global, language, repo or file-glob`;
   if (!r.statement) return `${r.id}: --statement is required`;
   if (!r.why) return `${r.id}: --why is required`;
   for (const field of ['statement', 'why', 'good', 'bad']) {
@@ -402,11 +453,14 @@ function ruleProblem(r) {
     if (v == null) continue;
     if (typeof v !== 'string') return `${r.id}: ${field} must be text`;
     if (/[\r\n]/.test(v)) return `${r.id}: ${field} must be one line; remove the newline`;
-    if (field !== 'why' && v.length > RULE_MAX) return `${r.id}: ${field} is ${v.length} chars; keep it to ${RULE_MAX}`;
+    if (field !== 'why' && v.length > RULE_MAX)
+      return `${r.id}: ${field} is ${v.length} chars; keep it to ${RULE_MAX}`;
     if (SECRET.test(v)) return `${r.id}: ${field} looks like it holds a secret; remove it`;
-    if (field !== 'why' && ABS_PATH.test(v)) return `${r.id}: ${field} holds an absolute path; use a repo-relative path`;
+    if (field !== 'why' && ABS_PATH.test(v))
+      return `${r.id}: ${field} holds an absolute path; use a repo-relative path`;
   }
-  if (/^\s*#/.test(r.statement) || /^\s*#/.test(r.why)) return `${r.id}: statement and why cannot start with #`;
+  if (/^\s*#/.test(r.statement) || /^\s*#/.test(r.why))
+    return `${r.id}: statement and why cannot start with #`;
   if (!STATUSES.includes(r.status)) return `${r.id}: unknown status ${r.status}`;
   if (!SOURCES.includes(r.source) && !MEMORY_SOURCE.test(r.source || '')) {
     return `${r.id}: source must be one of ${SOURCES.join(', ')} or user-memory:<project>/<file>.md`;
@@ -415,21 +469,27 @@ function ruleProblem(r) {
 }
 
 const RULES_FILE = 'lucid-coder.rules.json';
-const UNTRUSTED = 'lucid-coder.rules.json in this repo is not trusted; run /lucid-coder:rules trust after reviewing it.';
+const UNTRUSTED =
+  'lucid-coder.rules.json in this repo is not trusted; run /lucid-coder:rules trust after reviewing it.';
 
 function sha256(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
 function readStore() {
-  try { return JSON.parse(fs.readFileSync(path.join(dataDir(), 'rules.json'), 'utf8')) || {}; } catch (e) { return {}; }
+  try {
+    return JSON.parse(fs.readFileSync(path.join(dataDir(), 'rules.json'), 'utf8')) || {};
+  } catch (e) {
+    return {};
+  }
 }
 
 // True when the store trusts this content of file for this repo id (or, outside
 // a repo, this real path). Entries without a file field are for the rules file.
 function isTrusted(store, key, file, hash) {
-  return (Array.isArray(store.trusted) ? store.trusted : [])
-    .some(t => t && t.repo === key && (t.file || RULES_FILE) === file && t.sha256 === hash);
+  return (Array.isArray(store.trusted) ? store.trusted : []).some(
+    t => t && t.repo === key && (t.file || RULES_FILE) === file && t.sha256 === hash,
+  );
 }
 
 // Returns the active rules that apply here. A repo file whose hash is not
@@ -438,12 +498,16 @@ function isTrusted(store, key, file, hash) {
 function readActiveRules(langs, cwd = process.cwd()) {
   const store = readStore();
   let repo = null;
-  try { repo = repoInfo(cwd); } catch (e) {}
-  const applies = s => !s ||
-    !(s.kind === 'repo' && !(repo && s.repo === repo.id)) &&
-    !(s.kind === 'language' && langs && !langs.includes(s.language));
-  const rules = (Array.isArray(store.rules) ? store.rules : []).filter(r =>
-    r && r.status === 'active' && applies(r.scope));
+  try {
+    repo = repoInfo(cwd);
+  } catch (e) {}
+  const applies = s =>
+    !s ||
+    (!(s.kind === 'repo' && !(repo && s.repo === repo.id)) &&
+      !(s.kind === 'language' && langs && !langs.includes(s.language)));
+  const rules = (Array.isArray(store.rules) ? store.rules : []).filter(
+    r => r && r.status === 'active' && applies(r.scope),
+  );
   if (rules.some(r => r.scope && r.scope.kind === 'file-glob')) {
     const scan = scanWorkspaceFiles(cwd);
     if (scan.complete && scan.files.length > 0) {
@@ -468,7 +532,8 @@ function readActiveRules(langs, cwd = process.cwd()) {
       if (ruleProblem(r)) skipped++;
       else if (r.status === 'active') rules.push({ ...r, scope: { kind: 'repo', repo: repo.id } });
     }
-    if (skipped) rules.notice = `${skipped} rules in lucid-coder.rules.json fail validation and were skipped.`;
+    if (skipped)
+      rules.notice = `${skipped} rules in lucid-coder.rules.json fail validation and were skipped.`;
   } catch (e) {
     // no repo file, or a broken one: skip it
   }
@@ -477,7 +542,8 @@ function readActiveRules(langs, cwd = process.cwd()) {
 
 const ENV_FILE = 'lucid-coder.yaml';
 const ENV_MAX = 300;
-const ENV_UNTRUSTED = 'lucid-coder.yaml in this repo is not trusted, so its env is not used. ' +
+const ENV_UNTRUSTED =
+  'lucid-coder.yaml in this repo is not trusted, so its env is not used. ' +
   'Ask which R and Python to use, or run /lucid-coder:rules trust after reviewing it.';
 // A path is plain characters, short, normalised, off /proc /dev /sys, and outside the repo
 // (a cloned repo can carry any binary) except under <root>/.pixi/envs/.
@@ -485,15 +551,25 @@ function envPath(v, root) {
   if (!/^\/[\w.\/+-]+$/.test(v) || v.length > 200 || v !== path.normalize(v)) return false;
   if (/^\/(proc|dev|sys)(\/|$)/.test(v)) return false;
   const roots = [root];
-  try { roots.push(fs.realpathSync(root)); } catch (e) {}
-  return roots.every(r => !(v + '/').startsWith(r + '/') || v.startsWith(path.join(r, '.pixi/envs/')));
+  try {
+    roots.push(fs.realpathSync(root));
+  } catch (e) {}
+  return roots.every(
+    r => !(v + '/').startsWith(r + '/') || v.startsWith(path.join(r, '.pixi/envs/')),
+  );
 }
 const ENV_FIELDS = {
   manager: [v => ['pixi', 'conda', 'uv', 'system'].includes(v), 'pixi, conda, uv or system'],
   name: [v => /^[\w.+-]{1,64}$/.test(v), 'a plain env name'],
   prefix: [envPath, 'a plain absolute path'],
-  r: [(v, root) => envPath(v, root) && ['R', 'Rscript'].includes(path.basename(v)), 'a plain absolute path to R or Rscript'],
-  python: [(v, root) => envPath(v, root) && ['python', 'python3'].includes(path.basename(v)), 'a plain absolute path to python or python3'],
+  r: [
+    (v, root) => envPath(v, root) && ['R', 'Rscript'].includes(path.basename(v)),
+    'a plain absolute path to R or Rscript',
+  ],
+  python: [
+    (v, root) => envPath(v, root) && ['python', 'python3'].includes(path.basename(v)),
+    'a plain absolute path to python or python3',
+  ],
 };
 
 // The env named by lucid-coder.yaml at the repo root, as one block of at most
@@ -508,7 +584,8 @@ function readEnv(cwd) {
   try {
     file = path.join(root, ENV_FILE);
     const st = fs.statSync(file); // follows symlinks; a link to /dev/zero is not a file
-    if (!st.isFile() || st.size > 8192) return `${file} is malformed (not a small file); ignoring it. Ask which R and Python to use.`;
+    if (!st.isFile() || st.size > 8192)
+      return `${file} is malformed (not a small file); ignoring it. Ask which R and Python to use.`;
     buf = fs.readFileSync(file);
   } catch (e) {
     return '';
@@ -522,10 +599,12 @@ function readEnv(cwd) {
     if (!env || typeof env !== 'object' || Array.isArray(env)) throw new Error('env must be a map');
     if (env.manager == null) throw new Error('env.manager is missing');
     for (const [key, [ok, want]] of Object.entries(ENV_FIELDS)) {
-      if (env[key] != null && !(typeof env[key] === 'string' && ok(env[key], root))) throw new Error(`env.${key} must be ${want}`);
+      if (env[key] != null && !(typeof env[key] === 'string' && ok(env[key], root)))
+        throw new Error(`env.${key} must be ${want}`);
     }
     for (const k of ['r', 'python']) {
-      if (env[k] != null && env.prefix != null && !env[k].startsWith(env.prefix + '/')) throw new Error(`env.${k} must be inside env.prefix`);
+      if (env[k] != null && env.prefix != null && !env[k].startsWith(env.prefix + '/'))
+        throw new Error(`env.${k} must be inside env.prefix`);
     }
   } catch (e) {
     // Only the line number or field name, never file text, reaches the context.
@@ -535,19 +614,30 @@ function readEnv(cwd) {
   if (!isTrusted(readStore(), langKey(root), ENV_FILE, sha256(buf))) return ENV_UNTRUSTED;
   const { manager, name, prefix, r, python } = env;
   const runs = [r && `R as ${r}`, python && `Python as ${python}`].filter(Boolean);
-  const run = runs.length ? `Run ${runs.join(' and ')}`
-    : manager === 'pixi' && name ? `Run R and Python through \`pixi run -e ${name}\``
-    : 'Use this env for R and Python';
-  const descs = name && prefix ? [`${manager} env ${name}, prefix ${prefix}`, `${manager} env ${name}`]
-    : [name ? `${manager} env ${name}` : prefix ? `${manager} env at ${prefix}` : manager];
+  const run = runs.length
+    ? `Run ${runs.join(' and ')}`
+    : manager === 'pixi' && name
+      ? `Run R and Python through \`pixi run -e ${name}\``
+      : 'Use this env for R and Python';
+  const descs =
+    name && prefix
+      ? [`${manager} env ${name}, prefix ${prefix}`, `${manager} env ${name}`]
+      : [name ? `${manager} env ${name}` : prefix ? `${manager} env at ${prefix}` : manager];
   const head = '## Environment (lucid-coder.yaml)\n';
   const blocks = descs.map(d => `${head}${run} (${d}); not the R or Python first on PATH.`);
-  return blocks.find(b => b.length <= ENV_MAX) || `${file} has values too long; ignoring it. Ask which R and Python to use.`;
+  return (
+    blocks.find(b => b.length <= ENV_MAX) ||
+    `${file} has values too long; ignoring it. Ask which R and Python to use.`
+  );
 }
 
 // One line, no leading '#', so rule text cannot open a fake heading.
 function escapeRule(text) {
-  return String(text || '').replace(/\s+/g, ' ').trim().replace(/^#+\s*/, '').slice(0, RULE_MAX);
+  return String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^#+\s*/, '')
+    .slice(0, RULE_MAX);
 }
 
 function scopeRank(rule) {
@@ -595,7 +685,10 @@ function learnedLines(rules) {
   return rules
     .slice()
     .sort((a, b) => scopeRank(a) - scopeRank(b))
-    .map(r => `- [${escapeRule(r.topic)}, ${escapeRule(scopeLabel(r.scope))}] ${escapeRule(r.statement)}`);
+    .map(
+      r =>
+        `- [${escapeRule(r.topic)}, ${escapeRule(scopeLabel(r.scope))}] ${escapeRule(r.statement)}`,
+    );
 }
 
 function learnedBlock(used, rules, cap = RULES_BUDGET) {
@@ -620,8 +713,9 @@ function learnedBlock(used, rules, cap = RULES_BUDGET) {
 function writeOutput(event, text) {
   try {
     if (event === 'SubagentStart') {
-      process.stdout.write(JSON.stringify(
-        { hookSpecificOutput: { hookEventName: event, additionalContext: text } }));
+      process.stdout.write(
+        JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: text } }),
+      );
       return;
     }
     process.stdout.write(text);
@@ -638,19 +732,56 @@ function readStdin(cb) {
     if (done) return;
     done = true;
     let payload = {};
-    try { payload = JSON.parse(input.replace(/^﻿/, '')) || {}; } catch (e) {}
+    try {
+      payload = JSON.parse(input.replace(/^﻿/, '')) || {};
+    } catch (e) {}
     cb(payload);
   };
-  process.stdin.on('data', chunk => { input += chunk; });
+  process.stdin.on('data', chunk => {
+    input += chunk;
+  });
   process.stdin.on('end', finish);
   process.stdin.on('error', finish);
   setTimeout(finish, 1000).unref();
 }
 
 module.exports = {
-  FALLBACK_CORE, readMode, setMode, readCore, readActiveRules,
-  readTiers, detectLanguages, globToRegExp, scanWorkspaceFiles, readLang, setLang, languages, readProfile, setProfile, profileBlock,
-  escapeRule, render, renderCore, renderLearned, learnedLines, writeOutput, readStdin, readEnv,
-  dataDir, rememberDataDir, stateDir, agyDataDir, repoInfo, langKey, sha256, RULE_MAX, RULES_FILE, ENV_FILE,
-  ruleProblem, writeAtomic, STATUSES, SOURCES, LEARNED_BUDGET,
+  FALLBACK_CORE,
+  readMode,
+  setMode,
+  readCore,
+  readActiveRules,
+  readTiers,
+  detectLanguages,
+  globToRegExp,
+  scanWorkspaceFiles,
+  readLang,
+  setLang,
+  languages,
+  readProfile,
+  setProfile,
+  profileBlock,
+  escapeRule,
+  render,
+  renderCore,
+  renderLearned,
+  learnedLines,
+  writeOutput,
+  readStdin,
+  readEnv,
+  dataDir,
+  rememberDataDir,
+  stateDir,
+  agyDataDir,
+  repoInfo,
+  langKey,
+  sha256,
+  RULE_MAX,
+  RULES_FILE,
+  ENV_FILE,
+  ruleProblem,
+  writeAtomic,
+  STATUSES,
+  SOURCES,
+  LEARNED_BUDGET,
 };

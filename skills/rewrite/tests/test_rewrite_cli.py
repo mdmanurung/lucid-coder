@@ -481,9 +481,7 @@ class Bypasses(RewriteCli):
         (self.root / ".lucid-lab/gate.json").write_text("{}")
         code, out = self.try_stage()
         self.assertEqual((code, out["status"]), (1, "blocked"))
-        self.assertIn(
-            "lucid-lab gate present: governance must be mx", out["errors"]
-        )
+        self.assertIn("lucid-lab gate present: governance must be mx", out["errors"])
         self.assertFalse(self.stage_dir.exists())
 
     def test_gate_added_after_stage_blocks_verify(self):
@@ -493,9 +491,7 @@ class Bypasses(RewriteCli):
         (self.root / ".lucid-lab/gate.json").write_text("{}")
         code, out = self.verify()
         self.assertEqual((code, out["status"]), (1, "blocked"))
-        self.assertIn(
-            "lucid-lab gate present: governance must be mx", out["errors"]
-        )
+        self.assertIn("lucid-lab gate present: governance must be mx", out["errors"])
 
     def test_mx_request_blocks_without_a_collector(self):
         request = json.loads(self.files["request"].read_text())

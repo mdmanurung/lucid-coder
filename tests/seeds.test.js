@@ -10,19 +10,29 @@ const ROOT = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const ls = dir => fs.readdirSync(path.join(ROOT, dir));
 
-const PIPELINE = ls('skills').filter(s => fs.existsSync(path.join(ROOT, 'skills', s, 'scripts', 'skillkit.py')));
+const PIPELINE = ls('skills').filter(s =>
+  fs.existsSync(path.join(ROOT, 'skills', s, 'scripts', 'skillkit.py')),
+);
 const VENDORED = new Set(['skillkit.py', 'plots.py', 'theme.py', 'palettes.py']);
-const own = (skill, ext) => ls(`skills/${skill}/scripts`)
-  .filter(f => f.endsWith(ext) && !VENDORED.has(f)).map(f => `skills/${skill}/scripts/${f}`);
+const own = (skill, ext) =>
+  ls(`skills/${skill}/scripts`)
+    .filter(f => f.endsWith(ext) && !VENDORED.has(f))
+    .map(f => `skills/${skill}/scripts/${f}`);
 
 // Calls that draw random numbers and accept a seed argument.
-const SEEDED = /\b(sc\.pp\.scrublet|sc\.pp\.pca|sc\.tl\.pca|sc\.pp\.neighbors|sc\.tl\.umap|sc\.tl\.leiden|sc\.tl\.louvain|sc\.tl\.diffmap|sc\.tl\.draw_graph|sc\.pp\.subsample|sc\.tl\.score_genes|sc\.external\.pp\.harmony_integrate|make_nhoods|mu\.prot\.pp\.dsb|NMF|KMeans|PCA|TruncatedSVD|GaussianMixture|default_rng|\w+\.sample)\(/g;
+const SEEDED =
+  /\b(sc\.pp\.scrublet|sc\.pp\.pca|sc\.tl\.pca|sc\.pp\.neighbors|sc\.tl\.umap|sc\.tl\.leiden|sc\.tl\.louvain|sc\.tl\.diffmap|sc\.tl\.draw_graph|sc\.pp\.subsample|sc\.tl\.score_genes|sc\.external\.pp\.harmony_integrate|make_nhoods|mu\.prot\.pp\.dsb|NMF|KMeans|PCA|TruncatedSVD|GaussianMixture|default_rng|\w+\.sample)\(/g;
 // Draws from numpy's or Python's global generator, which only a global seed fixes.
-const GLOBAL_DRAW = /\b(np\.random\.(?!default_rng\b|seed\b|Generator\b)\w+|random\.(random|choice|choices|shuffle|sample|randint|uniform|gauss))\(/;
+const GLOBAL_DRAW =
+  /\b(np\.random\.(?!default_rng\b|seed\b|Generator\b)\w+|random\.(random|choice|choices|shuffle|sample|randint|uniform|gauss))\(/;
 
 function args(text, open) {
-  let depth = 1, i = open;
-  while (depth && i < text.length) { depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0; i++; }
+  let depth = 1,
+    i = open;
+  while (depth && i < text.length) {
+    depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0;
+    i++;
+  }
   return text.slice(open, i - 1);
 }
 
@@ -39,13 +49,20 @@ function seededCalls(file) {
 test('every random call in a pipeline script takes the seed', () => {
   const calls = PIPELINE.flatMap(s => own(s, '.py')).flatMap(seededCalls);
   assert.ok(calls.length >= 15, `${calls.length} seeded calls found`);
-  assert.deepEqual(calls.filter(c => !c.seeded).map(c => `${c.where}: ${c.call} without a seed`), []);
+  assert.deepEqual(
+    calls.filter(c => !c.seeded).map(c => `${c.where}: ${c.call} without a seed`),
+    [],
+  );
 });
 
 test('no pipeline script draws from an unseeded global generator', () => {
-  const bad = PIPELINE.flatMap(s => own(s, '.py')).flatMap(f => read(f).split('\n')
-    .map((l, i) => [l.replace(/#.*$/, ''), i + 1]).filter(([l]) => GLOBAL_DRAW.test(l))
-    .map(([l, n]) => `${f}:${n}: ${l.trim()}`));
+  const bad = PIPELINE.flatMap(s => own(s, '.py')).flatMap(f =>
+    read(f)
+      .split('\n')
+      .map((l, i) => [l.replace(/#.*$/, ''), i + 1])
+      .filter(([l]) => GLOBAL_DRAW.test(l))
+      .map(([l, n]) => `${f}:${n}: ${l.trim()}`),
+  );
   assert.deepEqual(bad, []);
 });
 
@@ -59,12 +76,18 @@ test('every pipeline script seeds from --seed, and every R script given a seed s
 
 // A test named for a rerun that compares two runs' outputs.
 function rerunTests(skill) {
-  return ls(`skills/${skill}/tests`).filter(f => f.endsWith('.py')).flatMap(f => {
-    const text = read(`skills/${skill}/tests/${f}`);
-    return [...text.matchAll(/^def (test_\w*(?:rerun|same_seed|reproduces)\w*)\(.*\n((?:(?:[ \t].*)?\n)*)/gm)]
-      .filter(m => /read_bytes\(\)|assert_frame_equal|sha256|filecmp/.test(m[2]))
-      .map(m => `${f}::${m[1]}`);
-  });
+  return ls(`skills/${skill}/tests`)
+    .filter(f => f.endsWith('.py'))
+    .flatMap(f => {
+      const text = read(`skills/${skill}/tests/${f}`);
+      return [
+        ...text.matchAll(
+          /^def (test_\w*(?:rerun|same_seed|reproduces)\w*)\(.*\n((?:(?:[ \t].*)?\n)*)/gm,
+        ),
+      ]
+        .filter(m => /read_bytes\(\)|assert_frame_equal|sha256|filecmp/.test(m[2]))
+        .map(m => `${f}::${m[1]}`);
+    });
 }
 
 test('each pipeline skill that draws random numbers has a same-seed rerun test', () => {
@@ -73,7 +96,9 @@ test('each pipeline skill that draws random numbers has a same-seed rerun test',
     // Deterministic: no seeded call, and a script says so in a comment.
     const scripts = [...own(skill, '.py'), ...own(skill, '.R')];
     const noCalls = own(skill, '.py').every(f => seededCalls(f).length === 0);
-    const said = scripts.some(f => /draws? no random numbers|[Nn]either \w+ draws random numbers/.test(read(f)));
+    const said = scripts.some(f =>
+      /draws? no random numbers|[Nn]either \w+ draws random numbers/.test(read(f)),
+    );
     return !(noCalls && said);
   });
   assert.deepEqual(missing, []);

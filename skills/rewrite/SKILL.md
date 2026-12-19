@@ -19,7 +19,7 @@ argument-hint: "<path ...> [why it is hard to read or change]"
 
 **Experimental and off by default.** Start only on an explicit user request
 for this skill or for a rewrite with outputs unchanged, or when a
-mycelium-extra skill the user invoked delegates here. Never start it from a
+lucid-lab skill the user invoked delegates here. Never start it from a
 review finding, a hook or your own judgement.
 
 A request to rewrite is permission to assess one bounded change. It is not a

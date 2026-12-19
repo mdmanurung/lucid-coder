@@ -9,7 +9,9 @@ const { sha256 } = require('./lib');
 // gives a new fingerprint; file order does not.
 function reviewFingerprint({ mode, sources = {}, plan = '', check = '', context = '' }) {
   if (!mode) throw new Error('reviewFingerprint needs a mode');
-  const files = Object.keys(sources).sort().map(file => [file, sources[file]]);
+  const files = Object.keys(sources)
+    .sort()
+    .map(file => [file, sources[file]]);
   return sha256(JSON.stringify([mode, files, plan, check, context]));
 }
 

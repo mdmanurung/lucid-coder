@@ -80,6 +80,9 @@ score.js: a bad script fails style, rerun and uptake
 score.js: a check.R that crashes gives gate NA with the error
 score.js: a good script scores well on every column
 
+# agy not installed
+staged hooks/provenance.json passes agy validate --strict and feeds skillkit.provenance()
+
 # air not installed
 air format check passes on the R templates
 

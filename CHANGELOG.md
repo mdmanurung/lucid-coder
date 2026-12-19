@@ -3,7 +3,13 @@
 Versions follow the `version` field in `package.json` and `.claude-plugin/plugin.json`.
 Dated entries record what changed on `main` between versions.
 
-## 1.0.0-rc.1 (2026-12-18)
+## 1.0.0-rc.1 (2026-12-19)
+
+### 2026-12-19: lucid-lab harmonization and Prettier formatting
+
+- Harmonized integration with `lucid-lab` (renamed from `mycelium-extra`): added the `outputs/.layout` step-folder and `NN_show` figure-script exception to `rules/core.md` and `rules/house.md`; updated `scripts/contract.js mycelium` to emit `lucid-lab.data_contract.v1`; updated `rewrite`, `review`, `align`, `lucid-coder`, and `contracts.md` to check `.lucid-lab/gate.json` and prompt `ll migrate --repo` on unmigrated `.mycelium-extra/gate.json` checkouts.
+- Installed Prettier (`3.10.3`) with `.prettierrc.json` and `.prettierignore` (`npm run format`, `npm run format:check`), formatted repository JS, JSON, and workflow YAML files, and added `npm run format:check` to GitHub Actions CI.
+- Hardened `scripts/stage-agy.js` to exclude `.pixi` and `node_modules` directories if present in subdirectories.
 
 ### 2026-12-18: Antigravity support, contract compiler, figure parity and handoff fixes
 

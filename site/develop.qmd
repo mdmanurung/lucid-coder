@@ -6,8 +6,9 @@ title: "Develop"
 
 | Path | Holds |
 |---|---|
-| `.claude-plugin/` | `plugin.json` and `marketplace.json` |
-| `hooks/` | The three hooks and their shared `lib.js` |
+| `.claude-plugin/` | `plugin.json`, `marketplace.json` and `icon.png` |
+| `assets/` | `logo.svg` for Antigravity plugin bundles |
+| `hooks/` | Claude Code hooks, Antigravity `agy.js` and their shared `lib.js` |
 | `rules/` | Core, house and language rules injected each session |
 | `skills/` | The persona, rule-management skills, `figure-style` and the 21 pipeline skills |
 | `templates/` | `plots.*`, `theme.*`, `palettes.*`, `skillkit.py` and the air, ruff and lintr configs |
@@ -17,18 +18,23 @@ title: "Develop"
 
 ## Tests
 
-Hooks, rules, templates, the eval harness and consistency checks:
+Hooks, rules, templates, the eval harness, formatting and consistency checks:
 
 ```bash
-npm test   # node --test 'tests/*.test.js' 'eval/tests/*.test.js'
+npm ci                 # install Prettier
+npm run format:check   # Prettier check on JS, JSON and workflow YAML
+npm test               # node --test 'tests/*.test.js' 'eval/tests/*.test.js'
 ```
 
 `tests/consistency.test.js` fails when the `package.json` and `plugin.json`
 versions differ, a skill's frontmatter name does not match its folder, or a
 `references/` path or `/lucid-coder:` command cited in the docs does not exist.
-The CI workflow (`.github/workflows/test.yml`) runs the suite and
-`claude plugin validate --strict .`, and fails when a test skips whose name is
-not in `tests/skip-baseline.txt`. Tests skip when R, uv, ruff or air is missing.
+The CI workflow (`.github/workflows/test.yml`) runs `npm ci`,
+`npm run format:check`, the Node test suite and `claude plugin validate --strict .`,
+and fails when a test skips whose name is not in `tests/skip-baseline.txt`.
+Tests skip when R, uv, ruff, air or agy is missing. To stage and validate an
+Antigravity bundle locally, run `npm run stage:agy -- /tmp/lucid-agy/lucid-coder`
+and `agy plugin validate --strict /tmp/lucid-agy/lucid-coder`.
 A second CI job, `skills`, installs the pixi `dev` env and runs the pipeline
 skill suites with pytest; any skipped skill test fails that job and is named.
 

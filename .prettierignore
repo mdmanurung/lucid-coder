@@ -1,0 +1,35 @@
+# Pinned rule texts, Quarto site, HTML templates, and markdown contracts
+**/*.md
+**/*.qmd
+**/*.html
+
+# yaml-lite.js strict single-line YAML subset (method cards and contract templates)
+skills/**/*.yaml
+skills/**/*.yml
+templates/*.yaml
+templates/*.yml
+eval/**/*.yaml
+eval/**/*.yml
+
+# Frozen benchmarks, eval fixtures, and skill demo inputs
+bench/
+eval/demo/
+eval/tasks/
+eval/results/
+eval/grader-audit/
+eval/triggers/
+eval/schedule/
+skills/*/examples/
+site/
+
+# Lockfiles, environments, and local scratch
+package-lock.json
+pixi.lock
+.pixi/
+node_modules/
+.claude/
+.lucid-lab/
+.mycelium-extra/
+todo/
+labbook/
+results/

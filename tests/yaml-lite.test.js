@@ -3,32 +3,41 @@ const assert = require('node:assert');
 const { parse, stringify } = require('../scripts/yaml-lite');
 
 test('parses the supported subset', () => {
-  const doc = parse([
-    '# header',
-    'version: 1',
-    'name: cd14  # trailing comment',
-    'q: "a: b # not a comment"',
-    "s: 'it''s'",
-    'date: 2026-10-29',
-    'flags: [true, false, null, 0.05, "x, y"]',
-    'empty: []',
-    'nested:',
-    '  deeper:',
-    '    key: ask',
-    'filters:',
-    '  - step: filterByExpr',
-    '    cutoff: 10',
-    '  - step: other',
-    'outputs:',
-    '- a.tsv',
-    '- b.pdf',
-    'none:',
-  ].join('\n'));
+  const doc = parse(
+    [
+      '# header',
+      'version: 1',
+      'name: cd14  # trailing comment',
+      'q: "a: b # not a comment"',
+      "s: 'it''s'",
+      'date: 2026-10-29',
+      'flags: [true, false, null, 0.05, "x, y"]',
+      'empty: []',
+      'nested:',
+      '  deeper:',
+      '    key: ask',
+      'filters:',
+      '  - step: filterByExpr',
+      '    cutoff: 10',
+      '  - step: other',
+      'outputs:',
+      '- a.tsv',
+      '- b.pdf',
+      'none:',
+    ].join('\n'),
+  );
   assert.deepStrictEqual(doc, {
-    version: 1, name: 'cd14', q: 'a: b # not a comment', s: "it's", date: '2026-10-29',
-    flags: [true, false, null, 0.05, 'x, y'], empty: [], nested: { deeper: { key: 'ask' } },
+    version: 1,
+    name: 'cd14',
+    q: 'a: b # not a comment',
+    s: "it's",
+    date: '2026-10-29',
+    flags: [true, false, null, 0.05, 'x, y'],
+    empty: [],
+    nested: { deeper: { key: 'ask' } },
     filters: [{ step: 'filterByExpr', cutoff: 10 }, { step: 'other' }],
-    outputs: ['a.tsv', 'b.pdf'], none: null,
+    outputs: ['a.tsv', 'b.pdf'],
+    none: null,
   });
 });
 
@@ -64,7 +73,15 @@ test('rejects anything outside the subset with a line number', () => {
 });
 
 test('stringify reads back, quoting what would not', () => {
-  const value = { approved: { date: '2026-10-29', by: 'Ann Lee', sha256: '0'.repeat(63) + '5', n: '12', t: 'a: b' } };
+  const value = {
+    approved: {
+      date: '2026-10-29',
+      by: 'Ann Lee',
+      sha256: '0'.repeat(63) + '5',
+      n: '12',
+      t: 'a: b',
+    },
+  };
   const text = stringify(value);
   assert.match(text, /^approved:\n {2}date: 2026-10-29\n {2}by: Ann Lee\n/);
   assert.deepStrictEqual(parse(text), value);

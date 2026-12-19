@@ -1,28 +1,31 @@
-# Handoff — lucid-coder 1.0.0-rc.1 ready for 1.0.0 tagging
+# Handoff — lucid-coder 1.0.0-rc.1 release candidate finalized
 
-**Written:** 2026-12-18 · **Branch:** `main` (`1.0.0-rc.1` at `d9c4121`, ahead of `49e54e4`) · **Status:** `1.0.0-rc.1` RC decisions (`R1`, `R2`, `R6`, `R25`) and Task 07 licence notes settled; Antigravity support, `contract.js argv`, `compose_figure` Python parity, and workstream fixes committed; no `v1.0.0` tag yet.
+**Written:** 2026-12-19 · **Branch:** `main` (`1.0.0-rc.1` at `fcbfa21`) · **Status:** `1.0.0-rc.1` finalized (`harmonize-2026-12-19` `lucid-lab` rename merged, Prettier `3.10.3` formatting gate installed, RC decisions `R1`/`R2`/`R6`/`R25` and Task 07 licence notes settled, working tree cleaned); ready for `1.0.0` bump and `v1.0.0` tag after RC soak.
+
+## Acumen optimisation, in progress (2026-12-19)
+- State: 21 projects in `bench/opt/` (untracked, gitignored) pass `acumen check --no-review`; no `fit` yet; no skill changed.
+- Next: user decides budget and the ask-the-user rule (`bench/opt/REVIEW.md`), then a one-skill smoke run.
+- Rerun checks: `cd bench/opt/_check && env -u SLURM_JOB_ID sbatch check.sbatch`.
+- Do not run plain `srun` from a session inside job 26341729.
 
 ## Check first
-Run `git log --oneline -8 origin/main`, `git log --oneline fa137ff..rc/ready-20261208` and `git status --short`. If any shows work this file does not mention, say so before anything else.
+Run `git log --oneline -8 origin/main` and `git status --short`. If either shows work this file does not mention, say so before anything else.
 
 ## Goal
 Release lucid-coder 1.0.0 (REVIEW-1.0.md section 6 exit criteria), then a software note.
 
 ## Next action
-Push `1.0.0-rc.1` when ready, confirm CI (`test` and `skills` jobs) passes on GitHub, and decide when to bump to `1.0.0` and tag `v1.0.0`. Reinstall locally in Claude Code / Antigravity after pulling.
+Confirm CI (`test`, `skills`, and `docs` workflows) on `v1.0.0-rc.1`, then decide when to bump `1.0.0-rc.1` to `1.0.0` and tag `v1.0.0`. Reinstall locally in Claude Code / Antigravity after pulling.
 
 ## State
 - The branch holds the review fixes for TRIAGE bucket A and D, the maintainer harness, a refactor pass, a fresh-context review with its fixes, scanpy marker dot plots, and `vnext/integration` (added at the user's request, 2026-12-08). `CHANGELOG.md` lists the behaviour changes.
 - Tests ran on SLURM on the branch head and in CI on `fac438f`; intermediate commits were not tested one by one. CI found a numba thread-count clash that only shows when all skills run in one pytest process; `skills/conftest.py` now fixes it.
-- Not merged: `improve/six-items` (4 commits from 13 November, 20 conflicts, judged superseded by the rc branch).
+- `improve/six-items` routing cases (`49e54e4`) and `harmonize-2026-12-19` (`fcbfa21`, `lucid-lab` rename and `outputs/.layout` step-folder rules) are merged into `main`.
 - The testkit refactor (one shared `testkit.py` for the skill test suites) merged into `main` on 2026-12-10 at `1215f6c`, after all 23 suites (1,333 tests) passed; it adds one test to each suite. Two conflicts were resolved; the merge also dropped an `import re` that a newer test needed, now restored.
 - Fuzz scripts and test logs: `../lucid-review-data/scratch/rc-20261208/`.
-- Uncommitted elsewhere, untouched: the testkit refactor in `../wt-lc-testkit`; four unmerged commits on `improve/six-items`.
-- mycelium-extra `vnext/integration` is tested but not merged into its `main`.
+- Working notes archived out of the checkout to `../lucid-review-data/working-notes-20261219/` (`REVIEW-1.0.md`, `review-1.0/`, `BETTERCODE-PLAN.md`, `TRIAGE-1.0.md`, `data/`, `plans/`).
 - The `package-loop` is done: all 21 skills have divider comments in `analyse()` (comments only, same syntax tree, demo outputs identical, you accepted each as better). The `exp/*` branches and the event log copy (`../lucid-review-data/scratch/rc-20261208/loop-tree-backup/`) stay for the record.
-- Working notes stay untracked: `REVIEW-1.0.md`, `review-1.0/`, `BETTERCODE-PLAN.md`, `TRIAGE-1.0.md`, `data/`, `plans/`.
 - Rerun needs R: put the main checkout's `.pixi/envs/dev/bin` on `PATH`.
-- Plugin cache is stale on this machine: reinstall after merge.
 
 ## Locked decisions
 - longitudinal, group-tests and sc-de lm drop rows with a blank subject or label and report the count; they do not refuse (user, 2026-12-07).
@@ -40,11 +43,11 @@ Push `1.0.0-rc.1` when ready, confirm CI (`test` and `skills` jobs) passes on Gi
 - Agent-launched background sruns: their logs stayed empty; run verification from the main thread.
 
 ## Read first
-- `CHANGELOG.md`, Unreleased.
-- `TRIAGE-1.0.md` bucket B and C; `REVIEW-1.0.md` section 3.
+- `CHANGELOG.md`, `1.0.0-rc.1`.
+- `../lucid-review-data/working-notes-20261219/TRIAGE-1.0.md` bucket B and C; `REVIEW-1.0.md` section 3.
 
 ## Open items
-- Resolved in `1.0.0-rc.1` (2026-12-18): R1 (MAST donor gate confirmed), R2 (`--n-cells-per-donor` cell-cap warning added), R6 (2-donor floor confirmed), R25 (`velocity` `gmres` default confirmed), Task 07 MOCHA GPL-3.0 / repo MIT licence notes settled.
+- Resolved in `1.0.0-rc.1` (2026-12-18 to 2026-12-19): R1 (MAST donor gate confirmed), R2 (`--n-cells-per-donor` cell-cap warning added), R6 (2-donor floor confirmed), R25 (`velocity` `gmres` default confirmed), Task 07 MOCHA GPL-3.0 / repo MIT licence notes settled, `lucid-lab` rename harmonized, Prettier formatting gate added.
 - N1: should composition and milo-da refuse a compared level with one donor (issue 63)?
 - N2: pseudobulk-de fits uncompared contrast levels; keep them in the donor gate and `n_donors` (issue 65)? DESeq2 and PyDESeq2 fit every sample given.
 - N3: cells with no `--groupby` label are counted only; refuse or exclude them (issue 67)?
@@ -56,7 +59,7 @@ Push `1.0.0-rc.1` when ready, confirm CI (`test` and `skills` jobs) passes on Gi
 - N9: cap long data labels in summaries (issue 52)?
 - N10: sc-de mast runs with one donor and says so; refuse instead?
 - N11: sc-normalize sparse path moved unchecked log1p diagnostics by up to 3.5e-5; accept?
-- N12: lucid-coder x mycelium-extra: read repo conventions through `mycelium-extra:context` (`migrate`) or keep copying them (`keep`)?
+- N12: lucid-coder x lucid-lab: read repo conventions through `lucid-lab:core` (`migrate`) or keep copying them (`keep`)?
 - N13: issue 36's acceptance step, three nested headless sessions, is not run: they cost money. Run them?
 - N14: issue 37 also asks for a visible line when the core text did not load. A killed hook cannot print; a second hook could report it. Build that?
 - Remaining pre-1.0.0 / paper work: `#3` second reader, `#4` fold learned rules, and CI `1.0.0-rc.1` green check before tagging `v1.0.0`.

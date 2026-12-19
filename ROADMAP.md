@@ -1,6 +1,6 @@
 # Roadmap
 
-Status on 2026-12-18 (v1.0.0-rc.1, preparing 1.0.0): **the plugin is in real use across Claude Code and Antigravity; phases 1 to 3 are mostly done.** The 1.0 release blockers and rc decisions (`R1`, `R2`, `R6`, `R25`, Task 07 licence notes) are settled in `1.0.0-rc.1`; no `v1.0.0` tag exists yet. Open: #3 (second reader) and #4 (learned rules) wait on people. Changes since v0.5.0 are in `CHANGELOG.md`. Tracking lives in GitHub issues under the roadmap issue; this file is the plan they come from.
+Status on 2026-12-19 (v1.0.0-rc.1, preparing 1.0.0): **the plugin is in real use across Claude Code and Antigravity; phases 1 to 3 are mostly done.** The 1.0 release blockers, `lucid-lab` harmonization, Prettier formatting gate, and rc decisions (`R1`, `R2`, `R6`, `R25`, Task 07 licence notes) are settled in `1.0.0-rc.1`. Open: #3 (second reader) and #4 (learned rules) wait on people. Changes since v0.5.0 are in `CHANGELOG.md`. Tracking lives in GitHub issues under the roadmap issue; this file is the plan they come from.
 
 ## Where things stand (v0.5.0)
 
@@ -38,13 +38,15 @@ Phase 3, new eval tasks. Done: all ten catalog tasks are built as 07 to 16, plus
 
 Phase 4, skill evidence from the kai notebook corpus (#19): mine how 2,845 scverse tutorials call each pipeline skill's method, then propose gotchas and grill-question values for the user to approve (#20).
 
-## Decisions recorded 2026-12-18
+## Decisions recorded 2026-12-18 to 2026-12-19
 
-From the `1.0.0-rc.1` release-candidate decisions:
+From the `1.0.0-rc.1` release-candidate finalization:
 - **R1 (`sc-de` MAST):** Confirmed as shipped — refuse a donor-level contrast unless `(1|donor)` is in the formula or `--cell-level-p accept` is passed.
 - **R2 (`--n-cells-per-donor`):** Documented in `skills/sc-de/SKILL.md` that under `--cell-level-p accept`, the cell cap shifts p-values and false-hit counts directly.
 - **R6 (donor floor):** Confirmed 2 donors per compared contrast level as shipped.
 - **R25 (`velocity` fate solver):** Keep CellRank 2.3.3 default `solver="gmres"` with clean `ERROR:` exit-2 refusal on solver failure.
+- **`lucid-lab` harmonization:** Updated `mycelium-extra` integration across rules, contracts, and command skills to `lucid-lab` (`.lucid-lab/gate.json`, `lucid-lab.data_contract.v1`, and the `outputs/.layout` step-folder / `NN_show` plotting exception; rule caps raised to `core.md` 3450 and `house.md` 1250).
+- **Formatting:** Prettier (`npm run format:check`) enforces one style across repository JS, JSON, and workflow YAML files in CI alongside `ruff` (Python) and `air` (R).
 
 ## Decisions recorded 2026-11-24
 
@@ -76,7 +78,7 @@ From #5 (phase 1 open questions):
 - R joins state `unmatched = "error"` next to `relationship =` when every row must find a partner.
 - Paths use one string: `here("data/x.tsv")`.
 
-From #26 (mycelium-extra integration), written into `skills/lucid-coder/SKILL.md`, "Inside a Mycelium repo":
+From #26 (mycelium-extra integration, now `lucid-lab` in `skills/lucid-coder/SKILL.md`, "Inside a lucid-lab repo"):
 - Check budget: ask per repo, save the answer as a repo-scoped learned rule.
 - Layout: in Mycelium repos follow `outputs/run_<date>_<slug>/` and `source_data/<panel>.tsv`; `results/` and `.csv` elsewhere.
 - `.living/conventions.md`: one repo-scoped learned rule per convention, no blanket override.

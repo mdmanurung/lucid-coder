@@ -5,8 +5,20 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { parseArgs } = require('util');
-const { dataDir, repoInfo, langKey, sha256, ruleProblem, STATUSES, readActiveRules, renderLearned, learnedLines, LEARNED_BUDGET,
-  RULES_FILE, ENV_FILE } = require('../hooks/lib');
+const {
+  dataDir,
+  repoInfo,
+  langKey,
+  sha256,
+  ruleProblem,
+  STATUSES,
+  readActiveRules,
+  renderLearned,
+  learnedLines,
+  LEARNED_BUDGET,
+  RULES_FILE,
+  ENV_FILE,
+} = require('../hooks/lib');
 const { harvest, markSeen } = require('../hooks/memory');
 
 const USAGE = `Usage: node scripts/rules.js <command>
@@ -53,9 +65,13 @@ function load() {
     die(`Cannot read ${storePath()}: ${e.message}`);
   }
   let store;
-  try { store = JSON.parse(text); } catch (e) {}
+  try {
+    store = JSON.parse(text);
+  } catch (e) {}
   if (!store || !Array.isArray(store.rules) || !Array.isArray(store.trusted || [])) {
-    die(`${storePath()} is not a valid store; it was left unchanged. Fix it by hand or restore rules.json.bak.`);
+    die(
+      `${storePath()} is not a valid store; it was left unchanged. Fix it by hand or restore rules.json.bak.`,
+    );
   }
   store.trusted = store.trusted || [];
   return store;
@@ -96,8 +112,10 @@ function show(r) {
 function hiddenWarning() {
   const hidden = (renderLearned(readActiveRules()).match(/(\d+) rules not shown/) || [])[1];
   if (hidden) {
-    console.log(`Warning: ${hidden} active rules exceed the injection budget and will not reach the model. ` +
-      'Retire or narrow some (node scripts/rules.js list --status active).');
+    console.log(
+      `Warning: ${hidden} active rules exceed the injection budget and will not reach the model. ` +
+        'Retire or narrow some (node scripts/rules.js list --status active).',
+    );
   }
 }
 
@@ -109,7 +127,8 @@ function currentRepo() {
 
 const commands = {
   list(store, args, opts) {
-    if (opts.status && !STATUSES.includes(opts.status)) die(`--status must be one of ${STATUSES.join(', ')}`);
+    if (opts.status && !STATUSES.includes(opts.status))
+      die(`--status must be one of ${STATUSES.join(', ')}`);
     const rules = store.rules.filter(r => !opts.status || r.status === opts.status);
     if (opts.json) return console.log(JSON.stringify(rules, null, 2));
     console.log(rules.length ? rules.map(show).join('\n') : 'No rules.');
@@ -148,11 +167,18 @@ const commands = {
 
   approve(store, [id]) {
     const rule = find(store, id, 'proposed');
-    const clash = store.rules.find(r => r.status === 'active' && r.topic === rule.topic &&
-      scopeKey(r.scope) === scopeKey(rule.scope));
+    const clash = store.rules.find(
+      r =>
+        r.status === 'active' &&
+        r.topic === rule.topic &&
+        scopeKey(r.scope) === scopeKey(rule.scope),
+    );
     if (clash) {
-      die(`${clash.id} is already active for ${rule.topic} (${scopeText(rule.scope)}). ` +
-        `To replace it run: node scripts/rules.js supersede ${id} ${clash.id}`, 2);
+      die(
+        `${clash.id} is already active for ${rule.topic} (${scopeText(rule.scope)}). ` +
+          `To replace it run: node scripts/rules.js supersede ${id} ${clash.id}`,
+        2,
+      );
     }
     Object.assign(rule, { status: 'active', approved: today() });
     save(store);
@@ -196,7 +222,9 @@ const commands = {
       die(`Cannot read ${srcFile}: ${e.message}`);
     }
     let src;
-    try { src = JSON.parse(srcText); } catch (e) {}
+    try {
+      src = JSON.parse(srcText);
+    } catch (e) {}
     if (!src || !Array.isArray(src.rules)) {
       die(`${srcFile} is not a valid rules store.`);
     }
@@ -207,7 +235,8 @@ const commands = {
       const problem = ruleProblem(r);
       if (problem) die(`Cannot import: ${problem}`);
       const key = r.topic + '|' + scopeKey(r.scope);
-      if (srcKeys.has(key)) die(`Cannot import: two active rules in ${srcFile} for ${r.topic} (${scopeText(r.scope)})`);
+      if (srcKeys.has(key))
+        die(`Cannot import: two active rules in ${srcFile} for ${r.topic} (${scopeText(r.scope)})`);
       srcKeys.add(key);
     }
 
@@ -227,7 +256,10 @@ const commands = {
           skipped++;
           continue;
         }
-        die(`Conflict on ${r.topic} (${scopeText(r.scope)}): active ${existing.id} says "${existing.statement}", incoming says "${r.statement}"`, 2);
+        die(
+          `Conflict on ${r.topic} (${scopeText(r.scope)}): active ${existing.id} says "${existing.statement}", incoming says "${r.statement}"`,
+          2,
+        );
       }
       imported.push({
         id: 'r-' + String(++last).padStart(4, '0'),
@@ -251,11 +283,15 @@ const commands = {
     }
 
     if (opts.json) {
-      return console.log(JSON.stringify({ dry_run: Boolean(opts['dry-run']), imported, skipped }, null, 2));
+      return console.log(
+        JSON.stringify({ dry_run: Boolean(opts['dry-run']), imported, skipped }, null, 2),
+      );
     }
     const label = n => `active ${n === 1 ? 'rule' : 'rules'}`;
     const verb = opts['dry-run'] ? 'Would import' : 'Imported';
-    console.log(`${verb} ${imported.length} ${label(imported.length)} (${skipped} already present).`);
+    console.log(
+      `${verb} ${imported.length} ${label(imported.length)} (${skipped} already present).`,
+    );
     for (const r of imported) console.log(show(r));
     if (!opts['dry-run']) hiddenWarning();
   },
@@ -276,9 +312,14 @@ const commands = {
     if (!files.length) die(`No ${repo ? `${RULES_FILE} or ` : ''}${ENV_FILE} at ${root}.`);
     if (opts.show) {
       const head = f => (files.length > 1 ? `--- ${f.name}\n` : '');
-      return console.log(files.map(f => `${head(f)}${f.text.toString('utf8').trimEnd()}\nsha256 ${f.hash}`).join('\n'));
+      return console.log(
+        files
+          .map(f => `${head(f)}${f.text.toString('utf8').trimEnd()}\nsha256 ${f.hash}`)
+          .join('\n'),
+      );
     }
-    if (opts.sha256 == null) die(`trust needs --sha256 <hash>; run trust --show first and review the file.`);
+    if (opts.sha256 == null)
+      die(`trust needs --sha256 <hash>; run trust --show first and review the file.`);
     const file = files.find(f => f.hash === opts.sha256.toLowerCase());
     if (!file) {
       const now = files.map(f => `${f.name} now has sha256 ${f.hash}`).join('; ');
@@ -286,10 +327,19 @@ const commands = {
     }
     // The rules file keeps the hook's repo id; the yaml uses the same key as readEnv.
     const key = file.name === RULES_FILE ? repo.id : langKey(root);
-    store.trusted = store.trusted.filter(t => !(t.repo === key && (t.file || RULES_FILE) === file.name));
-    store.trusted.push({ repo: key, ...(file.name === RULES_FILE ? {} : { file: file.name }), sha256: file.hash, trusted: today() });
+    store.trusted = store.trusted.filter(
+      t => !(t.repo === key && (t.file || RULES_FILE) === file.name),
+    );
+    store.trusted.push({
+      repo: key,
+      ...(file.name === RULES_FILE ? {} : { file: file.name }),
+      sha256: file.hash,
+      trusted: today(),
+    });
     save(store);
-    console.log(`Trusted ${file.name} for ${key} (sha256 ${file.hash}). Any edit to it needs trust again.`);
+    console.log(
+      `Trusted ${file.name} for ${key} (sha256 ${file.hash}). Any edit to it needs trust again.`,
+    );
   },
 };
 
@@ -300,7 +350,9 @@ function harvestCommand(opts) {
   if (opts.json) return console.log(JSON.stringify(found, null, 2));
   if (!found.length) return console.log('No feedback memories to review.');
   for (const c of found) {
-    console.log(`${c.source} [${c.projects_seen.length > 1 ? 'global' : c.repo || 'no repo'}] ${c.description}`);
+    console.log(
+      `${c.source} [${c.projects_seen.length > 1 ? 'global' : c.repo || 'no repo'}] ${c.description}`,
+    );
   }
 }
 
@@ -310,8 +362,28 @@ function main() {
     parsed = parseArgs({
       allowPositionals: true,
       options: Object.fromEntries(
-        ['status', 'topic', 'scope', 'language', 'glob', 'repo', 'statement', 'why', 'good', 'bad', 'source', 'sha256']
-          .map(k => [k, { type: 'string' }]).concat(['json', 'since-last', 'mark-seen', 'show', 'dry-run', 'from-claude'].map(k => [k, { type: 'boolean' }]))),
+        [
+          'status',
+          'topic',
+          'scope',
+          'language',
+          'glob',
+          'repo',
+          'statement',
+          'why',
+          'good',
+          'bad',
+          'source',
+          'sha256',
+        ]
+          .map(k => [k, { type: 'string' }])
+          .concat(
+            ['json', 'since-last', 'mark-seen', 'show', 'dry-run', 'from-claude'].map(k => [
+              k,
+              { type: 'boolean' },
+            ]),
+          ),
+      ),
     });
   } catch (e) {
     die(`${e.message}\n${USAGE}`);

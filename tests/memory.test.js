@@ -17,7 +17,10 @@ function setup() {
   const notes = path.join(home, 'work', 'notes.v2');
   fs.mkdirSync(path.join(atlas, '.git'), { recursive: true });
   fs.writeFileSync(path.join(atlas, '.git', 'HEAD'), 'ref: refs/heads/main\n');
-  fs.writeFileSync(path.join(atlas, '.git', 'config'), '[remote "origin"]\n\turl = git@github.com:lab/atlas.git\n');
+  fs.writeFileSync(
+    path.join(atlas, '.git', 'config'),
+    '[remote "origin"]\n\turl = git@github.com:lab/atlas.git\n',
+  );
   fs.mkdirSync(notes, { recursive: true });
   const memDir = p => {
     const d = path.join(home, 'projects', p.replace(/[^A-Za-z0-9]/g, '-'), 'memory');
@@ -27,10 +30,16 @@ function setup() {
   const a = memDir(atlas);
   const n = memDir(notes);
   fs.writeFileSync(path.join(a, 'MEMORY.md'), '- [Fonts](fonts.md) - index line\n');
-  fs.writeFileSync(path.join(a, 'fonts.md'), memo('feedback', 'Plot fonts >= 8 pt', 'Use base_size = 8.'));
+  fs.writeFileSync(
+    path.join(a, 'fonts.md'),
+    memo('feedback', 'Plot fonts >= 8 pt', 'Use base_size = 8.'),
+  );
   fs.writeFileSync(path.join(a, 'ihw.md'), memo('feedback', 'IHW as default p-adjustment'));
   fs.writeFileSync(path.join(a, 'proj.md'), memo('project', 'Deadline is Friday'));
-  fs.writeFileSync(path.join(a, 'decoy.md'), `---\nname: d\ndescription: decoy\nnode_type: feedback\ntype: reference\n---\nx\n`);
+  fs.writeFileSync(
+    path.join(a, 'decoy.md'),
+    `---\nname: d\ndescription: decoy\nnode_type: feedback\ntype: reference\n---\nx\n`,
+  );
   fs.writeFileSync(path.join(n, 'fonts-too.md'), memo('feedback', 'Plot fonts >= 8 pt.'));
   return { home, atlas, notes, a };
 }
@@ -38,7 +47,12 @@ function setup() {
 function cli(ctx, ...args) {
   return spawnSync(process.execPath, [path.join(root, 'scripts', 'rules.js'), ...args], {
     cwd: ctx.home,
-    env: { ...process.env, HOME: ctx.home, CLAUDE_CONFIG_DIR: ctx.home, CLAUDE_PLUGIN_DATA: path.join(ctx.home, 'data') },
+    env: {
+      ...process.env,
+      HOME: ctx.home,
+      CLAUDE_CONFIG_DIR: ctx.home,
+      CLAUDE_PLUGIN_DATA: path.join(ctx.home, 'data'),
+    },
     encoding: 'utf8',
   });
 }
@@ -49,7 +63,12 @@ const harvest = (ctx, ...args) => JSON.parse(cli(ctx, 'harvest', '--json', ...ar
 function nudge(ctx) {
   const code = `process.stdout.write(require(${JSON.stringify(path.join(root, 'hooks', 'memory.js'))}).memoryNudge())`;
   return spawnSync(process.execPath, ['-e', code], {
-    env: { ...process.env, HOME: ctx.home, CLAUDE_CONFIG_DIR: ctx.home, CLAUDE_PLUGIN_DATA: path.join(ctx.home, 'data') },
+    env: {
+      ...process.env,
+      HOME: ctx.home,
+      CLAUDE_CONFIG_DIR: ctx.home,
+      CLAUDE_PLUGIN_DATA: path.join(ctx.home, 'data'),
+    },
     encoding: 'utf8',
   }).stdout;
 }
@@ -57,7 +76,10 @@ function nudge(ctx) {
 test('harvest keeps feedback only, groups duplicates across projects and resolves repos', () => {
   const ctx = setup();
   const found = harvest(ctx);
-  assert.deepStrictEqual(found.map(c => c.description).sort(), ['IHW as default p-adjustment', 'Plot fonts >= 8 pt']);
+  assert.deepStrictEqual(found.map(c => c.description).sort(), [
+    'IHW as default p-adjustment',
+    'Plot fonts >= 8 pt',
+  ]);
   const fonts = found.find(c => c.description === 'Plot fonts >= 8 pt');
   assert.deepStrictEqual(fonts.projects_seen.sort(), ['my-atlas', 'notes.v2']);
   assert.strictEqual(fonts.memory_paths.length, 2);
@@ -73,7 +95,10 @@ test('mark-seen hides old memories from --since-last and the nudge', () => {
   // Never scanned: the nudge lists dirs only, so unreadable files still nudge.
   const memFiles = fs.readdirSync(ctx.a).map(f => path.join(ctx.a, f));
   memFiles.forEach(f => fs.chmodSync(f, 0o000));
-  assert.strictEqual(nudge(ctx), 'Preferences in Claude Code memory not yet reviewed; /lucid-coder:learn --from-memory');
+  assert.strictEqual(
+    nudge(ctx),
+    'Preferences in Claude Code memory not yet reviewed; /lucid-coder:learn --from-memory',
+  );
   memFiles.forEach(f => fs.chmodSync(f, 0o644));
   assert.match(cli(ctx, 'harvest', '--mark-seen').stdout, /Marked 3/);
   const stored = fs.readFileSync(path.join(ctx.home, 'data', 'memory-seen.json'), 'utf8');
@@ -85,15 +110,24 @@ test('mark-seen hides old memories from --since-last and the nudge', () => {
   fs.writeFileSync(cohort, memo('feedback', 'Cohort as random intercept'));
   const later = new Date(Date.now() + 2000); // past any coarse filesystem mtime
   fs.utimesSync(cohort, later, later);
-  assert.deepStrictEqual(harvest(ctx, '--since-last').map(c => c.description), ['Cohort as random intercept']);
-  assert.strictEqual(nudge(ctx), '1 new preference in memory; /lucid-coder:learn --from-memory to review');
+  assert.deepStrictEqual(
+    harvest(ctx, '--since-last').map(c => c.description),
+    ['Cohort as random intercept'],
+  );
+  assert.strictEqual(
+    nudge(ctx),
+    '1 new preference in memory; /lucid-coder:learn --from-memory to review',
+  );
 
   for (let i = 0; i < 20; i++) {
     const f = path.join(ctx.a, `new${i}.md`);
     fs.writeFileSync(f, memo('feedback', `Preference ${i}`));
     fs.utimesSync(f, later, later);
   }
-  assert.strictEqual(nudge(ctx), '20+ new preferences in memory; /lucid-coder:learn --from-memory to review');
+  assert.strictEqual(
+    nudge(ctx),
+    '20+ new preferences in memory; /lucid-coder:learn --from-memory to review',
+  );
 
   fs.writeFileSync(path.join(ctx.home, '.lucid-coder-nudge'), 'off');
   assert.strictEqual(nudge(ctx), '');
@@ -101,13 +135,41 @@ test('mark-seen hides old memories from --since-last and the nudge', () => {
 
 test('a user-memory source and an explicit --repo are accepted by propose', () => {
   const ctx = setup();
-  const r = cli(ctx, 'propose', '--topic', 'user.ihw', '--scope', 'repo', '--repo', 'github.com/lab/atlas',
-    '--statement', 'Use IHW for p-adjustment.', '--why', 'IHW as default p-adjustment',
-    '--source', 'user-memory:my-atlas/ihw.md');
+  const r = cli(
+    ctx,
+    'propose',
+    '--topic',
+    'user.ihw',
+    '--scope',
+    'repo',
+    '--repo',
+    'github.com/lab/atlas',
+    '--statement',
+    'Use IHW for p-adjustment.',
+    '--why',
+    'IHW as default p-adjustment',
+    '--source',
+    'user-memory:my-atlas/ihw.md',
+  );
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(JSON.parse(r.stdout).scope, { kind: 'repo', repo: 'github.com/lab/atlas' });
-  const bad = cli(ctx, 'propose', '--topic', 'user.x', '--scope', 'global', '--statement', 's', '--why', 'w',
-    '--source', 'user-memory:a/b/c.md');
+  assert.deepStrictEqual(JSON.parse(r.stdout).scope, {
+    kind: 'repo',
+    repo: 'github.com/lab/atlas',
+  });
+  const bad = cli(
+    ctx,
+    'propose',
+    '--topic',
+    'user.x',
+    '--scope',
+    'global',
+    '--statement',
+    's',
+    '--why',
+    'w',
+    '--source',
+    'user-memory:a/b/c.md',
+  );
   assert.strictEqual(bad.status, 1);
 });
 
@@ -155,9 +217,35 @@ test('sources from folder names with spaces pass propose', () => {
   fs.writeFileSync(path.join(d, 'x.md'), memo('feedback', 'Spaced folder rule'));
   const c = harvest(ctx).find(c => c.description === 'Spaced folder rule');
   assert.strictEqual(c.source, 'user-memory:my_notes/x.md');
-  const r = cli(ctx, 'propose', '--topic', 'user.spaced', '--scope', 'global', '--statement', 's', '--why', 'w', '--source', c.source);
+  const r = cli(
+    ctx,
+    'propose',
+    '--topic',
+    'user.spaced',
+    '--scope',
+    'global',
+    '--statement',
+    's',
+    '--why',
+    'w',
+    '--source',
+    c.source,
+  );
   assert.strictEqual(r.status, 0, r.stderr);
-  const bad = cli(ctx, 'propose', '--topic', 'user.x', '--scope', 'global', '--statement', 's', '--why', 'w', '--source', 'user-memory:../x.md');
+  const bad = cli(
+    ctx,
+    'propose',
+    '--topic',
+    'user.x',
+    '--scope',
+    'global',
+    '--statement',
+    's',
+    '--why',
+    'w',
+    '--source',
+    'user-memory:../x.md',
+  );
   assert.strictEqual(bad.status, 1);
 });
 
@@ -165,7 +253,10 @@ test('parseMemory handles empty, block-scalar and multi-line descriptions', () =
   const { parseMemory } = require('../hooks/memory');
   const fm = (d, body = 'Body line.') => `---\nname: x\n${d}\ntype: feedback\n---\n${body}\n`;
   assert.strictEqual(parseMemory(fm('description:')).description, 'Body line.');
-  assert.strictEqual(parseMemory(fm('description: >-\n  first\n  second')).description, 'first second');
+  assert.strictEqual(
+    parseMemory(fm('description: >-\n  first\n  second')).description,
+    'first second',
+  );
   assert.strictEqual(parseMemory(fm('description: |\n  one\n  two')).description, 'one two');
   assert.strictEqual(parseMemory(fm('description: plain')).description, 'plain');
 });

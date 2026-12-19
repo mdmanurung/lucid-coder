@@ -18,6 +18,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+
+      - name: Install node dependencies
+        run: npm ci
+
+      - name: Check formatting with Prettier
+        run: npm run format:check
 
       # Node 22+ needs quoted globs; a bare directory argument is read as a module.
       # spec goes to the log, tap to a file for the skip count.

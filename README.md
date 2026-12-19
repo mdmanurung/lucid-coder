@@ -171,13 +171,16 @@ payloads do not carry an `agent_type` field).
 ## Develop
 
 ```bash
+npm ci                            # install Prettier devDependency
+npm run format:check              # Prettier check on JS, JSON and workflow YAML
 npm test                          # hooks, rules, templates, eval harness, consistency checks
 pixi run -e dev test              # npm test, then every pipeline skill suite
 quarto preview site               # docs site
 ```
 
-GitHub Actions runs `npm test` and `claude plugin validate --strict .` on every push
-(`.github/workflows/test.yml`). Locally, run `claude plugin validate --strict .` in
+GitHub Actions runs `npm ci`, `npm run format:check`, `npm test`, and
+`claude plugin validate --strict .` on every push (`.github/workflows/test.yml`).
+Locally, run `claude plugin validate --strict .` in
 a clean checkout without `.pixi/` (a populated `.pixi/` tree exceeds its file-scan
 timeout). For Antigravity, stage and validate with
 `npm run stage:agy -- /tmp/lucid-agy/lucid-coder && agy plugin validate --strict /tmp/lucid-agy/lucid-coder`.

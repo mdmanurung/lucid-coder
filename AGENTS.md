@@ -6,14 +6,16 @@
 - `skills/lucid-coder/`: the persona skill; `skills/lucid-coder/references/house-style.md` holds every topic key.
 - `skills/<name>/`: the 21 pipeline skills, each a tested script with its own suite. The contract is `docs/pipeline-skills.md`.
 - `skills/review/`, `skills/rewrite/`, `skills/learn/`, `skills/rules/`, `skills/align/`, `skills/figure-style/`: the command skills.
-- `hooks/`: SessionStart, SubagentStart and UserPromptSubmit hooks; `hooks/lib.js` renders the rules.
-- `scripts/rules.js` (learned rules) and `scripts/contract.js` (analysis contracts).
+- `hooks/`: Claude Code (`SessionStart`, `SubagentStart`, `UserPromptSubmit`) and Antigravity (`hooks/agy.js`) hooks; `hooks/lib.js` renders the rules.
+- `scripts/rules.js` (learned rules), `scripts/contract.js` (analysis contracts), and `scripts/stage-agy.js` (Antigravity bundle stager).
 - `templates/`: configs, figure helpers and `skillkit.py`, vendored byte-identical into each skill.
 - `eval/`: the evaluation harness. `site/`: the Quarto docs site. `bench/`: benchmark projects as run; `docs/clawbio-determinism/BENCH.md` records their results.
 
 ## Commands
 
 ```bash
+npm ci                                     # install Prettier devDependency
+npm run format:check                       # Prettier check on JS, JSON and workflow YAML
 npm test                                   # hooks, rules, templates, eval harness, consistency
 pixi run -e dev test                       # npm test, then every skill suite
 PYTHONDONTWRITEBYTECODE=1 pixi run -e dev \

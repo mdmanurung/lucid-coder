@@ -4,15 +4,33 @@
 // prompt text never is (PLAN.md 5.4).
 const fs = require('fs');
 const path = require('path');
-const { readMode, setMode, readLang, setLang, languages, readProfile, setProfile, stateDir, writeOutput, readStdin } = require('./lib');
+const {
+  readMode,
+  setMode,
+  readLang,
+  setLang,
+  languages,
+  readProfile,
+  setProfile,
+  stateDir,
+  writeOutput,
+  readStdin,
+} = require('./lib');
 
 const COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?(?:\s+(on|off|status))?$/;
 const NUDGE_COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?\s+nudge\s+(on|off)$/;
 const LANG_COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?\s+lang\s+(r|python|both|auto)$/;
-const PROFILE_COMMAND = /^[/@$]lucid-coder(?::lucid-coder)?\s+profile\s+(off|lightweight|standard|rigorous)$/;
-const CORRECTION = /\b(always|never|don'?t use|do not use|stop using|prefer|instead of|in this lab|from now on)\b/i;
+const PROFILE_COMMAND =
+  /^[/@$]lucid-coder(?::lucid-coder)?\s+profile\s+(off|lightweight|standard|rigorous)$/;
+const CORRECTION =
+  /\b(always|never|don'?t use|do not use|stop using|prefer|instead of|in this lab|from now on)\b/i;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
-const AGY_EDIT_TOOLS = new Set(['edit_file', 'write_file', 'replace_file_content', 'multi_replace_file_content']);
+const AGY_EDIT_TOOLS = new Set([
+  'edit_file',
+  'write_file',
+  'replace_file_content',
+  'multi_replace_file_content',
+]);
 const TAIL_BYTES = 256 * 1024;
 const NUDGE = 'If this is a lasting style correction, offer /lucid-coder:learn once.';
 
@@ -35,7 +53,9 @@ function setNudge(arg) {
     fs.writeFileSync(nudgePath(), 'off');
     return;
   }
-  try { fs.unlinkSync(nudgePath()); } catch (e) {}
+  try {
+    fs.unlinkSync(nudgePath());
+  } catch (e) {}
 }
 
 function readTail(file) {
@@ -60,7 +80,9 @@ function isRealPrompt(entry) {
   const content = entry.message && entry.message.content;
   if (typeof content === 'string') return true;
   if (!Array.isArray(content)) return false;
-  return !content.some(b => b && b.type === 'tool_result') && content.some(b => b && b.type === 'text');
+  return (
+    !content.some(b => b && b.type === 'tool_result') && content.some(b => b && b.type === 'text')
+  );
 }
 
 function isAssistantEntry(entry) {
@@ -71,8 +93,12 @@ function editsTool(entry) {
   if (entry.source === 'MODEL' && Array.isArray(entry.tool_calls)) {
     return entry.tool_calls.some(b => b && AGY_EDIT_TOOLS.has(b.name));
   }
-  const content = entry.type === 'assistant' && !entry.isSidechain && entry.message && entry.message.content;
-  return Array.isArray(content) && content.some(b => b && b.type === 'tool_use' && EDIT_TOOLS.has(b.name));
+  const content =
+    entry.type === 'assistant' && !entry.isSidechain && entry.message && entry.message.content;
+  return (
+    Array.isArray(content) &&
+    content.some(b => b && b.type === 'tool_use' && EDIT_TOOLS.has(b.name))
+  );
 }
 
 // True if the assistant turn before the current prompt edited code.
@@ -84,7 +110,11 @@ function previousTurnEdited(transcriptPath) {
     let seenAssistant = false;
     for (let i = lines.length - 1; i >= 0; i--) {
       let entry;
-      try { entry = JSON.parse(lines[i]); } catch (e) { continue; } // cut first line, blanks
+      try {
+        entry = JSON.parse(lines[i]);
+      } catch (e) {
+        continue;
+      } // cut first line, blanks
       if (!entry) continue;
       if (isAssistantEntry(entry)) {
         if (editsTool(entry)) return true;
@@ -103,9 +133,8 @@ function formatStatus(cwd) {
   const mode = readMode() === 'off' ? 'OFF' : 'ON';
   const lang = readLang(cwd);
   const detected = lang === 'auto' ? languages(cwd) : [];
-  const langDetail = lang === 'auto'
-    ? `auto (${detected.length ? detected.join(', ') : 'none'})`
-    : lang;
+  const langDetail =
+    lang === 'auto' ? `auto (${detected.length ? detected.join(', ') : 'none'})` : lang;
   return `LUCID-CODER ${mode} · lang: ${langDetail} · profile: ${readProfile(cwd)} · nudge: ${nudgeOn() ? 'on' : 'off'}`;
 }
 
@@ -139,10 +168,18 @@ function handlePrompt({ prompt: rawPrompt, cwd = process.cwd(), transcriptPath =
       }
       if (arg === 'status') return formatStatus(cwd);
       // Rules are injected at session start, so a change only lands after /clear or a new session.
-      return (readMode() === 'off' ? 'LUCID-CODER OFF' : 'LUCID-CODER ON') + ' (from the next session start or /clear)';
+      return (
+        (readMode() === 'off' ? 'LUCID-CODER OFF' : 'LUCID-CODER ON') +
+        ' (from the next session start or /clear)'
+      );
     }
-    if (readMode() !== 'off' && nudgeOn() && CORRECTION.test(prompt) &&
-        transcriptPath && previousTurnEdited(transcriptPath)) {
+    if (
+      readMode() !== 'off' &&
+      nudgeOn() &&
+      CORRECTION.test(prompt) &&
+      transcriptPath &&
+      previousTurnEdited(transcriptPath)
+    ) {
       return NUDGE;
     }
   } catch (e) {

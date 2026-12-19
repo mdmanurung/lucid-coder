@@ -3,7 +3,10 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'test.yml'), 'utf8');
+const workflow = fs.readFileSync(
+  path.join(__dirname, '..', '.github', 'workflows', 'test.yml'),
+  'utf8',
+);
 
 test('CI installs one exact claude-code version and logs it', () => {
   const installs = workflow.match(/npm i(?:nstall)? -g @anthropic-ai\/claude-code\S*/g) || [];
@@ -35,34 +38,58 @@ function runStep(name, files) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.writeFileSync(path.join(dir, f), text);
   }
-  const r = require('child_process').spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', stepScript(name)],
-    { cwd: dir, encoding: 'utf8' });
+  const r = require('child_process').spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-eo', 'pipefail', '-c', stepScript(name)],
+    { cwd: dir, encoding: 'utf8' },
+  );
   fs.rmSync(dir, { recursive: true, force: true });
   return { code: r.status, out: r.stdout + r.stderr };
 }
 
 test('the skills job lists each skipped test and fails on any skip', () => {
-  assert.match(workflow, /python -m pytest -q -rs --no-fold-skipped -p no:cacheprovider skills \| tee pytest\.txt/);
+  assert.match(
+    workflow,
+    /python -m pytest -q -rs --no-fold-skipped -p no:cacheprovider skills \| tee pytest\.txt/,
+  );
   const step = 'Fail on skipped skill tests';
   const skip = 'SKIPPED [1] skills/x/tests/test_x.py::test_r - Rscript not found\n';
   const failed = runStep(step, { 'pytest.txt': `..s\n${skip}2 passed, 1 skipped\n` });
   assert.strictEqual(failed.code, 1, failed.out);
-  assert.match(failed.out, /::error::skill test skipped: skills\/x\/tests\/test_x\.py::test_r - Rscript not found/);
+  assert.match(
+    failed.out,
+    /::error::skill test skipped: skills\/x\/tests\/test_x\.py::test_r - Rscript not found/,
+  );
   assert.strictEqual(runStep(step, { 'pytest.txt': '...\n3 passed\n' }).code, 0);
   assert.strictEqual(runStep(step, {}).code, 1, 'no pytest output fails');
 });
 
 test('the node job fails on a skip not named in tests/skip-baseline.txt', () => {
   const step = 'Check skipped tests against the named list';
-  const tap = n => `ok 1 - plain\nok 2 - needs R # SKIP R not available\n    ok 1 - nested R # SKIP\n# skip ${n}\n`;
+  const tap = n =>
+    `ok 1 - plain\nok 2 - needs R # SKIP R not available\n    ok 1 - nested R # SKIP\n# skip ${n}\n`;
   const listed = '# no R on the runner\nneeds R\nnested R\n';
-  assert.strictEqual(runStep(step, { 'tap.txt': tap(2), 'tests/skip-baseline.txt': listed }).code, 0);
+  assert.strictEqual(
+    runStep(step, { 'tap.txt': tap(2), 'tests/skip-baseline.txt': listed }).code,
+    0,
+  );
   const extra = runStep(step, { 'tap.txt': tap(2), 'tests/skip-baseline.txt': 'needs R\n' });
   assert.strictEqual(extra.code, 1, extra.out);
   assert.match(extra.out, /::error::skipped, not in tests\/skip-baseline\.txt: nested R/);
-  assert.strictEqual(runStep(step, { 'tap.txt': tap(3), 'tests/skip-baseline.txt': listed }).code, 1, 'count mismatch');
-  assert.strictEqual(runStep(step, { 'tap.txt': 'ok 1 - plain\n', 'tests/skip-baseline.txt': listed }).code, 1, 'no count');
-  const none = runStep(step, { 'tap.txt': 'ok 1 - plain\n# skip 0\n', 'tests/skip-baseline.txt': listed });
+  assert.strictEqual(
+    runStep(step, { 'tap.txt': tap(3), 'tests/skip-baseline.txt': listed }).code,
+    1,
+    'count mismatch',
+  );
+  assert.strictEqual(
+    runStep(step, { 'tap.txt': 'ok 1 - plain\n', 'tests/skip-baseline.txt': listed }).code,
+    1,
+    'no count',
+  );
+  const none = runStep(step, {
+    'tap.txt': 'ok 1 - plain\n# skip 0\n',
+    'tests/skip-baseline.txt': listed,
+  });
   assert.strictEqual(none.code, 0, none.out);
 });
 

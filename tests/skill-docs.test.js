@@ -10,14 +10,16 @@ const ROOT = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 // A pipeline skill is a skill with a vendored skillkit.py.
-const PIPELINE = fs.readdirSync(path.join(ROOT, 'skills'))
+const PIPELINE = fs
+  .readdirSync(path.join(ROOT, 'skills'))
   .filter(s => fs.existsSync(path.join(ROOT, 'skills', s, 'scripts', 'skillkit.py')))
   .sort();
 
 // The skill's own script: the .py in scripts/ that is not a vendored helper.
 const VENDORED = new Set(['skillkit.py', 'plots.py', 'theme.py', 'palettes.py']);
 function mainScript(skill) {
-  const own = fs.readdirSync(path.join(ROOT, 'skills', skill, 'scripts'))
+  const own = fs
+    .readdirSync(path.join(ROOT, 'skills', skill, 'scripts'))
     .filter(f => f.endsWith('.py') && !VENDORED.has(f));
   assert.equal(own.length, 1, `${skill}: expected one script, found ${own.join(', ')}`);
   return `skills/${skill}/scripts/${own[0]}`;
@@ -36,13 +38,20 @@ function balanced(text, start) {
 // Split on commas outside brackets and strings.
 function topLevel(args) {
   const parts = [];
-  let depth = 0, quote = null, cur = '';
+  let depth = 0,
+    quote = null,
+    cur = '';
   for (const ch of args) {
-    if (quote) { if (ch === quote) quote = null; }
-    else if (ch === '"' || ch === "'") quote = ch;
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") quote = ch;
     else if ('([{'.includes(ch)) depth++;
     else if (')]}'.includes(ch)) depth--;
-    else if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; continue; }
+    else if (ch === ',' && depth === 0) {
+      parts.push(cur.trim());
+      cur = '';
+      continue;
+    }
     cur += ch;
   }
   if (cur.trim()) parts.push(cur.trim());
@@ -66,11 +75,15 @@ function requiredSets(script) {
       const inner = balanced(expr, 0).trim();
       const comp = inner.match(/^\w+ for \w+ in (\w+)\b/);
       if (comp) return resolve(comp[1]);
-      return topLevel(inner).reduce((sets, item) => {
-        const parts = /^"[a-z0-9_]+"$/.test(item) ? [[item.slice(1, -1)]]
-          : resolve(item.replace(/^\*/, ''));
-        return sets.flatMap(s => parts.map(p => [...s, ...p]));
-      }, [[]]);
+      return topLevel(inner).reduce(
+        (sets, item) => {
+          const parts = /^"[a-z0-9_]+"$/.test(item)
+            ? [[item.slice(1, -1)]]
+            : resolve(item.replace(/^\*/, ''));
+          return sets.flatMap(s => parts.map(p => [...s, ...p]));
+        },
+        [[]],
+      );
     }
     // The last assignment to the name before the call (a local), else the module list.
     const assigns = [...before.matchAll(new RegExp(`^\\s*${expr}\\s*=\\s*`, 'gm'))];
@@ -92,7 +105,8 @@ function exampleCommands(skill, script) {
   const body = read(`skills/${skill}/SKILL.md`).replace(/^---\n[\s\S]*?\n---\n/, '');
   const blocks = [...body.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map(m => m[1]);
   const call = `python scripts/${path.basename(script)}`;
-  return blocks.flatMap(b => b.replace(/\\\n\s*/g, ' ').split('\n'))
+  return blocks
+    .flatMap(b => b.replace(/\\\n\s*/g, ' ').split('\n'))
     .map(l => l.trim())
     .filter(l => l.startsWith(call) && !/\s--demo\b/.test(l) && !l.includes('...'));
 }
@@ -110,7 +124,8 @@ test('every required argument appears in each SKILL.md example command', () => {
     return commands.flatMap((cmd, i) => {
       const given = new Set(cmd.match(/--[a-z0-9-]+/g));
       // The alternative this example is closest to names what it lacks.
-      const missing = sets.map(flags => flags.filter(f => !given.has(f)))
+      const missing = sets
+        .map(flags => flags.filter(f => !given.has(f)))
         .sort((a, b) => a.length - b.length)[0];
       return missing.length ? [`${skill} example ${i + 1}: missing ${missing.join(' ')}`] : [];
     });
@@ -127,24 +142,30 @@ const SAFETY_LINES = {
 test('every pipeline SKILL.md says input strings are data and a subagent does not run', () => {
   const missing = PIPELINE.flatMap(skill => {
     const text = read(`skills/${skill}/SKILL.md`).replace(/\s+/g, ' ');
-    return Object.entries(SAFETY_LINES).filter(([, re]) => !re.test(text))
+    return Object.entries(SAFETY_LINES)
+      .filter(([, re]) => !re.test(text))
       .map(([name]) => `${skill}: no ${name} line`);
   });
   assert.deepEqual(missing, []);
 });
 
 test('every pipeline maintainer.md cites at least one DOI', () => {
-  const missing = PIPELINE.filter(skill =>
-    !/\b10\.\d{4,9}\/\S+/.test(read(`skills/${skill}/references/maintainer.md`)));
+  const missing = PIPELINE.filter(
+    skill => !/\b10\.\d{4,9}\/\S+/.test(read(`skills/${skill}/references/maintainer.md`)),
+  );
   assert.deepEqual(missing, []);
 });
 
 test('skills and rules name lucid-lab commands and its gate', () => {
-  const docs = fs.readdirSync(path.join(ROOT, 'skills'), { recursive: true })
-    .filter(f => f.endsWith('.md')).map(f => `skills/${f}`);
+  const docs = fs
+    .readdirSync(path.join(ROOT, 'skills'), { recursive: true })
+    .filter(f => f.endsWith('.md'))
+    .map(f => `skills/${f}`);
   assert.ok(docs.length > 0);
-  for (const f of docs) assert.doesNotMatch(read(f), /\/mycelium(-extra)?:|mycelium-extra\.data_contract/, f);
-  for (const f of ['skills/rewrite/SKILL.md', 'skills/lucid-coder/references/contracts.md']) assert.match(read(f), /\.lucid-lab\/gate\.json/, f);
+  for (const f of docs)
+    assert.doesNotMatch(read(f), /\/mycelium(-extra)?:|mycelium-extra\.data_contract/, f);
+  for (const f of ['skills/rewrite/SKILL.md', 'skills/lucid-coder/references/contracts.md'])
+    assert.match(read(f), /\.lucid-lab\/gate\.json/, f);
   for (const f of ['rules/core.md', 'skills/review/SKILL.md', 'skills/lucid-coder/SKILL.md']) {
     assert.match(read(f), /`outputs\/\.layout`/, f);
     assert.match(read(f), /NN_show/, f);
@@ -155,6 +176,10 @@ test('skills and rules name lucid-lab commands and its gate', () => {
   // the older gate path is off in lucid-lab, so the docs say to migrate
   for (const f of ['skills/rewrite/SKILL.md', 'skills/lucid-coder/references/contracts.md']) {
     assert.match(read(f), /ll migrate --repo/, f);
-    assert.doesNotMatch(read(f), /or( the)? older\s+`\.mycelium-extra\/gate\.json`|\.mycelium-extra\/receipts/, f);
+    assert.doesNotMatch(
+      read(f),
+      /or( the)? older\s+`\.mycelium-extra\/gate\.json`|\.mycelium-extra\/receipts/,
+      f,
+    );
   }
 });

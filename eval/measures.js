@@ -5,7 +5,8 @@
 // a regex literal can be miscounted. Upgrade to a tokenizer if a count disagrees
 // with a reader on more than a rare script.
 
-const ITERATES = /\b(map\w*|walk\w*|[slvm]?apply|Map|Reduce|group_modify|group_map|reframe|summari[sz]e|mutate|across|transform|agg|groupby)\s*\(|~|\\\(|\blambda\b|\bfor\b/;
+const ITERATES =
+  /\b(map\w*|walk\w*|[slvm]?apply|Map|Reduce|group_modify|group_map|reframe|summari[sz]e|mutate|across|transform|agg|groupby)\s*\(|~|\\\(|\blambda\b|\bfor\b/;
 const VAGUE = new Set(['tmp', 'temp', 'df', 'df2', 'data', 'x', 'res2', 'foo', 'out2']);
 
 // Blank comments and the contents of string literals (quotes kept as "").
@@ -64,13 +65,17 @@ function codeMeasures(code, python) {
   const joins = python
     ? callArgs(text, /\.merge\(/g).filter(a => !/\b(on|left_on|left_index)\s*=/.test(a))
     : [
-        ...callArgs(text, /\b(left|right|inner|full|semi|anti)_join\(/g).filter(a => !/\bby\s*=|\bjoin_by\(/.test(a)),
+        ...callArgs(text, /\b(left|right|inner|full|semi|anti)_join\(/g).filter(
+          a => !/\bby\s*=|\bjoin_by\(/.test(a),
+        ),
         ...callArgs(text, /\bmerge\(/g).filter(a => !/\bby(\.x)?\s*=/.test(a)),
       ];
 
   // S5: blanket warning suppression.
   const suppress = python
-    ? callArgs(text, /\bwarnings\.(filterwarnings|simplefilter)\(/g).filter(a => /""/.test(a) && !/\bcategory\s*=/.test(a)).length
+    ? callArgs(text, /\bwarnings\.(filterwarnings|simplefilter)\(/g).filter(
+        a => /""/.test(a) && !/\bcategory\s*=/.test(a),
+      ).length
     : count(/\bsuppressWarnings\(/g) + count(/options\(\s*warn\s*=\s*-1/g);
 
   // R2: the most steps in one pipe (R) or method chain (Python).
@@ -113,32 +118,37 @@ function codeMeasures(code, python) {
       if (m) names.push(m[1]);
     }
     for (const ch of line) {
-      if (ch === "(" || ch === "[") brackets++;
-      else if (ch === ")" || ch === "]") brackets = Math.max(0, brackets - 1);
+      if (ch === '(' || ch === '[') brackets++;
+      else if (ch === ')' || ch === ']') brackets = Math.max(0, brackets - 1);
     }
   }
   const vague = names.filter(n => VAGUE.has(n.toLowerCase()) || /^[A-Za-z]$/.test(n)).length;
 
   // R10: functions defined once and referenced once (a wrapper used once).
-  const defRe = python ? /^\s*def\s+([A-Za-z_]\w*)\s*\(/gm : /^\s*([A-Za-z_.][\w.]*)\s*(<-|=)\s*function\s*\(/gm;
+  const defRe = python
+    ? /^\s*def\s+([A-Za-z_]\w*)\s*\(/gm
+    : /^\s*([A-Za-z_.][\w.]*)\s*(<-|=)\s*function\s*\(/gm;
   const defined = [...text.matchAll(defRe)].map(m => m[1]);
   // A function passed to map() or apply() is reused, so only a lone direct call counts.
   const defLine = python ? /^\s*def\s/ : /<-\s*function\s*\(/;
   const usedOnce = defined.filter(n => {
     const esc = n.replace(/\./g, '\\.');
     const refs = (text.match(new RegExp(`(?<![\\w.])${esc}(?![\\w.])`, 'g')) || []).length - 1;
-    const calls = (text.match(new RegExp(`(?<![\\w.])${esc}\\s*\\(`, 'g')) || []).length - (python ? 1 : 0);
+    const calls =
+      (text.match(new RegExp(`(?<![\\w.])${esc}\\s*\\(`, 'g')) || []).length - (python ? 1 : 0);
     if (refs !== 1 || calls !== 1) return false;
     // A lone call inside an iterator or lambda still runs once per element.
-    const callLine = lines.find(l => new RegExp(`(?<![\\w.])${esc}\\s*\\(`).test(l) && !defLine.test(l));
-    return !ITERATES.test(callLine || "");
+    const callLine = lines.find(
+      l => new RegExp(`(?<![\\w.])${esc}\\s*\\(`).test(l) && !defLine.test(l),
+    );
+    return !ITERATES.test(callLine || '');
   }).length;
 
   // R11: named functions used fewer than three times in the script (user rule:
   // name a function only at 3+ uses; a helper file shared by scripts is separate).
   const underThree = defined.filter(n => {
-    const esc = n.replace(/\./g, "\\.");
-    return (text.match(new RegExp(`(?<![\\w.])${esc}(?![\\w.])`, "g")) || []).length - 1 < 3;
+    const esc = n.replace(/\./g, '\\.');
+    return (text.match(new RegExp(`(?<![\\w.])${esc}(?![\\w.])`, 'g')) || []).length - 1 < 3;
   }).length;
 
   // P2: versions recorded.
@@ -147,11 +157,15 @@ function codeMeasures(code, python) {
     : /\bsessionInfo\(|\bsession_info\(/.test(text);
 
   // P4: library() or import below the first other code line.
-  const loadRe = python ? /^\s*(import|from)\s+\w/ : /^\s*(library|require|suppressPackageStartupMessages)\(/;
+  const loadRe = python
+    ? /^\s*(import|from)\s+\w/
+    : /^\s*(library|require|suppressPackageStartupMessages)\(/;
   // Setup lines (options(), a docstring, a closing bracket) may sit above the loads.
-  const setup = l => /^\s*[})]\s*$/.test(l) || /^\s*options\(/.test(l) || (python && /^\s*""/.test(l));
+  const setup = l =>
+    /^\s*[})]\s*$/.test(l) || /^\s*options\(/.test(l) || (python && /^\s*""/.test(l));
   const firstOther = lines.findIndex(l => !loadRe.test(l) && !setup(l));
-  const lateLoads = firstOther === -1 ? 0 : lines.slice(firstOther + 1).filter(l => loadRe.test(l)).length;
+  const lateLoads =
+    firstOther === -1 ? 0 : lines.slice(firstOther + 1).filter(l => loadRe.test(l)).length;
 
   const out = {
     code_lines: lines.length,
@@ -165,9 +179,11 @@ function codeMeasures(code, python) {
     session_info: sessionInfo,
     late_loads: lateLoads,
     // H5 and H6 are R house rules; Python gets NA.
-    base_df_calls: python ? null
-      : count(/\bdata\.table\(|\bfread\(|\[\s*,[^\]\n]*:=|\bmerge\(|\b(apply|sapply|lapply|mapply)\(/g) +
-        count(/\bfor\s*\(\s*\w+\s+in\s+(seq_len\(\s*)?(1\s*:\s*)?nrow\(/g),
+    base_df_calls: python
+      ? null
+      : count(
+          /\bdata\.table\(|\bfread\(|\[\s*,[^\]\n]*:=|\bmerge\(|\b(apply|sapply|lapply|mapply)\(/g,
+        ) + count(/\bfor\s*\(\s*\w+\s+in\s+(seq_len\(\s*)?(1\s*:\s*)?nrow\(/g),
     upper_constants: python ? null : names.filter(n => /^[A-Z][A-Z0-9_]+$/.test(n)).length,
   };
   return out;

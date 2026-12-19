@@ -7,7 +7,7 @@ const path = require('path');
 const { parseArgs } = require('util');
 
 const ROOT = path.resolve(__dirname, '..');
-const SKIP_DIRS = new Set(['__pycache__', '.pytest_cache', '.ruff_cache']);
+const SKIP_DIRS = new Set(['__pycache__', '.pytest_cache', '.ruff_cache', '.pixi', 'node_modules']);
 
 function copyFile(src, dst) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });
@@ -53,16 +53,21 @@ function writePluginZip(stagedDir, zipPath) {
 }
 
 function stageAgy(destDir, { zipPath } = {}) {
-  if (!destDir) throw new Error('Usage: node scripts/stage-agy.js <target-dir>/lucid-coder [--zip <path.zip>]');
+  if (!destDir)
+    throw new Error('Usage: node scripts/stage-agy.js <target-dir>/lucid-coder [--zip <path.zip>]');
   const out = path.resolve(destDir);
   if (path.basename(out) !== 'lucid-coder') {
-    throw new Error('target directory must be named lucid-coder (Antigravity keys plugins and PLUGIN_DATA by folder name)');
+    throw new Error(
+      'target directory must be named lucid-coder (Antigravity keys plugins and PLUGIN_DATA by folder name)',
+    );
   }
   if (fs.existsSync(out)) {
     throw new Error(`target directory already exists: ${out}; pick a new one`);
   }
 
-  const claudeManifest = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8'));
+  const claudeManifest = JSON.parse(
+    fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8'),
+  );
 
   fs.mkdirSync(out, { recursive: true });
 
@@ -84,9 +89,7 @@ function stageAgy(destDir, { zipPath } = {}) {
         { type: 'command', command: 'node ./hooks/agy.js session', timeout: 30 },
         { type: 'command', command: 'node ./hooks/agy.js session learned', timeout: 30 },
       ],
-      PreInvocation: [
-        { type: 'command', command: 'node ./hooks/agy.js prompt', timeout: 30 },
-      ],
+      PreInvocation: [{ type: 'command', command: 'node ./hooks/agy.js prompt', timeout: 30 }],
     },
   };
   fs.writeFileSync(path.join(out, 'hooks.json'), JSON.stringify(agyHooks, null, 2) + '\n');
@@ -112,7 +115,9 @@ function stageAgy(destDir, { zipPath } = {}) {
   const rev = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' });
   let gitCommit = rev.status === 0 ? rev.stdout.trim() : 'unknown';
   if (gitCommit !== 'unknown') {
-    const dirty = spawnSync('git', ['-C', ROOT, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' });
+    const dirty = spawnSync('git', ['-C', ROOT, 'status', '--porcelain', '--untracked-files=no'], {
+      encoding: 'utf8',
+    });
     if (dirty.status === 0 && dirty.stdout.trim()) gitCommit += '+dirty';
   }
   const pixiLockSha256 = crypto
@@ -122,11 +127,16 @@ function stageAgy(destDir, { zipPath } = {}) {
   fs.mkdirSync(path.join(out, 'hooks'), { recursive: true });
   fs.writeFileSync(
     path.join(out, 'hooks', 'provenance.json'),
-    JSON.stringify({ git_commit: gitCommit, version: claudeManifest.version, pixi_lock_sha256: pixiLockSha256 }, null, 2) + '\n',
+    JSON.stringify(
+      { git_commit: gitCommit, version: claudeManifest.version, pixi_lock_sha256: pixiLockSha256 },
+      null,
+      2,
+    ) + '\n',
   );
 
   for (const f of fs.readdirSync(path.join(ROOT, 'rules'))) {
-    if (f.endsWith('.md')) copyFile(path.join(ROOT, 'rules', f), path.join(out, 'hooks', 'rules', f));
+    if (f.endsWith('.md'))
+      copyFile(path.join(ROOT, 'rules', f), path.join(out, 'hooks', 'rules', f));
   }
 
   for (const f of fs.readdirSync(path.join(ROOT, 'scripts'))) {
@@ -138,7 +148,9 @@ function stageAgy(destDir, { zipPath } = {}) {
   const skillSkipDirs = new Set([...SKIP_DIRS, 'tests']);
   for (const entry of fs.readdirSync(path.join(ROOT, 'skills'), { withFileTypes: true })) {
     if (!entry.isDirectory() || SKIP_DIRS.has(entry.name)) continue;
-    copyTree(path.join(ROOT, 'skills', entry.name), path.join(out, 'skills', entry.name), { skipDirs: skillSkipDirs });
+    copyTree(path.join(ROOT, 'skills', entry.name), path.join(out, 'skills', entry.name), {
+      skipDirs: skillSkipDirs,
+    });
   }
 
   if (zipPath) writePluginZip(out, zipPath);

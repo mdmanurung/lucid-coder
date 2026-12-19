@@ -1,9 +1,19 @@
 // Antigravity hook entrypoint: SessionStart (`session` / `session learned`) and
 // PreInvocation (`prompt`). Emits strict protojson on stdout ({} when silent).
 const {
-  readMode, readCore, readActiveRules, readTiers, languages, readEnv,
-  readProfile, profileBlock, renderCore, renderLearned, rememberDataDir,
-  readStdin, FALLBACK_CORE,
+  readMode,
+  readCore,
+  readActiveRules,
+  readTiers,
+  languages,
+  readEnv,
+  readProfile,
+  profileBlock,
+  renderCore,
+  renderLearned,
+  rememberDataDir,
+  readStdin,
+  FALLBACK_CORE,
 } = require('./lib');
 const { handlePrompt } = require('./prompt');
 
@@ -13,9 +23,11 @@ function writeAgyOutput(text) {
       process.stdout.write('{}');
       return;
     }
-    process.stdout.write(JSON.stringify({
-      injectSteps: [{ systemMessage: { systemMessage: text } }],
-    }));
+    process.stdout.write(
+      JSON.stringify({
+        injectSteps: [{ systemMessage: { systemMessage: text } }],
+      }),
+    );
   } catch (e) {
     // stdout closed at hook exit must not surface as a hook failure
   }
@@ -23,7 +35,11 @@ function writeAgyOutput(text) {
 
 function workspaceCwd(payload) {
   if (typeof payload.cwd === 'string' && payload.cwd.trim()) return payload.cwd.trim();
-  if (Array.isArray(payload.workspacePaths) && typeof payload.workspacePaths[0] === 'string' && payload.workspacePaths[0].trim()) {
+  if (
+    Array.isArray(payload.workspacePaths) &&
+    typeof payload.workspacePaths[0] === 'string' &&
+    payload.workspacePaths[0].trim()
+  ) {
     return payload.workspacePaths[0].trim();
   }
   return process.cwd();
@@ -32,7 +48,8 @@ function workspaceCwd(payload) {
 function subagentAllowed(payload) {
   let matcher = null;
   try {
-    if (process.env.LUCID_SUBAGENT_MATCHER) matcher = new RegExp(process.env.LUCID_SUBAGENT_MATCHER, 'i');
+    if (process.env.LUCID_SUBAGENT_MATCHER)
+      matcher = new RegExp(process.env.LUCID_SUBAGENT_MATCHER, 'i');
   } catch (e) {
     matcher = null;
   }

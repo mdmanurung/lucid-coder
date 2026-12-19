@@ -7,11 +7,15 @@ const os = require('os');
 const path = require('path');
 const { render, readCore, readTiers } = require('../hooks/lib');
 
-const PONYTAIL = path.join(os.homedir(), '.claude/plugins/marketplaces/ponytail/hooks/ponytail-instructions.js');
+const PONYTAIL = path.join(
+  os.homedir(),
+  '.claude/plugins/marketplaces/ponytail/hooks/ponytail-instructions.js',
+);
 const RULES_D = path.join(__dirname, 'arms', 'rules-d.json');
 
 // Straight from the file, not readActiveRules, so no data dir or cwd is involved.
-const armDRules = () => JSON.parse(fs.readFileSync(RULES_D, 'utf8')).rules.filter(r => r.status === 'active');
+const armDRules = () =>
+  JSON.parse(fs.readFileSync(RULES_D, 'utf8')).rules.filter(r => r.status === 'active');
 
 // Second argument: comma-separated tier languages. The eval tasks are R, so r is the default.
 const tiers = () => readTiers((process.argv[3] || 'r').split(','));

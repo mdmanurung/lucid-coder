@@ -20,7 +20,11 @@ function quoted(s, n) {
   if (s[0] === '"') {
     const m = s.match(/^"(?:[^"\\]|\\.)*"/);
     if (!m) fail(n, 'unclosed double quote');
-    try { return [JSON.parse(m[0]), s.slice(m[0].length)]; } catch (e) { fail(n, 'bad escape in double quotes'); }
+    try {
+      return [JSON.parse(m[0]), s.slice(m[0].length)];
+    } catch (e) {
+      fail(n, 'bad escape in double quotes');
+    }
   }
   const m = s.match(/^'(?:[^']|'')*'/);
   if (!m) fail(n, 'unclosed single quote');
@@ -54,7 +58,8 @@ function scalar(s, n) {
       else {
         const m = body.match(/^[^,\]]*/);
         if (!m[0].trim()) fail(n, body ? 'empty item in flow list' : 'unclosed flow list');
-        if (/(^|\s)#/.test(m[0])) fail(n, 'a comment inside a flow list is not supported; quote the #');
+        if (/(^|\s)#/.test(m[0]))
+          fail(n, 'a comment inside a flow list is not supported; quote the #');
         if (/[[{]/.test(m[0])) fail(n, 'nested flow collections are not supported');
         v = plain(m[0].trim(), n);
         body = body.slice(m[0].length);
@@ -76,13 +81,17 @@ function scalar(s, n) {
 function fold(body, strip, first) {
   while (body.length && !body[body.length - 1].trim()) body.pop();
   const ind = body.find(l => l.trim()).match(/^ */)[0].length;
-  const text = body.map((l, j) => {
-    if (!l.trim()) return '';
-    const w = l.match(/^ */)[0].length;
-    if (w < ind) fail(first + j, 'folded line is less indented than the first');
-    if (w > ind) fail(first + j, 'more-indented lines in a folded scalar are not supported');
-    return l.slice(ind).trimEnd();
-  }).join('\n').replace(/([^\n])\n(?=[^\n])/g, '$1 ').replace(/\n\n/g, '\n');
+  const text = body
+    .map((l, j) => {
+      if (!l.trim()) return '';
+      const w = l.match(/^ */)[0].length;
+      if (w < ind) fail(first + j, 'folded line is less indented than the first');
+      if (w > ind) fail(first + j, 'more-indented lines in a folded scalar are not supported');
+      return l.slice(ind).trimEnd();
+    })
+    .join('\n')
+    .replace(/([^\n])\n(?=[^\n])/g, '$1 ')
+    .replace(/\n\n/g, '\n');
   return strip ? text : text + '\n';
 }
 
@@ -118,17 +127,23 @@ function parse(text) {
       if (folded) {
         // Raw lines, so blank and #-led lines inside the block are text, not skipped.
         let k = n;
-        while (k < source.length && (!source[k].trim() || source[k].match(/^ */)[0].length > indent)) k++;
+        while (
+          k < source.length &&
+          (!source[k].trim() || source[k].match(/^ */)[0].length > indent)
+        )
+          k++;
         const body = source.slice(n, k);
         if (!body.some(l => l.trim())) fail(n, 'empty folded scalar');
         out[m[1]] = fold(body, folded[1], n + 1);
         while (i < lines.length && lines[i].n <= k) i++;
       } else if (value) out[m[1]] = scalar(value, n);
       else if (i < lines.length && lines[i].indent > indent) out[m[1]] = block(lines[i].indent);
-      else if (i < lines.length && lines[i].indent === indent && /^-( |$)/.test(lines[i].text)) out[m[1]] = block(indent);
+      else if (i < lines.length && lines[i].indent === indent && /^-( |$)/.test(lines[i].text))
+        out[m[1]] = block(indent);
       else out[m[1]] = null;
     }
-    if (i < lines.length && lines[i].indent > indent) fail(lines[i].n, 'unexpected indent (multi-line values are not supported)');
+    if (i < lines.length && lines[i].indent > indent)
+      fail(lines[i].n, 'unexpected indent (multi-line values are not supported)');
     return out;
   }
 
@@ -164,17 +179,23 @@ function stringify(value, indent = '') {
   const one = (v, flow) => {
     if (v === null) return 'null';
     if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) return String(v);
-    if (typeof v !== 'string') throw new Error(`cannot write ${typeof v === 'object' ? 'a nested value here' : String(v)}`);
-    if (/[\0-\x08\x0a-\x1f\x7f\x85\u2028\u2029]/.test(v)) throw new Error('value has a line break or control character');
+    if (typeof v !== 'string')
+      throw new Error(`cannot write ${typeof v === 'object' ? 'a nested value here' : String(v)}`);
+    if (/[\0-\x08\x0a-\x1f\x7f\x85\u2028\u2029]/.test(v))
+      throw new Error('value has a line break or control character');
     if (flow && /[,[\]{}]/.test(v)) return JSON.stringify(v);
-    try { if (scalar(v, 0) === v && v.trim() === v) return v; } catch (e) {}
+    try {
+      if (scalar(v, 0) === v && v.trim() === v) return v;
+    } catch (e) {}
     return JSON.stringify(v);
   };
-  return Object.entries(value).map(([k, v]) => {
-    if (Array.isArray(v)) return `${indent}${k}: [${v.map(x => one(x, true)).join(', ')}]\n`;
-    if (v && typeof v === 'object') return `${indent}${k}:\n` + stringify(v, indent + '  ');
-    return `${indent}${k}: ${one(v)}\n`;
-  }).join('');
+  return Object.entries(value)
+    .map(([k, v]) => {
+      if (Array.isArray(v)) return `${indent}${k}: [${v.map(x => one(x, true)).join(', ')}]\n`;
+      if (v && typeof v === 'object') return `${indent}${k}:\n` + stringify(v, indent + '  ');
+      return `${indent}${k}: ${one(v)}\n`;
+    })
+    .join('');
 }
 
 module.exports = { parse, stringify };

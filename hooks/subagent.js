@@ -2,7 +2,21 @@
 // With `learned`, the learned rules instead of the core (a separate hook, as in activate.js).
 // LUCID_SUBAGENT_MATCHER (a case-insensitive regex on agent_type) limits which
 // subagents get it; anything ambiguous injects, so scoping never drops the persona.
-const { readMode, readCore, readActiveRules, readTiers, languages, readEnv, readProfile, profileBlock, renderCore, renderLearned, writeOutput, readStdin, FALLBACK_CORE } = require('./lib');
+const {
+  readMode,
+  readCore,
+  readActiveRules,
+  readTiers,
+  languages,
+  readEnv,
+  readProfile,
+  profileBlock,
+  renderCore,
+  renderLearned,
+  writeOutput,
+  readStdin,
+  FALLBACK_CORE,
+} = require('./lib');
 
 const learnedPart = process.argv[2] === 'learned';
 
@@ -15,7 +29,10 @@ function inject() {
       if (text) writeOutput('SubagentStart', text);
       return;
     }
-    writeOutput('SubagentStart', renderCore(readCore(), readTiers(langs), readEnv(cwd), profileBlock(readProfile(cwd))));
+    writeOutput(
+      'SubagentStart',
+      renderCore(readCore(), readTiers(langs), readEnv(cwd), profileBlock(readProfile(cwd))),
+    );
   } catch (e) {
     if (!learnedPart) writeOutput('SubagentStart', FALLBACK_CORE);
   }
@@ -23,7 +40,8 @@ function inject() {
 
 let matcher = null;
 try {
-  if (process.env.LUCID_SUBAGENT_MATCHER) matcher = new RegExp(process.env.LUCID_SUBAGENT_MATCHER, 'i');
+  if (process.env.LUCID_SUBAGENT_MATCHER)
+    matcher = new RegExp(process.env.LUCID_SUBAGENT_MATCHER, 'i');
 } catch (e) {
   matcher = null;
 }

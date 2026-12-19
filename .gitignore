@@ -35,8 +35,15 @@ site/.quarto/
 # pixi environments
 .pixi/
 
-# Claude Code worktrees and local settings
+# Claude Code and lucid-lab local state / scratch
 .claude/
+.lucid-lab/
+.mycelium-extra/
+todo/
+labbook/
+bench/opt/
+slurm-*.out
+.mutate-check-journal.json
 Rplots.pdf
 
 # root-level run output

@@ -23,7 +23,11 @@ function nudgeOn() {
 // character as '-', which is ambiguous; walk the disk for the path that encodes to it.
 function decodeProject(enc, dir = '/') {
   let names = [];
-  try { names = fs.readdirSync(dir); } catch (e) { return null; }
+  try {
+    names = fs.readdirSync(dir);
+  } catch (e) {
+    return null;
+  }
   for (const name of names) {
     const e = '-' + encode(name);
     if (enc === e) return path.join(dir, name);
@@ -44,7 +48,10 @@ function parseMemory(text) {
   let description = d ? d[2].trim() : '';
   if (d && /^([>|][+-]?)?$/.test(description)) {
     // Block scalar or empty value: join the lines indented under the key.
-    const rest = m[1].slice(d.index + d[0].length).split(/\r?\n/).slice(1);
+    const rest = m[1]
+      .slice(d.index + d[0].length)
+      .split(/\r?\n/)
+      .slice(1);
     const lines = [];
     for (const l of rest) {
       if (l.trim() && l.search(/\S/) <= d[1].length) break;
@@ -54,7 +61,11 @@ function parseMemory(text) {
   }
   if (!description) description = m[2].trim().split(/\r?\n/)[0].slice(0, 200);
   if (/^".*"$/.test(description)) {
-    try { description = JSON.parse(description); } catch (e) { description = description.slice(1, -1); }
+    try {
+      description = JSON.parse(description);
+    } catch (e) {
+      description = description.slice(1, -1);
+    }
   } else if (/^'.*'$/.test(description)) {
     description = description.slice(1, -1).replace(/''/g, "'");
   }
@@ -66,14 +77,25 @@ function parseMemory(text) {
 function memoryFiles({ deadline = Infinity, maxEntries = Infinity } = {}) {
   const root = path.join(configDir(), 'projects');
   let dirs = [];
-  try { dirs = fs.readdirSync(root).sort(); } catch (e) { return []; }
+  try {
+    dirs = fs.readdirSync(root).sort();
+  } catch (e) {
+    return [];
+  }
   const out = [];
   let listed = 0;
   for (const dir of dirs) {
     if (++listed > maxEntries || Date.now() >= deadline) break;
     const memDir = path.join(root, dir, 'memory');
     let files = [];
-    try { files = fs.readdirSync(memDir).filter(f => f.endsWith('.md') && f !== 'MEMORY.md').sort(); } catch (e) { continue; }
+    try {
+      files = fs
+        .readdirSync(memDir)
+        .filter(f => f.endsWith('.md') && f !== 'MEMORY.md')
+        .sort();
+    } catch (e) {
+      continue;
+    }
     for (const f of files) out.push({ file: path.join(memDir, f), dir });
   }
   return out;
@@ -84,7 +106,11 @@ function feedbackMemories(files = memoryFiles()) {
   const out = [];
   for (const { file, dir } of files) {
     let text;
-    try { text = fs.readFileSync(file, 'utf8'); } catch (e) { continue; }
+    try {
+      text = fs.readFileSync(file, 'utf8');
+    } catch (e) {
+      continue;
+    }
     const parsed = parseMemory(text);
     if (parsed && parsed.type === 'feedback') out.push({ file, dir, text, ...parsed });
   }
@@ -109,14 +135,22 @@ function harvest({ sinceLast = false } = {}) {
     if (!projects[dir]) {
       const where = decodeProject(dir);
       const repo = where && repoInfo(where);
-      projects[dir] = { name: where ? path.basename(where) : dir, path: where, repo: repo ? repo.id : null };
+      projects[dir] = {
+        name: where ? path.basename(where) : dir,
+        path: where,
+        repo: repo ? repo.id : null,
+      };
     }
     return projects[dir];
   };
   const groups = new Map();
   for (const m of feedbackMemories()) {
     if (sinceLast && seen.has(sha256(m.text))) continue;
-    const key = m.description.toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!?;:,]+$/, '') || m.file;
+    const key =
+      m.description
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/[\s.!?;:,]+$/, '') || m.file;
     const p = project(m.dir);
     const pid = p.path || m.dir;
     const group = groups.get(key);
@@ -148,7 +182,10 @@ function markSeen() {
   const hashes = feedbackMemories().map(m => sha256(m.text));
   const file = seenPath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ scanned: new Date().toISOString(), seen: hashes }) + '\n');
+  fs.writeFileSync(
+    file,
+    JSON.stringify({ scanned: new Date().toISOString(), seen: hashes }) + '\n',
+  );
   return hashes.length;
 }
 
@@ -167,12 +204,18 @@ function memoryNudge({ budgetMs = NUDGE_MS, maxEntries = NUDGE_ENTRIES } = {}) {
     if (!files.length) return '';
     const { scanned, seen } = readSeen();
     const since = scanned ? Date.parse(scanned) : NaN;
-    if (Number.isNaN(since)) return 'Preferences in Claude Code memory not yet reviewed; /lucid-coder:learn --from-memory';
+    if (Number.isNaN(since))
+      return 'Preferences in Claude Code memory not yet reviewed; /lucid-coder:learn --from-memory';
     const newer = files.filter(({ file }) => {
       if (Date.now() >= deadline) return false;
-      try { return fs.statSync(file).mtimeMs > since; } catch (e) { return false; }
+      try {
+        return fs.statSync(file).mtimeMs > since;
+      } catch (e) {
+        return false;
+      }
     });
-    if (newer.length > NUDGE_CAP) return `${NUDGE_CAP}+ new preferences in memory; /lucid-coder:learn --from-memory to review`;
+    if (newer.length > NUDGE_CAP)
+      return `${NUDGE_CAP}+ new preferences in memory; /lucid-coder:learn --from-memory to review`;
     const n = feedbackMemories(newer).filter(m => !seen.has(sha256(m.text))).length;
     if (!n) return '';
     return `${n} new ${n === 1 ? 'preference' : 'preferences'} in memory; /lucid-coder:learn --from-memory to review`;

@@ -30,7 +30,8 @@ test('a change to mode, source, plan, check or context invalidates it', () => {
     { context: 'x2' },
   ];
   const fps = changed.map(c => reviewFingerprint({ ...base, ...c }));
-  for (const [i, other] of fps.entries()) assert.notStrictEqual(other, fp, JSON.stringify(changed[i]));
+  for (const [i, other] of fps.entries())
+    assert.notStrictEqual(other, fp, JSON.stringify(changed[i]));
   assert.strictEqual(new Set(fps).size, fps.length, 'every change gives its own fingerprint');
 });
 
