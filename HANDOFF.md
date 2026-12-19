@@ -29,7 +29,7 @@ Push `1.0.0-rc.1` when ready, confirm CI (`test` and `skills` jobs) passes on Gi
 - A missing or blank donor, sample or design label refuses the run; donor gates and the 2-donor floor count only the two compared levels (user, 2026-12-07).
 - Readability ranks above correctness for this plugin (user, 2026-11-01).
 - Keep persona core + house tiers (5-1 blind, 2026-10-28).
-- Rule caps: core.md 3327/3350, house.md 1153/1200, r.md 1487/1500; a new rule needs a cut.
+- Rule caps: core.md 3444/3450, house.md 1240/1250, r.md 1487/1500; a new rule needs a cut.
 - Do not bump to 1.0.0 or tag until the rc decisions and the CI run are in (review verdict, 2026-11-26).
 - 2026-11-24 choices (user): learned rules in a second hook; trajectory takes `--root-cell` or `--root-rule`; velocity needs `--use-rep` and `--stability-threshold`; signature scoring uses binned nulls; mofa uses `--assoc-cols` plus `--donor-col`; settings exposed as arguments; longitudinal `--random` is required.
 - BetterCode material: ideas only, no code copied; example-rnaseq has no licence.

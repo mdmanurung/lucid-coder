@@ -15,7 +15,7 @@ const USAGE = `Usage: node scripts/contract.js <command> <file>
   status <file>                   approved (exit 0), not approved (2), approval stale (3)
   approve <file> --by NAME        writes the approved block; refuses while any field is "ask"
   mycelium <file> --table PATH [--sample-col COL] [--counts H5AD]
-                                  prints a mycelium-extra.data_contract.v1 JSON to stdout;
+                                  prints a lucid-lab.data_contract.v1 JSON to stdout;
                                   card checks with no matching kind are listed on stderr
   card <skill>                    validates and summarises skills/<skill>/card.yaml
   gates <file>                    prints the card and variant report gates as a checklist
@@ -321,7 +321,7 @@ const commands = {
       else checks.push({ id: name, ...made });
     }
     if (unsupported.length) console.error(`unsupported (not checked by mycelium):\n${unsupported.join('\n')}`);
-    console.log(JSON.stringify({ schema: 'mycelium-extra.data_contract.v1', table: opts.table, checks }, null, 2));
+    console.log(JSON.stringify({ schema: 'lucid-lab.data_contract.v1', table: opts.table, checks }, null, 2));
   },
 
   card(skill) {

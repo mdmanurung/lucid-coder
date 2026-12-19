@@ -477,37 +477,45 @@ class Bypasses(RewriteCli):
         self.assertIn("staged inputs changed since stage", out["errors"])
 
     def test_gate_present_requires_mx(self):
-        (self.root / ".mycelium-extra").mkdir()
-        (self.root / ".mycelium-extra/gate.json").write_text("{}")
+        (self.root / ".lucid-lab").mkdir()
+        (self.root / ".lucid-lab/gate.json").write_text("{}")
         code, out = self.try_stage()
         self.assertEqual((code, out["status"]), (1, "blocked"))
         self.assertIn(
-            "mycelium-extra gate present: governance must be mx", out["errors"]
+            "lucid-lab gate present: governance must be mx", out["errors"]
         )
         self.assertFalse(self.stage_dir.exists())
 
     def test_gate_added_after_stage_blocks_verify(self):
         candidate = self.stage()
         (candidate / "code/main.py").write_text(CANDIDATE)
-        (self.root / ".mycelium-extra").mkdir()
-        (self.root / ".mycelium-extra/gate.json").write_text("{}")
+        (self.root / ".lucid-lab").mkdir()
+        (self.root / ".lucid-lab/gate.json").write_text("{}")
         code, out = self.verify()
         self.assertEqual((code, out["status"]), (1, "blocked"))
         self.assertIn(
-            "mycelium-extra gate present: governance must be mx", out["errors"]
+            "lucid-lab gate present: governance must be mx", out["errors"]
         )
 
     def test_mx_request_blocks_without_a_collector(self):
         request = json.loads(self.files["request"].read_text())
         request.update(governance="mx", plan_hash="ae66cf89")
         self.files["request"] = self.write("request-mx.json", request)
-        (self.root / ".mycelium-extra").mkdir()
-        (self.root / ".mycelium-extra/gate.json").write_text("{}")
+        (self.root / ".lucid-lab").mkdir()
+        (self.root / ".lucid-lab/gate.json").write_text("{}")
         candidate = self.stage()
         (candidate / "code/main.py").write_text(CANDIDATE)
         code, out = self.verify()
         self.assertEqual((code, out["status"]), (1, "blocked"))
         self.assertEqual(out["errors"], [rewrite.NO_COLLECTOR])
+
+    def test_legacy_gate_path_still_requires_mx(self):
+        (self.root / ".mycelium-extra").mkdir()
+        (self.root / ".mycelium-extra/gate.json").write_text("{}")
+        code, out = self.try_stage()
+        self.assertEqual((code, out["status"]), (1, "blocked"))
+        self.assertIn("ll migrate --repo", out["errors"][0])
+        self.assertIn("governance must be mx", out["errors"][0])
 
     def test_no_change_assessment_cannot_stage(self):
         record = self.write("record.json", review(self.digest()))

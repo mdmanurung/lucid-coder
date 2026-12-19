@@ -56,7 +56,8 @@ def path_ok(s):
         and not any(ord(c) < 32 or ord(c) == 127 for c in s)
         and not any(c in s for c in ("\\", ":", "$", "~"))
         and not any(
-            x in ("", ".", "..", ".git", ".mycelium-extra") for x in s.split("/")
+            x in ("", ".", "..", ".git", ".lucid-lab", ".mycelium-extra")
+            for x in s.split("/")
         )
     )
 

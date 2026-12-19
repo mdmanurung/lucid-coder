@@ -289,20 +289,22 @@ test('rule text cannot open a heading or span lines', () => {
 test('rule files fit their budgets', () => {
   const size = f => fs.readFileSync(path.join(root, 'rules', f), 'utf8').length;
   // Design cap 2,500; the user-decided Checks section is ~930 and every old
-  // rule must land somewhere, so the measured floor is ~3,300.
-  assert.ok(size('core.md') <= 3350, `core ${size('core.md')}`);
-  assert.ok(size('house.md') <= 1200, `house ${size('house.md')}`);
+  // rule must land somewhere, so the measured floor is ~3,300. The lucid-lab
+  // step-layout exception adds ~110 to core and ~90 to house.
+  assert.ok(size('core.md') <= 3450, `core ${size('core.md')}`);
+  assert.ok(size('house.md') <= 1250, `house ${size('house.md')}`);
   assert.ok(size('r.md') <= 1500, `r ${size('r.md')}`);
   assert.ok(size('python.md') <= 1500, `python ${size('python.md')}`);
 });
 
-// The SessionStart core text as rendered from rules/ on main 8211fdf. Craft
+// The SessionStart core text as rendered from rules/ on main 8211fdf, plus the
+// lucid-lab layout exception. Craft
 // review loads on demand, so it adds nothing here. An intended rules/ edit
 // updates these pins in the same commit; print new values with:
 // node -e "const l=require('./hooks/lib');const s=l.renderCore(l.readCore(),l.readTiers(['r','python']));console.log(s.length,require('crypto').createHash('sha256').update(s).digest('hex'))"
 const CORE_PINS = {
-  none: [4500, '5f3b170f66e5bb27af6f4b01b4b34e9ea74d197efee09620f9c894f2d3074119'],
-  'r,python': [7394, 'a5b0b09256901c66edb416f3dab90d53c28fbdbb2a22d084791d099ccf2c8571'],
+  none: [4704, '879dee41c965d74b1797f6d027c8f496f1c225ae96512261728d30b26bcdd261'],
+  'r,python': [7598, 'fdb0af1899dcfb16d2395296104ade5079ed114cdaf5324715819286008dc109'],
 };
 
 test('the rendered core text is unchanged from main', () => {

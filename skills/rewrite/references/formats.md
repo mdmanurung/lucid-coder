@@ -1,8 +1,8 @@
 # rewrite: file formats
 
 All four files are strict JSON: duplicate keys, `NaN` and files over 64 KiB
-are rejected. Paths are root-relative POSIX paths without `..`, `.git` or
-`.mycelium-extra` parts. The checks are `scripts/contracts.py`
+are rejected. Paths are root-relative POSIX paths without `..`, `.git`,
+`.lucid-lab` or `.mycelium-extra` parts. The checks are `scripts/contracts.py`
 (`request_errors`, `output_errors`) and `scripts/craft.py` (`triage`).
 
 ## Review record (`assess`)

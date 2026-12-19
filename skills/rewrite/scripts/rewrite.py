@@ -5,7 +5,8 @@ Outputs: <stage>/frozen.json, original/, candidate/, inputs/, checks/ (stage);
          <stage>/evidence.json (verify); JSON on stdout for every action
 Run:     python scripts/rewrite.py <action> ...; see SKILL.md for the flow.
 Notes:   Standalone local evidence only. It is not an MX receipt and grants
-         no approval. With `.mycelium-extra/gate.json` in the root a request
+         no approval. With `.lucid-lab/gate.json` (or the older
+         `.mycelium-extra/gate.json`) in the root a request
          must be `mx`, and verify then blocks: the host collector that binds
          MX receipts does not exist yet. Never commits, never resets, never
          touches the checkout except in `apply`. Not a sandbox: a run can
@@ -69,7 +70,8 @@ GATE_OF = {
 GATES = ["1-output-tree", "2-execution", "3-behavior-scope", "4-science"]
 CHECK_KINDS = {"independent-truth", "public-behavior"}
 MARKER = ".lc-rewrite-stage"
-GATE_FILE = Path(".mycelium-extra/gate.json")
+# lucid-lab's gate, then the path it had as mycelium-extra.
+GATE_FILES = (Path(".lucid-lab/gate.json"), Path(".mycelium-extra/gate.json"))
 NO_COLLECTOR = "MX mode: no host collector binds MX receipts yet; not verified"
 # Verdicts that stick to a source digest: staging that source stays blocked.
 STICKY = {"no-change", "route-scientific-correction"}
@@ -128,9 +130,15 @@ def copy_paths(root, names, dest):
 
 def governance_errors(root, request):
     """A project with the MX gate takes MX requests only."""
-    if (root / GATE_FILE).is_file() and request.get("governance") != "mx":
-        return ["mycelium-extra gate present: governance must be mx"]
-    return []
+    gate, legacy = ((root / g).is_file() for g in GATE_FILES)
+    if request.get("governance") == "mx" or not (gate or legacy):
+        return []
+    if gate:
+        return ["lucid-lab gate present: governance must be mx"]
+    return [
+        "old .mycelium-extra/gate.json present and lucid-lab does not read it: "
+        "run `ll migrate --repo <root>`; governance must be mx"
+    ]
 
 
 def stage_errors(stage_dir, frozen):

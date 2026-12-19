@@ -19,7 +19,7 @@ If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root direct
 | `asks <file>` | prints the dotted paths still `ask` |
 | `status <file>` | prints `approved` only when the approval matches the file |
 | `approve <file> --by <name>` | records approval; refuses while any field is `ask` |
-| `mycelium <file> --table <path> [--sample-col <col>] [--counts <h5ad>]` | prints a mycelium-extra `data_contract.v1` JSON |
+| `mycelium <file> --table <path> [--sample-col <col>] [--counts <h5ad>]` | prints a `lucid-lab.data_contract.v1` JSON |
 | `card <skill>` | validates and summarises the skill's `card.yaml` |
 | `gates <file>` | prints the card and variant report gates as a checklist |
 | `argv <file> [--outdir <dir>] [--json]` | compiles an approved contract to skill CLI flags |
@@ -86,10 +86,12 @@ A contract only records answers. Every threshold, cutoff, filter and seed in
 it is still a grill question the user answers. The agent never proposes a
 value as a default, and the "Demo-only value" column stays demo-only.
 
-## In a mycelium-extra repo
+## In a lucid-lab repo
 
-`.living/` marks core Mycelium. Mycelium-extra is active where
-`.mycelium-extra/gate.json` exists. There, after approval, offer to run
+The lucid-lab gate is active only where `.lucid-lab/gate.json` exists. A repo
+with only the older `.mycelium-extra/gate.json` has the gate off: tell the user
+to run lucid-lab's `ll migrate --repo <root>`. `.living/` alone marks the
+knowledge layer. Where the gate is active, after approval, offer to run
 `contract.js mycelium <file> --table <path>` on the skill's input table. Pass
 the JSON by process substitution and never write it into the repo. Hand it to
 the `data-contract-check` skill only on a yes.

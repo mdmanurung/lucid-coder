@@ -34,14 +34,18 @@ If CLAUDE_PLUGIN_ROOT is unset (e.g. in Antigravity), use the plugin root direct
 
 ## Pick the mode first
 
-- **Standalone** (no `.mycelium-extra/gate.json` in the project): local
+- **Standalone** (no `.lucid-lab/gate.json` in the project): local
   evidence only. Say in the reply: "Standalone: local
-  evidence, not an MX receipt." A call to a mycelium-extra skill fails with
+  evidence, not an MX receipt." A call to a lucid-lab skill fails with
   `Unknown skill`; continue standalone and say so.
+- **Unmigrated** (only the older `.mycelium-extra/gate.json`): the lucid-lab
+  gate is off and writes no receipts, but `rewrite.py` still refuses a
+  `standalone` request. Ask the user to run `ll migrate --repo <root>`, which
+  turns the gate on (MX mode).
 - **MX mode** (gate present; `stage` and `verify` refuse a `standalone`
   request there): only the user's typed approvals (`approve`,
   `approve plan <hash>`, `approve freeze <hash>`) authorise governed runs.
-  Never type, paraphrase or pre-fill an approval. mycelium-extra's user-only
+  Never type, paraphrase or pre-fill an approval. lucid-lab's user-only
   skills cannot be called from here; ask the user to run them.
 
 ## Flow
@@ -102,7 +106,7 @@ into `original/` and `candidate/`. Make the smallest change that delivers the fi
 `candidate/` only. The user's checkout stays untouched, so their edits are
 safe. Never use `git worktree`, `git stash`, `git reset` or `git checkout` to
 stage: a script run from a git worktree of the project is not seen by the
-mycelium-extra gate (no deny, no receipt). In standalone mode put the stage
+lucid-lab gate (no deny, no receipt). In standalone mode put the stage
 dir outside the checkout (the scratchpad). In MX mode put it inside a gated
 path of the project checkout, so the gate sees each run.
 
@@ -165,7 +169,7 @@ candidate no longer improves the reader task, discard and report `no-change`.
 
 `status: blocked-known-wrong-baseline` means the original fails the truth
 check. The rewrite stops, even if the outputs match byte for byte. Report it
-as a separate scientific correction: to mycelium-extra (`/mycelium-extra:grill`
+as a separate scientific correction: to lucid-lab (`/lucid-lab:grill`
 plans it; the user approves) or, standalone, to the user. Do not fix it under
 a readability label. A new baseline comes after the approved correction.
 
@@ -174,7 +178,7 @@ a readability label. A new baseline comes after the approved correction.
 The user's approved plan must name each exact argv: the two original runs, the
 candidate runs and both check commands, as validation bindings. A changed
 script needs `freeze <hash>` and the user's `approve freeze <hash>`. Acceptance
-needs each run's receipt line in `.mycelium-extra/receipts.jsonl` with the
+needs each run's receipt line in `.lucid-lab/receipts.jsonl` with the
 current approval instance and session (`evidence.py` rejects any run without
 `receipt_ref` and a matching `approval_instance`). The collector that builds
 these observations from receipts does not exist yet, and the local runner

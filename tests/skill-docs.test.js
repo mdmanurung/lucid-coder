@@ -138,3 +138,23 @@ test('every pipeline maintainer.md cites at least one DOI', () => {
     !/\b10\.\d{4,9}\/\S+/.test(read(`skills/${skill}/references/maintainer.md`)));
   assert.deepEqual(missing, []);
 });
+
+test('skills and rules name lucid-lab commands and its gate', () => {
+  const docs = fs.readdirSync(path.join(ROOT, 'skills'), { recursive: true })
+    .filter(f => f.endsWith('.md')).map(f => `skills/${f}`);
+  assert.ok(docs.length > 0);
+  for (const f of docs) assert.doesNotMatch(read(f), /\/mycelium(-extra)?:|mycelium-extra\.data_contract/, f);
+  for (const f of ['skills/rewrite/SKILL.md', 'skills/lucid-coder/references/contracts.md']) assert.match(read(f), /\.lucid-lab\/gate\.json/, f);
+  for (const f of ['rules/core.md', 'skills/review/SKILL.md', 'skills/lucid-coder/SKILL.md']) {
+    assert.match(read(f), /`outputs\/\.layout`/, f);
+    assert.match(read(f), /NN_show/, f);
+    // a bare .lucid-lab/ is only the task tracker: it must not switch the layout rules on
+    assert.doesNotMatch(read(f), /`\.lucid-lab\/`\s+or\s+`\.living\/`/, f);
+  }
+  assert.match(read('rules/house.md'), /`outputs\/\.layout`/);
+  // the older gate path is off in lucid-lab, so the docs say to migrate
+  for (const f of ['skills/rewrite/SKILL.md', 'skills/lucid-coder/references/contracts.md']) {
+    assert.match(read(f), /ll migrate --repo/, f);
+    assert.doesNotMatch(read(f), /or( the)? older\s+`\.mycelium-extra\/gate\.json`|\.mycelium-extra\/receipts/, f);
+  }
+});

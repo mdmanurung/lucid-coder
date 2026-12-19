@@ -21,7 +21,7 @@ Modes combine: `/lucid-coder:review craft architecture scripts/`.
 
 | Mode | Asks | Read before reviewing |
 |---|---|---|
-| `scientific` | Is the experimental unit, filter, denominator, join, model, contrast, seed and testing family visible and right? | the approved plan, if mycelium-extra has one |
+| `scientific` | Is the experimental unit, filter, denominator, join, model, contrast, seed and testing family visible and right? | the approved plan, if lucid-lab has one |
 | `craft` | Can the next reader understand and change this code? Rubric C1 to C5 below. | `references/contexts.md` |
 | `architecture` | Do files, stages or modules split where the science splits? C2 to C4 across files, plus the abstraction test. | `references/contexts.md` |
 | `documentation` | Do the header, Inputs and Outputs, README or docstrings match what the code does? Only contracts the change touches. | the docs the change touches |
@@ -102,13 +102,15 @@ These are the user's decisions. A review never relaxes them on its own.
   never a silent override. Package code follows `references/contexts.md`.
 - The check budget: one name-alignment check, a cardinality argument on
   joins, a run dir never overwritten, at most one more. Never recommend an
-  input audit, type check or expected count.
+  input audit, type check or expected count. In an analysis with
+  `outputs/.layout`, an overwritten step folder is not a finding.
 - The replicate: the donor is the default unit. When the design suggests
   another unit (animal, well, organoid line, visit), do not report a donor
-  violation. Ask which unit the approved plan names: mycelium-extra's plan if
+  violation. Ask which unit the approved plan names: lucid-lab's plan if
   present, otherwise the user.
 - Scripts compute, notebooks show. A script that draws a figure, or a
-  notebook that fits a model, is a finding.
+  notebook that fits a model, is a finding. In an analysis with
+  `outputs/.layout`, an `NN_show` script (`03_show.R`) that draws figures is not one.
 
 ## Tests, gates and verify scripts
 
@@ -175,7 +177,7 @@ Every mode run ends with one outcome line.
 - `insufficient-evidence`: a dimension is `not-assessed`, every dimension is
   `not-applicable`, or a scientific question is open. Name the missing evidence.
 - A known scientific defect ends the craft review. Report it as a scientific
-  finding for the user, or for a mycelium-extra plan if one is active. Never
+  finding for the user, or for a lucid-lab plan if one is active. Never
   frame a scientific fix as a craft change.
 
 A `no-change` or `insufficient-evidence` outcome is not a verified rewrite.
@@ -209,14 +211,14 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.js" propose --topic 'r.assign' --scope
   --source repo-review
 ```
 
-### mycelium-extra
+### lucid-lab
 
-scilintr is a separate install; mycelium's `analyze` and mycelium-extra's
+scilintr is a separate install; lucid-lab's `analyze` and
 `verify` run it when it is present. If it is installed (`scilintr` on `PATH`
 for Python, the R package `scilintr` for R), do not
 repeat its findings (bare `except`, `setwd()`, unseeded randomness, global
 warning suppression). Write one line instead: "scilintr covers X; run
-`scilintr` or `/mycelium-extra:verify`." Do not repeat a mycelium-extra plan
+`scilintr` or `/lucid-lab:verify`." Do not repeat a lucid-lab plan
 review either: cite the plan and review only the code.
 
 ## After the report

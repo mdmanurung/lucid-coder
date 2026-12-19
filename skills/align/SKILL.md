@@ -97,9 +97,9 @@ Templates:
    ruff format .
    ```
 
-   Say that folders and scaffolding belong to mycelium-extra's
-   `/mycelium-extra:repo-setup` (new repository) and
-   `/mycelium-extra:new-analysis` (one analysis), not to this one. Both read
+   Say that folders and scaffolding belong to lucid-lab's
+   `/lucid-lab:init` (new repository) and
+   `/lucid-lab:new-analysis` (one analysis), not to this one. Both read
    `lucid-coder.yaml`: new-analysis puts `env.r` and `env.python` in the
    Snakefile.
 
@@ -120,8 +120,8 @@ Templates:
    its `engine:` links `skills/<skill>/variants/<engine>.yaml`. Every card
    `requires` entry needs a `columns` entry in the contract.
 
-   In a mycelium-extra repo, `contract.js mycelium <file> --table <path>
-   [--sample-col <col>]` prints a `mycelium-extra.data_contract.v1` JSON for
+   In a lucid-lab repo, `contract.js mycelium <file> --table <path>
+   [--sample-col <col>]` prints a `lucid-lab.data_contract.v1` JSON for
    `data-contract-check` to stdout. Pipe it in; never save it in the repo
    unasked.
 

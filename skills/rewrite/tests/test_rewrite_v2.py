@@ -109,6 +109,7 @@ class ContractTests(unittest.TestCase):
             "a/../b",
             "a/.git/x",
             "a/.mycelium-extra/x",
+            "a/.lucid-lab/x",
             "C:x",
             "a\\b",
             "a\x7f",

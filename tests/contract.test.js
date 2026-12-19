@@ -71,7 +71,7 @@ test('mycelium merges contract columns with the card checks and lists what it ca
   const r = cli('mycelium', contract(), '--table', 'data/samples.tsv', '--counts', 'data/cells.h5ad');
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(JSON.parse(r.stdout), {
-    schema: 'mycelium-extra.data_contract.v1',
+    schema: 'lucid-lab.data_contract.v1',
     table: 'data/samples.tsv',
     checks: [
       { id: 'columns', kind: 'schema', columns: ['sample', 'donor', 'cell_type', 'condition'] },
