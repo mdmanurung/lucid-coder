@@ -409,16 +409,18 @@ test('staged hooks/provenance.json passes agy validate --strict and feeds skillk
   const fakeScript = path.join(copy, 'skills', 'sc-qc', 'scripts', 'sc-qc.py');
   const pixiPy = path.join(ROOT, '.pixi', 'envs', 'dev', 'bin', 'python');
   const pyBin = fs.existsSync(pixiPy) ? pixiPy : 'python3';
-  const pyRes = spawnSync(
-    pyBin,
-    [
-      '-c',
-      `import sys; sys.path.insert(0, sys.argv[1]); import skillkit; print("\\n".join(skillkit.provenance(sys.argv[2])))`,
-      path.join(copy, 'templates'),
-      fakeScript,
-    ],
-    { encoding: 'utf8', env: cleanEnv({ PYTHONDONTWRITEBYTECODE: '1' }) },
-  );
+  const pyCode = [
+    'import sys, types',
+    'try: import numpy',
+    'except ModuleNotFoundError: sys.modules["numpy"] = types.ModuleType("numpy")',
+    'sys.path.insert(0, sys.argv[1])',
+    'import skillkit',
+    'print("\\n".join(skillkit.provenance(sys.argv[2])))',
+  ].join('\n');
+  const pyRes = spawnSync(pyBin, ['-c', pyCode, path.join(copy, 'templates'), fakeScript], {
+    encoding: 'utf8',
+    env: cleanEnv({ PYTHONDONTWRITEBYTECODE: '1' }),
+  });
   assert.strictEqual(pyRes.status, 0, pyRes.stderr);
   assert.match(
     pyRes.stdout,
