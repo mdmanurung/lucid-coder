@@ -1,6 +1,6 @@
 # Handoff — lucid-coder 1.0.0-rc.1 release candidate finalized
 
-**Written:** 2026-12-19 · **Branch:** `main` (`1.0.0-rc.1` at `fcbfa21`) · **Status:** `1.0.0-rc.1` finalized (`harmonize-2026-12-19` `lucid-lab` rename merged, Prettier `3.10.3` formatting gate installed, RC decisions `R1`/`R2`/`R6`/`R25` and Task 07 licence notes settled, working tree cleaned); ready for `1.0.0` bump and `v1.0.0` tag after RC soak.
+**Written:** 2026-12-19 · **Branch:** `main` (`1.0.0-rc.1` at `807e012`) · **Status:** `1.0.0-rc.1` finalized (`harmonize-2026-12-19` `lucid-lab` rename merged, Prettier `3.10.3` formatting gate installed, RC decisions `R1`/`R2`/`R6`/`R25` and Task 07 licence notes settled, working tree cleaned); ready for `1.0.0` bump and `v1.0.0` tag after RC soak.
 
 ## Acumen optimisation, in progress (2026-12-19)
 - State: 21 projects in `bench/opt/` (untracked, gitignored) pass `acumen check --no-review`; no `fit` yet; no skill changed.
