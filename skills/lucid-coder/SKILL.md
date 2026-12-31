@@ -193,6 +193,39 @@ commit.
   `papermill report.ipynb <out_dir>/report.ipynb -p out_dir <out_dir>`, then
   `jupyter nbconvert --to markdown --no-input <out_dir>/report.ipynb`.
 
+## Standard plots and proving a gap
+
+Reinforcing Habits 3 ("Say it once") and 4 ("Trust the package"):
+
+- **Standard field plots first (`fig.standard_plots`).** Before plotting any
+  defined analysis (bulk RNA-seq DE, scRNA-seq pseudobulk DE, QC, markers,
+  GSEA, DA, variance partitioning, trajectory/velocity, MOFA, survival) or
+  working with a domain package (`DESeq2`, `edgeR`, `limma`, `dreamlet`,
+  `scanpy`, `Seurat`, `scVelo`, `fgsea`, `miloR`, etc.), query the registry
+  (`../figure-style/references/standard-plots.yaml`):
+
+  ```bash
+  node "${CLAUDE_PLUGIN_ROOT}/scripts/standard-plots.js" lookup <analysis-or-package>
+  ```
+
+  Precedence: (1) `templates/plots.{R,py}` first for the 8 house publication
+  forms; (2) package-native canonical plotting functions for diagnostics and
+  domain-specific plots; (3) custom plot code only with a proved gap.
+- **Prove the gap/niche before any new function or custom plot (`code.prove_gap`).**
+  Do not invent a new helper function or custom plot unless no existing package
+  function or `templates/plots.*` helper can satisfy the analytical or visual
+  requirement. Run:
+
+  ```bash
+  node "${CLAUDE_PLUGIN_ROOT}/scripts/standard-plots.js" check-gap \
+    --kind plot|function --name <name> --checked <fns> --gap "<missing capability>" \
+    [--analysis <id|none>] [--package <pkg>] [--calls <n>] [--scripts <n>]
+  ```
+
+  A thin wrapper or cosmetic restyling is not a gap. Even with a proved gap,
+  keep custom code inline unless it clears the 3-call / 2-script bar
+  (`code.functions`) or is package code passing the Abstraction Decision Test.
+
 ## Inside a lucid-lab repo
 
 A repo with a `.living/` folder or `.lucid-lab/gate.json` runs under lucid-lab,

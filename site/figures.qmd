@@ -50,6 +50,30 @@ draw the same forms.
 ![Composition: stacked proportions per sample, 0–100%](img/composition.png)
 :::
 
+## Standard plots by analysis and package
+
+Before writing any plotting code or defining a new helper function, look up the
+field-standard plots for the analysis or package in
+`skills/figure-style/references/standard-plots.yaml`:
+
+```bash
+node scripts/standard-plots.js lookup bulk-rnaseq-de
+node scripts/standard-plots.js lookup DESeq2 --lang r
+node scripts/standard-plots.js list
+```
+
+Precedence:
+
+1. `templates/plots.R` / `templates/plots.py` first for the 8 house publication forms.
+2. Package-native canonical plotting functions for diagnostics and domain-specific plots (`DESeq2::plotDispEsts`, `edgeR::plotBCV`, `limma::plotMDS`, `variancePartition::plotVarPart`, `fgsea::plotEnrichment`, `sc.pl.*`, `scv.pl.*`, `miloR::plotNhoodGraphDA`, `survminer::ggsurvplot`).
+3. Custom plot code or a new helper function only after proving a concrete gap/niche:
+
+```bash
+node scripts/standard-plots.js check-gap \
+  --kind plot --name <name> --analysis <id|none> \
+  --checked <existing_fns> --gap "<specific missing capability>"
+```
+
 ## Templates
 
 Copy `templates/theme.*`, `palettes.*` and `plots.*` into a project and source

@@ -39,8 +39,11 @@ agy plugin install /tmp/lucid-agy/lucid-coder
   correction becomes a rule after you approve it. Learned rules load in their
   own hook with a 9,000-character budget; approving a rule warns when active
   rules no longer fit.
-- **Figure style** (`skills/figure-style/`, `templates/`): one look in ggplot2,
-  ComplexHeatmap and plotnine with plotnine-extra.
+- **Figure style** (`skills/figure-style/`, `templates/`, `scripts/standard-plots.js`):
+  one look in ggplot2, ComplexHeatmap and plotnine with plotnine-extra, plus a
+  standard-plots registry and gap-proof utility (`node scripts/standard-plots.js
+  lookup` / `check-gap`) that defaults to `templates/plots.*` and package-native
+  diagnostic plots before allowing custom plots or new functions.
 - **Pipeline skills** (`skills/<name>/`): sc-qc, sc-normalize, sc-embed,
   sc-annotate, sc-markers, pseudobulk-de, sc-de, variance-partition,
   mashr-sharing, composition, milo-da, enrichment, signature-scoring,

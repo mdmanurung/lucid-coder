@@ -46,9 +46,51 @@ figure and its caption alone. Every choice below serves that reader.
   - `label="p.adj.format"`;
   - for paired data, `paired=True` with `wid="<subject column>"`;
   - add headroom with `scale_y_continuous(expand=(0.05, 0, 0.15, 0))`.
-  Do not use matplotlib, seaborn or statannotations for a new figure.
+  Do not use matplotlib, seaborn or statannotations to hand-build a new figure
+  when `templates/plots.py` (plotnine) or a package-native standard plot covers
+  it. Package-native diagnostic and domain plots (`sc.pl.*`, `scv.pl.*`,
+  `DESeq2::plotDispEsts`, `edgeR::plotBCV`, `limma::plotMDS`, etc.) are allowed
+  as-is, styled with house palettes and theme where the package allows.
 - The `plotnine` and `ggplot2` skills hold the API references. Never invent an
   argument.
+
+## Standard plots first (and proving a gap)
+
+Whenever you run a defined analysis (such as bulk RNA-seq DE, scRNA-seq
+pseudobulk DE, QC, markers, GSEA, Milo DA, variance partitioning, composition,
+velocity, MOFA, or survival) or use an analysis package (`DESeq2`, `edgeR`,
+`limma`, `dreamlet`, `scanpy`, `Seurat`, `scVelo`, `miloR`, `fgsea`, etc.), use
+the field's standard plots first rather than inventing custom plots or new
+plotting functions. Look them up in `references/standard-plots.yaml` via:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/standard-plots.js" lookup <analysis-or-package>
+```
+
+Precedence:
+
+1. **`templates/plots.R` / `templates/plots.py` first** for the 8 house
+   publication forms (`plot_volcano`, `plot_box`, `plot_heatmap`,
+   `plot_dotplot`, `plot_embedding`, `plot_feature`, `plot_composition`,
+   `plot_scatter_fit`).
+2. **Package-native canonical plotting functions** for diagnostics and
+   domain-specific plots (`DESeq2::plotDispEsts`, `DESeq2::plotMA`,
+   `edgeR::plotBCV`, `limma::plotMDS`, `variancePartition::plotVarPart`,
+   `fgsea::plotEnrichment`, `sc.pl.violin` QC, `scv.pl.velocity_embedding_stream`,
+   `miloR::plotNhoodGraphDA`, `survminer::ggsurvplot`, etc.). Restyle ggplot or
+   scanpy outputs with house theme and palettes instead of rewriting them.
+3. **Custom plot code or a new helper function only after proving a gap/niche.**
+   Before committing to any custom plot or new plotting function, run:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/standard-plots.js" check-gap \
+  --kind plot --name <name> --analysis <id|none> [--package <pkg>] \
+  --checked <existing_fns_checked> --gap "<specific missing capability>" [--calls <n>]
+```
+
+   Never write a thin wrapper that only renames or restyles one library call.
+   Keep one-off custom plot code inline; define a named function only at 3+
+   calls in a script or shared across 2+ scripts (house rule `code.functions`).
 
 ## Before you plot: stop and check
 
@@ -258,8 +300,17 @@ the published ones before changing the form.
   own colour.
 - **…shorten an identifier to fit the axis.** Do not: keep the full symbol,
   accession or HGVS name, and rotate or wrap the labels instead.
-- **…reach for matplotlib or seaborn in Python.** Do not: use plotnine with
-  plotnine-extra, so the figure matches its R twin.
+- **…reach for matplotlib or seaborn in Python.** Do not hand-build figures in
+  matplotlib or seaborn when `templates/plots.py` (plotnine) or a
+  package-native standard plot covers them.
+- **…invent a custom plot or plotting wrapper for a standard analysis.** Do
+  not: run `scripts/standard-plots.js lookup <analysis-or-package>` first, use
+  `templates/plots.*` for the 8 publication forms and the package's canonical
+  plot for diagnostics and domain views.
+- **…write a custom plot or new helper function without proving a gap.** Do
+  not: run `scripts/standard-plots.js check-gap`, name the template and package
+  functions checked, and prove what none of them supports; keep one-off gaps
+  inline.
 - **…caption a UMAP distance or a cluster gap as a biological distance.** Do
   not: embedding axes have no units, and the caption says so.
 

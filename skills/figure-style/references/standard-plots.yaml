@@ -1,0 +1,770 @@
+# Standard field-familiar plots by analysis and package.
+# Read by scripts/standard-plots.js (lookup, list, check-gap, validate).
+# Precedence (user decision 2026-12-31):
+#   1. templates/plots.R or templates/plots.py for the 8 house publication forms.
+#   2. Package-native plotting functions for diagnostics and domain-specific plots.
+#   3. Custom plot code or a new helper function only after proving a gap/niche.
+version: 1
+
+precedence:
+  - tier: template
+    rule: "Use templates/plots.R or templates/plots.py first for the 8 house publication forms."
+  - tier: package
+    rule: "Use the analysis package's canonical plotting function for diagnostics and domain-specific plots."
+  - tier: custom
+    rule: "Write custom plot or helper code only after proving no template or package function fits (gap/niche proof)."
+
+gap_proof_criteria:
+  - id: checked_existing
+    requirement: "Name the template helpers and package-native functions actually checked."
+  - id: concrete_gap
+    requirement: "State the specific analytical, structural, or visual capability none of them supports; styling a ggplot or scanpy output does not justify a new function."
+  - id: reuse_bar
+    requirement: "Keep one-off custom code inline; define a named function only at 3+ calls in a script, shared by 2+ scripts, or in package code passing the abstraction decision test."
+  - id: not_thin_wrapper
+    requirement: "Never write a thin wrapper that only renames or sets defaults on one library call."
+
+template_forms:
+  - name: plot_volcano
+    form: volcano
+    r: "templates/plots.R::plot_volcano"
+    python: "templates/plots.py::plot_volcano"
+    use_for: "Effect size vs adjusted significance with dashed cut-offs and optional top-N labels"
+  - name: plot_box
+    form: box_or_slopegraph
+    r: "templates/plots.R::plot_box"
+    python: "templates/plots.py::plot_box"
+    use_for: "Group comparison (points + median under n=10, box from n=10, paired slopegraph with pair=)"
+  - name: plot_heatmap
+    form: heatmap
+    r: "templates/plots.R::plot_heatmap"
+    python: "templates/plots.py::plot_heatmap"
+    use_for: "Signed or row-scaled diverging matrix with symmetric limits and optional column annotation bar"
+  - name: plot_dotplot
+    form: dotplot
+    r: "templates/plots.R::plot_dotplot"
+    python: "templates/plots.py::plot_dotplot"
+    use_for: "Marker expression or ligand-receptor summary (area = fraction or specificity, viridis = mean or magnitude)"
+  - name: plot_embedding
+    form: embedding
+    r: "templates/plots.R::plot_embedding"
+    python: "templates/plots.py::plot_embedding"
+    use_for: "Categorical UMAP, t-SNE or PCA embedding with label-keyed palette and corner arrows"
+  - name: plot_feature
+    form: feature_embedding
+    r: "templates/plots.R::plot_feature"
+    python: "templates/plots.py::plot_feature"
+    use_for: "Continuous expression, signature score or pseudotime on UMAP or PCA in viridis"
+  - name: plot_composition
+    form: composition
+    r: "templates/plots.R::plot_composition"
+    python: "templates/plots.py::plot_composition"
+    use_for: "Per-sample stacked proportions (0-100%) with label-keyed palette"
+  - name: plot_scatter_fit
+    form: scatter_fit
+    r: "templates/plots.R::plot_scatter_fit"
+    python: "templates/plots.py::plot_scatter_fit"
+    use_for: "Continuous association with one point per replicate and linear fit band"
+
+analyses:
+  - id: bulk-rnaseq-de
+    aliases: [rnaseq-de, bulk-de, differential-expression, rnaseq, dge]
+    title: "Bulk RNA-seq differential expression"
+    packages: [DESeq2, edgeR, limma, PyDESeq2, ComplexHeatmap, EnhancedVolcano]
+    plots:
+      - name: sample_pca_or_mds
+        role: diagnostic
+        source: package
+        r: "DESeq2::plotPCA | limma::plotMDS | edgeR::plotMDS.DGEList"
+        python: "templates/plots.py::plot_embedding (on VST or log2 CPM PCA coordinates)"
+        why: "Sample-level clustering by condition and batch before trusting DE calls"
+      - name: dispersion_or_bcv
+        role: diagnostic
+        source: package
+        r: "DESeq2::plotDispEsts | edgeR::plotBCV | edgeR::plotQLDisp | limma::plotSA"
+        python: "standard scatter of dispersions vs mean normalized count from DeseqDataSet"
+        why: "Verify mean-variance or dispersion trend fit for NB or voom models"
+      - name: ma_or_md
+        role: diagnostic
+        source: package
+        r: "DESeq2::plotMA | limma::plotMD | edgeR::plotMD.DGEList"
+        python: "standard MA scatter of log2FC vs log10 baseMean from DeseqStats"
+        why: "Check intensity-dependent fold-change bias across expression levels"
+      - name: pvalue_histogram
+        role: diagnostic
+        source: standard
+        r: "ggplot2::geom_histogram(binwidth = 0.05)"
+        python: "plotnine::geom_histogram(binwidth = 0.05)"
+        why: "Check null calibration (uniform background with peak near 0) before BH adjustment"
+      - name: volcano
+        role: publication
+        source: template
+        template: plot_volcano
+        r: "templates/plots.R::plot_volcano (package alt: EnhancedVolcano::EnhancedVolcano)"
+        python: "templates/plots.py::plot_volcano"
+        why: "Effect size vs adjusted significance across tested genes"
+      - name: top_genes_heatmap
+        role: publication
+        source: template
+        template: plot_heatmap
+        r: "templates/plots.R::plot_heatmap | ComplexHeatmap::Heatmap"
+        python: "templates/plots.py::plot_heatmap"
+        why: "Row-scaled expression of top DE genes across replicates with condition annotation bar"
+      - name: top_gene_expression
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box (diagnostic alt: DESeq2::plotCounts)"
+        python: "templates/plots.py::plot_box"
+        why: "Per-replicate normalized counts for focal genes to verify no outlier drives the call"
+
+  - id: pseudobulk-de
+    aliases: [scrna-de, scrna-pseudobulk-de, donor-de, dreamlet-de]
+    title: "scRNA-seq pseudobulk differential expression"
+    skill: pseudobulk-de
+    packages: [DESeq2, PyDESeq2, dreamlet, edgeR, limma, muscat, ComplexHeatmap]
+    plots:
+      - name: sample_pca_or_mds
+        role: diagnostic
+        source: package
+        r: "limma::plotMDS | DESeq2::plotPCA"
+        python: "templates/plots.py::plot_embedding (log2 CPM PCA, colour + shape by condition)"
+        why: "Donor/sample clustering within the tested cell type before interpreting DE"
+      - name: mean_variance_or_dispersion
+        role: diagnostic
+        source: package
+        r: "dreamlet::plotVoom | DESeq2::plotDispEsts | edgeR::plotBCV | limma::plotSA"
+        python: "standard dispersion scatter on PyDESeq2 DeseqDataSet"
+        why: "Check voom precision weights or NB dispersion fit on pseudobulk sums"
+      - name: ma_or_md
+        role: diagnostic
+        source: package
+        r: "DESeq2::plotMA | limma::plotMD"
+        python: "standard MA scatter of log2FC vs base_mean (or AveExpr for dreamlet)"
+        why: "Check intensity-dependent fold-change bias in pseudobulk DE"
+      - name: pvalue_histogram
+        role: diagnostic
+        source: standard
+        r: "ggplot2::geom_histogram(binwidth = 0.05)"
+        python: "plotnine::geom_histogram(binwidth = 0.05)"
+        why: "Verify raw p-value calibration under the donor-level design"
+      - name: volcano
+        role: publication
+        source: template
+        template: plot_volcano
+        r: "templates/plots.R::plot_volcano (package alt: dreamlet::plotVolcano)"
+        python: "templates/plots.py::plot_volcano"
+        why: "Effect size vs adjusted significance across tested genes"
+      - name: top_genes_heatmap
+        role: publication
+        source: template
+        template: plot_heatmap
+        r: "templates/plots.R::plot_heatmap | ComplexHeatmap::Heatmap"
+        python: "templates/plots.py::plot_heatmap"
+        why: "Row z-scored log2 CPM of top DE genes across pseudobulk replicates"
+      - name: donor_gene_expression
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box (paired slopegraph with pair = donor; alt: dreamlet::plotForest)"
+        python: "templates/plots.py::plot_box"
+        why: "Per-donor expression of focal DE genes showing the replicate unit directly"
+
+  - id: scrna-qc
+    aliases: [sc-qc, qc, doublets, scrna-filtering]
+    title: "scRNA-seq cell quality control and doublet screening"
+    skill: sc-qc
+    packages: [scanpy, Seurat, scater, SingleCellExperiment, scrublet]
+    plots:
+      - name: qc_metric_violins
+        role: diagnostic
+        source: package
+        r: "Seurat::VlnPlot | scater::plotColData"
+        python: "sc.pl.violin (per-sample QC review of n_genes, total_counts, pct_counts_mt)"
+        why: "Inspect per-sample distributions and threshold placement; violins are allowed in QC review"
+      - name: counts_vs_genes_scatter
+        role: diagnostic
+        source: package
+        r: "Seurat::FeatureScatter | scater::plotColData"
+        python: "sc.pl.scatter (total_counts vs n_genes_by_counts coloured by pct_counts_mt)"
+        why: "Identify damaged high-mito and low-complexity droplets jointly"
+      - name: highest_expressed_genes
+        role: diagnostic
+        source: package
+        r: "scater::plotHighestExprs"
+        python: "sc.pl.highest_expr_genes"
+        why: "Spot ambient RNA, ribosomal or mitochondrial dominance before filtering"
+      - name: doublet_score_distribution
+        role: diagnostic
+        source: package
+        r: "scater::plotColData (doublet score per sample)"
+        python: "scrublet plot_histogram or fine histogram of observed vs simulated doublet scores"
+        why: "Verify bimodal separation and per-sample doublet cutoff"
+      - name: cells_kept_summary
+        role: publication
+        source: template
+        template: plot_composition
+        r: "templates/plots.R::plot_composition"
+        python: "templates/plots.py::plot_composition"
+        why: "Report kept vs excluded cells per sample by exclusion reason"
+
+  - id: scrna-normalize
+    aliases: [sc-normalize, normalization, sctransform, dsb, pearson-residuals]
+    title: "scRNA-seq or CITE-seq normalization diagnostics"
+    skill: sc-normalize
+    packages: [scanpy, Seurat, sctransform, dsb]
+    plots:
+      - name: mean_variance_trend
+        role: diagnostic
+        source: package
+        r: "Seurat::VariableFeaturePlot"
+        python: "sc.pl.highly_variable_genes"
+        why: "Check variance stabilization across mean expression after normalization"
+      - name: depth_vs_pc1
+        role: diagnostic
+        source: template
+        template: plot_scatter_fit
+        r: "templates/plots.R::plot_scatter_fit"
+        python: "templates/plots.py::plot_scatter_fit"
+        why: "Confirm sequencing depth no longer dominates PC1 after normalization"
+      - name: normalized_value_distribution
+        role: diagnostic
+        source: standard
+        r: "ggplot2::geom_histogram (or ECDF of normalized values)"
+        python: "plotnine::geom_histogram (or ECDF of normalized values)"
+        why: "Inspect dynamic range, zero inflation, and dsb background centering"
+
+  - id: scrna-embed
+    aliases: [sc-embed, clustering, umap, harmony, integration, dimensionality-reduction]
+    title: "scRNA-seq dimensionality reduction, integration and clustering"
+    skill: sc-embed
+    packages: [scanpy, Seurat, scater, harmony]
+    plots:
+      - name: pca_scree_elbow
+        role: diagnostic
+        source: package
+        r: "Seurat::ElbowPlot"
+        python: "sc.pl.pca_variance_ratio"
+        why: "Justify the number of PCs passed to the kNN graph"
+      - name: umap_by_cluster
+        role: publication
+        source: template
+        template: plot_embedding
+        r: "templates/plots.R::plot_embedding (diagnostic alt: Seurat::DimPlot | scater::plotReducedDim)"
+        python: "templates/plots.py::plot_embedding (diagnostic alt: sc.pl.umap)"
+        why: "Show cluster separation on UMAP with label-keyed colour-blind-safe palette"
+      - name: umap_by_batch
+        role: diagnostic
+        source: template
+        template: plot_embedding
+        r: "templates/plots.R::plot_embedding (diagnostic alt: Seurat::DimPlot)"
+        python: "templates/plots.py::plot_embedding (diagnostic alt: sc.pl.umap)"
+        why: "Check batch mixing before and after Harmony or integration"
+      - name: batch_by_cluster_composition
+        role: diagnostic
+        source: template
+        template: plot_composition
+        r: "templates/plots.R::plot_composition"
+        python: "templates/plots.py::plot_composition"
+        why: "Quantify whether any cluster is driven by one sample or batch"
+
+  - id: scrna-annotate
+    aliases: [sc-annotate, label-transfer, celltypist, annotation]
+    title: "scRNA-seq reference label transfer and annotation"
+    skill: sc-annotate
+    packages: [celltypist, scanpy, Seurat, SingleR, Azimuth]
+    plots:
+      - name: umap_by_label
+        role: publication
+        source: template
+        template: plot_embedding
+        r: "templates/plots.R::plot_embedding (diagnostic alt: Seurat::DimPlot)"
+        python: "templates/plots.py::plot_embedding (diagnostic alt: sc.pl.umap)"
+        why: "Spatial coherence of transferred cell-type labels on query UMAP"
+      - name: confidence_by_label
+        role: diagnostic
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box (package alt: SingleR::plotScoreHeatmap)"
+        python: "templates/plots.py::plot_box"
+        why: "Inspect per-label prediction confidence to spot uncertain populations"
+      - name: label_by_cluster_heatmap
+        role: diagnostic
+        source: package
+        r: "SingleR::plotScoreHeatmap | ComplexHeatmap::Heatmap"
+        python: "sc.pl.matrixplot or confusion-proportion heatmap"
+        why: "Cross-check transferred labels against unsupervised clusters"
+      - name: marker_dotplot
+        role: publication
+        source: template
+        template: plot_dotplot
+        r: "templates/plots.R::plot_dotplot (package alt: Seurat::DotPlot)"
+        python: "templates/plots.py::plot_dotplot (or templates/plots.py::scanpy_dotplot | sc.pl.dotplot)"
+        why: "Validate canonical lineage markers across assigned cell types"
+
+  - id: scrna-markers
+    aliases: [sc-markers, markers, rank-genes-groups, find-markers]
+    title: "scRNA-seq cluster marker genes"
+    skill: sc-markers
+    packages: [scanpy, Seurat, scran, ComplexHeatmap]
+    plots:
+      - name: ranked_markers_overview
+        role: diagnostic
+        source: package
+        r: "Seurat::DotPlot"
+        python: "sc.pl.rank_genes_groups | sc.pl.rank_genes_groups_dotplot"
+        why: "Quick diagnostic scan of top cluster markers from the package object"
+      - name: marker_dotplot
+        role: publication
+        source: template
+        template: plot_dotplot
+        r: "templates/plots.R::plot_dotplot (package alt: Seurat::DotPlot)"
+        python: "templates/plots.py::plot_dotplot (or templates/plots.py::scanpy_dotplot)"
+        why: "Publication dot plot of top markers showing fraction expressing and mean expression"
+      - name: marker_heatmap
+        role: publication
+        source: template
+        template: plot_heatmap
+        r: "templates/plots.R::plot_heatmap | ComplexHeatmap::Heatmap (alt: Seurat::DoHeatmap)"
+        python: "templates/plots.py::plot_heatmap (diagnostic alt: sc.pl.matrixplot)"
+        why: "Group-level scaled expression of top marker genes"
+      - name: feature_umap
+        role: publication
+        source: template
+        template: plot_feature
+        r: "templates/plots.R::plot_feature (diagnostic alt: Seurat::FeaturePlot)"
+        python: "templates/plots.py::plot_feature (diagnostic alt: sc.pl.umap)"
+        why: "Display key marker localization across the embedding in viridis"
+
+  - id: scrna-cell-de
+    aliases: [sc-de, mast, hurdle-model, olink-lm]
+    title: "Cell-level hurdle DE (MAST) or sample-level covariate linear model"
+    skill: sc-de
+    packages: [MAST, limma, stats]
+    plots:
+      - name: volcano
+        role: publication
+        source: template
+        template: plot_volcano
+        r: "templates/plots.R::plot_volcano"
+        python: "templates/plots.py::plot_volcano"
+        why: "Effect size vs adjusted significance across tested features"
+      - name: top_feature_distribution
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box"
+        python: "templates/plots.py::plot_box"
+        why: "Per-replicate or per-donor distribution of top hits with named summary"
+
+  - id: variance-partition
+    aliases: [varpart, covariate-screening, driver-variance]
+    title: "Variance partitioning across sample covariates"
+    skill: variance-partition
+    packages: [variancePartition, dreamlet]
+    plots:
+      - name: variance_violin
+        role: publication
+        source: package
+        r: "variancePartition::plotVarPart | dreamlet::plotVarPart"
+        python: "standard violin with quartile box (0-100% variance explained per term)"
+        why: "Canonical variancePartition summary of % variance explained per covariate across genes"
+      - name: percent_bars
+        role: publication
+        source: package
+        r: "variancePartition::plotPercentBars | dreamlet::plotPercentBars"
+        python: "stacked horizontal bars of top genes per variance term"
+        why: "Gene-level breakdown of variance components for top covariate-driven genes"
+      - name: canonical_correlation_heatmap
+        role: diagnostic
+        source: package
+        r: "variancePartition::plotCorrMatrix"
+        python: "templates/plots.py::plot_heatmap (limit = 1, canCorPairs matrix)"
+        why: "Detect collinear covariates before fitting the DE model"
+
+  - id: mashr-sharing
+    aliases: [mashr, effect-sharing, cross-celltype-de]
+    title: "Cross-cell-type effect sharing with mashr"
+    skill: mashr-sharing
+    packages: [mashr, ComplexHeatmap]
+    plots:
+      - name: pairwise_sharing_heatmap
+        role: publication
+        source: package
+        r: "ComplexHeatmap::Heatmap on mashr::get_pairwise_sharing (0-1 sequential)"
+        python: "sequential 0-1 heatmap of pairwise sharing with printed cell values"
+        why: "Summarize fraction of shared significant effects between every cell-type pair"
+      - name: significant_celltype_count_hist
+        role: publication
+        source: standard
+        r: "ggplot2::geom_col (genes significant in 1..K cell types)"
+        python: "plotnine::geom_col (genes significant in 1..K cell types)"
+        why: "Distinguish shared vs cell-type-specific signals"
+      - name: raw_vs_posterior_scatter
+        role: diagnostic
+        source: standard
+        r: "ggplot2::geom_point + geom_abline (raw logFC vs mashr posterior mean)"
+        python: "plotnine::geom_point + geom_abline (raw logFC vs posterior mean)"
+        why: "Verify shrinkage behaviour and borrowed strength across the top-sharing pair"
+      - name: gene_forest
+        role: publication
+        source: package
+        r: "mashr::mash_plot_meta"
+        python: "standard forest plot of posterior mean +/- SD across cell types"
+        why: "Show per-cell-type posterior effect sizes for a focal gene"
+
+  - id: composition
+    aliases: [differential-abundance, da-labels, crumblr, cell-proportions, propeller]
+    title: "Cell-type composition and differential abundance on labels"
+    skill: composition
+    packages: [crumblr, speckle, scCODA, dreamlet]
+    plots:
+      - name: stacked_composition_bar
+        role: publication
+        source: template
+        template: plot_composition
+        r: "templates/plots.R::plot_composition"
+        python: "templates/plots.py::plot_composition"
+        why: "Overview of 0-100% cell-type shares per biological sample"
+      - name: proportion_by_group
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box"
+        python: "templates/plots.py::plot_box"
+        why: "Compare each cell type's per-sample proportion across groups with one point per replicate"
+      - name: effect_forest
+        role: publication
+        source: package
+        r: "dreamlet::plotForest | crumblr::plotTreeTest"
+        python: "standard forest plot of CLR logFC +/- 95% CI sorted by estimate"
+        why: "Show differential abundance effect sizes, confidence intervals and adjusted significance"
+
+  - id: milo-da
+    aliases: [milo, neighbourhood-da, knn-da]
+    title: "Milo differential abundance on a kNN graph"
+    skill: milo-da
+    packages: [miloR, pertpy, milopy]
+    plots:
+      - name: nhood_size_histogram
+        role: diagnostic
+        source: package
+        r: "miloR::plotNhoodSizeHist"
+        python: "milo.plot_nhood_size (pertpy) or histogram of cells per neighbourhood"
+        why: "Verify neighbourhood sizes peak near 50-100 cells before testing DA"
+      - name: nhood_graph_da
+        role: publication
+        source: package
+        r: "miloR::plotNhoodGraphDA"
+        python: "milo.plot_nhood_graph (pertpy)"
+        why: "Standard Milo UMAP neighbourhood graph coloured by significant logFC"
+      - name: da_beeswarm
+        role: publication
+        source: package
+        r: "miloR::plotDAbeeswarm"
+        python: "milo.plot_da_beeswarm (pertpy)"
+        why: "Standard Milo beeswarm of neighbourhood logFC per cell-type annotation"
+
+  - id: enrichment
+    aliases: [gsea, fgsea, ora, pathway-enrichment]
+    title: "Gene-set enrichment analysis (GSEA and ORA)"
+    skill: enrichment
+    packages: [fgsea, clusterProfiler, enrichplot, gseapy, decoupler]
+    plots:
+      - name: running_es_curve
+        role: diagnostic
+        source: package
+        r: "fgsea::plotEnrichment | enrichplot::gseaplot2"
+        python: "gseapy.gseaplot or standard running-ES curve with barcode rug"
+        why: "Verify leading-edge structure and direction of top enriched gene sets"
+      - name: enrichment_dotplot
+        role: publication
+        source: template
+        template: plot_dotplot
+        r: "templates/plots.R::plot_dotplot (package alt: enrichplot::dotplot)"
+        python: "templates/plots.py::plot_dotplot"
+        why: "Summarize NES or odds ratio, gene ratio/size and adjusted p across top pathways"
+      - name: nes_heatmap
+        role: publication
+        source: template
+        template: plot_heatmap
+        r: "templates/plots.R::plot_heatmap | ComplexHeatmap::Heatmap"
+        python: "templates/plots.py::plot_heatmap"
+        why: "Compare signed NES across contrasts or cell types on a centred diverging scale"
+
+  - id: signature-scoring
+    aliases: [module-score, aucell, gene-signature]
+    title: "Gene-signature scoring per cell and sample"
+    skill: signature-scoring
+    packages: [scanpy, Seurat, decoupler, AUCell, UCell]
+    plots:
+      - name: signature_on_umap
+        role: publication
+        source: template
+        template: plot_feature
+        r: "templates/plots.R::plot_feature (diagnostic alt: Seurat::FeaturePlot)"
+        python: "templates/plots.py::plot_feature (diagnostic alt: sc.pl.umap)"
+        why: "Spatial distribution of signature score across the embedding in viridis"
+      - name: signature_by_group
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box"
+        python: "templates/plots.py::plot_box"
+        why: "Sample-level mean signature score per group with each donor as a point"
+      - name: random_control_comparison
+        role: diagnostic
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box"
+        python: "templates/plots.py::plot_box"
+        why: "Verify signature score separates from expression-binned random gene-set controls"
+
+  - id: tf-activity
+    aliases: [pathway-activity, collectri, progeny, decoupler-activity]
+    title: "Transcription factor and pathway activity inference"
+    skill: tf-activity
+    packages: [decoupler]
+    plots:
+      - name: activity_heatmap
+        role: publication
+        source: template
+        template: plot_heatmap
+        r: "templates/plots.R::plot_heatmap | ComplexHeatmap::Heatmap"
+        python: "templates/plots.py::plot_heatmap (diagnostic alt: sc.pl.matrixplot)"
+        why: "Group-mean ULM or MLM activity scores on a centred diverging scale"
+      - name: contrast_activity_barplot
+        role: publication
+        source: package
+        r: "ggplot2::geom_col (signed activity bars from 0, sorted by score)"
+        python: "dc.pl.barplot (decoupler 2.x)"
+        why: "Top activated and repressed TFs or pathways for a single DE contrast"
+      - name: cell_activity_violin
+        role: diagnostic
+        source: package
+        r: "Seurat::VlnPlot"
+        python: "sc.pl.violin"
+        why: "Inspect per-cell score distributions for top TFs across groups"
+
+  - id: gene-programs
+    aliases: [cnmf, nmf, gep, expression-programs]
+    title: "Consensus NMF gene-expression programs"
+    skill: gene-programs
+    packages: [cNMF, sklearn, scanpy]
+    plots:
+      - name: k_selection_stability
+        role: diagnostic
+        source: package
+        r: "standard stability vs reconstruction error line plot"
+        python: "cNMF k_selection_plot (silhouette stability and Frobenius error)"
+        why: "Evaluate replicate stability and local-density filtering of NMF components"
+      - name: program_usage_structure
+        role: publication
+        source: template
+        template: plot_composition
+        r: "templates/plots.R::plot_composition"
+        python: "templates/plots.py::plot_composition"
+        why: "Structure plot of per-cell or per-group program usage summing to 100%"
+      - name: program_usage_umap
+        role: publication
+        source: template
+        template: plot_feature
+        r: "templates/plots.R::plot_feature"
+        python: "templates/plots.py::plot_feature"
+        why: "Show individual gene-program activity across the cell embedding"
+      - name: program_group_dotplot
+        role: publication
+        source: template
+        template: plot_dotplot
+        r: "templates/plots.R::plot_dotplot"
+        python: "templates/plots.py::plot_dotplot"
+        why: "Mean usage and fraction active per program across cell types"
+
+  - id: ccc
+    aliases: [cell-cell-communication, ligand-receptor, liana, cellphonedb]
+    title: "Ligand-receptor cell-cell communication"
+    skill: ccc
+    packages: [liana, CellChat, nichenetr]
+    plots:
+      - name: lr_dotplot
+        role: publication
+        source: template
+        template: plot_dotplot
+        r: "templates/plots.R::plot_dotplot (package alt: liana::liana_dotplot)"
+        python: "templates/plots.py::plot_dotplot (package alt: li.pl.dotplot)"
+        why: "Top ligand-receptor pairs encoding magnitude rank in colour and specificity rank in dot area"
+      - name: source_target_count_heatmap
+        role: publication
+        source: package
+        r: "CellChat::netVisual_heatmap | ComplexHeatmap::Heatmap (sequential counts)"
+        python: "li.pl.tileplot or sequential source x target interaction count heatmap"
+        why: "Summarize interaction counts across all source-target pairs without circos clutter"
+
+  - id: trajectory
+    aliases: [pseudotime, paga, dpt, slingshot, monocle3]
+    title: "Trajectory inference and diffusion pseudotime"
+    skill: trajectory
+    packages: [scanpy, slingshot, monocle3, tradeSeq]
+    plots:
+      - name: paga_or_trajectory_graph
+        role: diagnostic
+        source: package
+        r: "monocle3::plot_cells | slingshot::plotGeneCount"
+        python: "sc.pl.paga | sc.pl.paga_compare"
+        why: "Inspect cluster-level connectivity and inferred lineage topology"
+      - name: umap_pseudotime
+        role: publication
+        source: template
+        template: plot_feature
+        r: "templates/plots.R::plot_feature (package alt: monocle3::plot_cells)"
+        python: "templates/plots.py::plot_feature (diagnostic alt: sc.pl.umap)"
+        why: "Continuous pseudotime across the embedding in viridis with unreachable cells grey"
+      - name: pseudotime_by_group
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box"
+        python: "templates/plots.py::plot_box"
+        why: "Compare pseudotime ordering across clusters or cell states"
+      - name: gene_trends_along_pseudotime
+        role: publication
+        source: package
+        r: "tradeSeq::plotSmoothers | monocle3::plot_genes_in_pseudotime"
+        python: "cr.pl.gene_trends or binned mean +/- 95% CI line trends along pseudotime"
+        why: "Track expression dynamics of lineage markers along pseudotime"
+
+  - id: velocity
+    aliases: [rna-velocity, scvelo, cellrank, fate-probabilities]
+    title: "RNA velocity and CellRank fate probabilities"
+    skill: velocity
+    packages: [scVelo, CellRank]
+    plots:
+      - name: velocity_stream
+        role: publication
+        source: package
+        r: "not native in R; export from scVelo"
+        python: "scv.pl.velocity_embedding_stream"
+        why: "Standard scVelo streamline projection on the embedding"
+      - name: phase_portraits
+        role: diagnostic
+        source: package
+        r: "not native in R; export from scVelo"
+        python: "scv.pl.scatter (Ms vs Mu phase portrait with steady-state fit)"
+        why: "Check spliced/unspliced fit quality for top velocity genes before trusting arrows"
+      - name: umap_velocity_pseudotime
+        role: publication
+        source: template
+        template: plot_feature
+        r: "templates/plots.R::plot_feature"
+        python: "templates/plots.py::plot_feature (diagnostic alt: scv.pl.scatter)"
+        why: "Show velocity pseudotime across the embedding in viridis"
+      - name: fate_probabilities_by_group
+        role: publication
+        source: template
+        template: plot_composition
+        r: "templates/plots.R::plot_composition"
+        python: "templates/plots.py::plot_composition (package alt: cr.pl.circular_projection | g.plot_fate_probabilities)"
+        why: "Summarize mean CellRank fate probabilities toward terminal states per group"
+
+  - id: mofa
+    aliases: [multi-omics, mofa2, factor-analysis]
+    title: "Multi-omics factor analysis (MOFA2)"
+    skill: mofa
+    packages: [MOFA2, mofapy2, mofax]
+    plots:
+      - name: variance_explained
+        role: publication
+        source: package
+        r: "MOFA2::plot_variance_explained"
+        python: "mofax.plot_r2 (sequential 0 to max R2 factor x view heatmap)"
+        why: "Canonical MOFA overview of variance explained per factor and modality"
+      - name: factor_scatter
+        role: publication
+        source: template
+        template: plot_embedding
+        r: "templates/plots.R::plot_embedding (package alt: MOFA2::plot_factors)"
+        python: "templates/plots.py::plot_embedding (package alt: mofax.plot_factors)"
+        why: "Visualize sample separation along top latent factors by condition"
+      - name: factor_by_group
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box (package alt: MOFA2::plot_factor)"
+        python: "templates/plots.py::plot_box"
+        why: "Per-sample or per-donor factor scores across conditions with statistical annotation"
+      - name: top_feature_weights
+        role: publication
+        source: package
+        r: "MOFA2::plot_top_weights | MOFA2::plot_weights"
+        python: "mofax.plot_weights"
+        why: "Interpret which features in each view load onto a factor"
+
+  - id: group-tests
+    aliases: [wilcoxon, correlation, two-group, paired-test]
+    title: "Sample-level group comparisons and correlations"
+    skill: group-tests
+    packages: [stats, ggpubr, scipy, plotnine-extra]
+    plots:
+      - name: group_comparison_box
+        role: publication
+        source: template
+        template: plot_box
+        r: "templates/plots.R::plot_box (with test= and p_adjust=, pair= when paired)"
+        python: "templates/plots.py::plot_box (with test= and p_adjust=, pair= when paired)"
+        why: "Show every biological replicate over a named summary with adjusted p brackets"
+      - name: association_scatter
+        role: publication
+        source: template
+        template: plot_scatter_fit
+        r: "templates/plots.R::plot_scatter_fit"
+        python: "templates/plots.py::plot_scatter_fit"
+        why: "Show continuous correlation with one point per subject and fit band"
+
+  - id: longitudinal
+    aliases: [mixed-model, lmer, repeated-measures, time-course]
+    title: "Longitudinal mixed models across repeated visits"
+    skill: longitudinal
+    packages: [lme4, lmerTest, emmeans]
+    plots:
+      - name: subject_trajectories
+        role: publication
+        source: standard
+        r: "ggplot2::geom_line(aes(group = subject)) + geom_point (never bridge missing visits)"
+        python: "plotnine::geom_line(aes(group = subject)) + geom_point (never bridge missing visits)"
+        why: "Show each subject's observed trajectory over time beside optional mean +/- named interval"
+      - name: time_effect_forest
+        role: publication
+        source: standard
+        r: "ggplot2::geom_pointrange (sorted by estimate, dashed vertical at 0)"
+        python: "plotnine::geom_pointrange (sorted by estimate, dashed vertical at 0)"
+        why: "Compare estimated time slopes and 95% CIs across tested features"
+      - name: pvalue_histogram
+        role: diagnostic
+        source: standard
+        r: "ggplot2::geom_histogram(binwidth = 0.05)"
+        python: "plotnine::geom_histogram(binwidth = 0.05)"
+        why: "Check Satterthwaite p-value calibration across features"
+
+  - id: survival
+    aliases: [kaplan-meier, cox, time-to-event]
+    title: "Survival and time-to-event analysis"
+    packages: [survival, survminer, lifelines]
+    plots:
+      - name: kaplan_meier_curve
+        role: publication
+        source: package
+        r: "survminer::ggsurvplot (with risk.table = TRUE, conf.int = TRUE, pval = TRUE)"
+        python: "lifelines.KaplanMeierFitter.plot_survival_function (with add_at_risk_counts)"
+        why: "Canonical Kaplan-Meier step curve with censor marks, CI bands and number-at-risk table"
+      - name: cox_forest
+        role: publication
+        source: package
+        r: "survminer::ggforest"
+        python: "lifelines.CoxPHFitter.plot"
+        why: "Hazard ratios and 95% CIs against dashed reference line at HR = 1"
+      - name: proportional_hazards_diagnostic
+        role: diagnostic
+        source: package
+        r: "survminer::ggcoxzph (on survival::cox.zph)"
+        python: "lifelines.CoxPHFitter.check_assumptions(show_plots = True)"
+        why: "Verify Schoenfeld residuals before reporting Cox hazard ratios"

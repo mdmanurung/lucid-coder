@@ -84,12 +84,17 @@ complexity scores are prompts to look, never findings on their own.
 Apply it only where a finding would add or remove a function, module, class
 or config layer.
 
-1. Name the scientific or computational concept and its real consumers.
-2. Trace the same read or change task through the direct code and the
+1. Prove the gap first (`code.prove_gap`): check existing package functions,
+   `templates/plots.{R,py}`, and `../figure-style/references/standard-plots.yaml`.
+   If an existing template or package function already covers the analytical or
+   visual need (even if it only needs theme/palette styling), reject the new
+   abstraction.
+2. Name the scientific or computational concept and its real consumers.
+3. Trace the same read or change task through the direct code and the
    abstraction. Count the calls and parameter definitions you follow.
-3. List hidden knobs, extra navigation, coupling, memory or runtime cost, and
+4. List hidden knobs, extra navigation, coupling, memory or runtime cost, and
    changed errors or side effects. A consequential choice stays visible.
-4. Recommend the least complex option that improves the task, with its
+5. Recommend the least complex option that improves the task, with its
    trade-off. With no such option, the outcome is `no-change`.
 
 ## House rules the review keeps
@@ -100,6 +105,11 @@ These are the user's decisions. A review never relaxes them on its own.
   shared by 2+ scripts. In analysis code, an abstraction below that bar is a
   finding. A clearer exception is a proposed rule for the user to approve,
   never a silent override. Package code follows `references/contexts.md`.
+- Standard plots and gap proof (`fig.standard_plots`, `code.prove_gap`): check
+  `../figure-style/references/standard-plots.yaml` and `templates/plots.{R,py}`.
+  Flag hand-built custom plots where a template form (the 8 publication forms)
+  or a package-native diagnostic/domain plot exists, and flag any new helper
+  function whose gap against existing package or template functions is unproved.
 - The check budget: one name-alignment check, a cardinality argument on
   joins, a run dir never overwritten, at most one more. Never recommend an
   input audit, type check or expected count. In an analysis with
