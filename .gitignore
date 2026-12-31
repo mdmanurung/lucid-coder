@@ -26,7 +26,6 @@ bench/pipelines/skills/*/*/
 bench/method-free/skills/*/*/
 bench/*/*.log
 bench/*/interp_answers.tsv
-__pycache__/
 
 # quarto site build
 site/_site/
@@ -38,9 +37,9 @@ site/.quarto/
 # Claude Code and lucid-lab local state / scratch
 .claude/
 .lucid-lab/
-.mycelium-extra/
 todo/
 labbook/
+plans/
 bench/opt/
 slurm-*.out
 .mutate-check-journal.json

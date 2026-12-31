@@ -1,11 +1,13 @@
 # Handoff — lucid-coder 1.0.0-rc.1 release candidate finalized
 
-**Written:** 2026-12-19 · **Branch:** `main` (`1.0.0-rc.1` at `16a2011`) · **Status:** `1.0.0-rc.1` finalized (`harmonize-2026-12-19` `lucid-lab` rename merged, Prettier `3.10.3` formatting gate installed, RC decisions `R1`/`R2`/`R6`/`R25` and Task 07 licence notes settled, working tree cleaned); ready for `1.0.0` bump and `v1.0.0` tag after RC soak.
+**Written:** 2026-12-31 · **Branch:** `main` (`1.0.0-rc.1` + standard-plots utility at `74b658b`) · **Status:** `1.0.0-rc.1` finalized and standard-plots registry + gap-proof CLI (`scripts/standard-plots.js`, `skills/figure-style/references/standard-plots.yaml`, wired into `figure-style`/`lucid-coder`/`review`) merged into `main` and reinstalled in Antigravity; ready for `1.0.0` bump and `v1.0.0` tag after RC soak.
 
 ## Acumen optimisation, in progress (2026-12-19)
-- State: 21 projects in `bench/opt/` (untracked, gitignored) pass `acumen check --no-review`; no `fit` yet; no skill changed.
-- Next: user decides budget and the ask-the-user rule (`bench/opt/REVIEW.md`), then a one-skill smoke run.
-- Rerun checks: `cd bench/opt/_check && env -u SLURM_JOB_ID sbatch check.sbatch`.
+- Full session handoff: `plans/handoff-acumen-skill-optimisation-2026-12-19.md`.
+- STOPPED: SLURM array 26353351 ended with no fit complete; Codex usage limit until 2026-12-23 15:03. 1 replicate, max 3 epochs. Logs in `bench/opt/_check/acumen_fit_26353351_*.out`.
+- Next: user picks Claude-only now or all six models after the reset; then resubmit; then port gains into `skills/` on a branch, following the port-back rules in `bench/opt/REVIEW.md`.
+- Resume a stopped project: `cd bench/opt/_check && env -u SLURM_JOB_ID sbatch fit.sbatch ../<skill> --max-epochs 3 --replicates 1` (completed runs are skipped).
+- Trial on `group-tests` (2 models): 3/4 with and without the skill; agents loaded it in 1-2 of 4 runs.
 - Do not run plain `srun` from a session inside job 26341729.
 
 ## Check first
