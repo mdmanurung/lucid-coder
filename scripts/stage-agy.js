@@ -143,6 +143,13 @@ function stageAgy(destDir, { zipPath } = {}) {
     if (f.endsWith('.js')) copyFile(path.join(ROOT, 'scripts', f), path.join(out, 'scripts', f));
   }
 
+  const agentsDir = path.join(ROOT, 'agents');
+  if (fs.existsSync(agentsDir)) {
+    for (const f of fs.readdirSync(agentsDir)) {
+      if (f.endsWith('.md')) copyFile(path.join(agentsDir, f), path.join(out, 'agents', f));
+    }
+  }
+
   copyTree(path.join(ROOT, 'templates'), path.join(out, 'templates'));
 
   const skillSkipDirs = new Set([...SKIP_DIRS, 'tests']);
